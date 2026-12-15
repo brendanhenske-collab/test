@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "p2_tbl_hotspots",
   "position": {
-    "x": 16,
-    "y": 562,
-    "z": 310,
-    "width": 764,
-    "height": 148,
-    "tabOrder": 310
+    "x": 824,
+    "y": 192,
+    "z": 330,
+    "width": 444,
+    "height": 294,
+    "tabOrder": 330
   },
   "visual": {
     "visualType": "tableEx",
@@ -39,12 +39,12 @@
                       "Entity": "Dim_Keypad_Coords"
                     }
                   },
-                  "Property": "Grid_Zone"
+                  "Property": "Block_ID"
                 }
               },
-              "queryRef": "Dim_Keypad_Coords.Grid_Zone",
-              "nativeQueryRef": "Grid_Zone",
-              "displayName": "Zone"
+              "queryRef": "Dim_Keypad_Coords.Block_ID",
+              "nativeQueryRef": "Block_ID",
+              "displayName": "Blk"
             },
             {
               "field": {
@@ -59,7 +59,7 @@
               },
               "queryRef": "_Measures.Keypad Distinct Missions",
               "nativeQueryRef": "Keypad Distinct Missions",
-              "displayName": "Missions"
+              "displayName": "Msn"
             },
             {
               "field": {
@@ -89,7 +89,7 @@
               },
               "queryRef": "_Measures.Keypad Distinct Systems",
               "nativeQueryRef": "Keypad Distinct Systems",
-              "displayName": "Systems"
+              "displayName": "Sys"
             },
             {
               "field": {
@@ -104,7 +104,7 @@
               },
               "queryRef": "_Measures.Keypad Force Overlap",
               "nativeQueryRef": "Keypad Force Overlap",
-              "displayName": "Force Mix"
+              "displayName": "Force"
             }
           ]
         }
@@ -136,7 +136,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#D9A440'"
                     }
                   }
                 }
@@ -147,7 +147,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1B2A4A'"
+                      "Value": "'#232B33'"
                     }
                   }
                 }
@@ -169,7 +169,107 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
+                }
+              }
+            },
+            "fontColorPrimary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#E8E5DC'"
+                    }
+                  }
+                }
+              }
+            },
+            "backColorPrimary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#1D242B'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontColorSecondary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#E8E5DC'"
+                    }
+                  }
+                }
+              }
+            },
+            "backColorSecondary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#232B33'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#D9A440'"
+                    }
+                  }
+                }
+              }
+            },
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#1A2027'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "grid": [
+        {
+          "properties": {
+            "outlineColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#323C46'"
+                    }
+                  }
+                }
+              }
+            },
+            "gridHorizontalColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#2A323B'"
+                    }
+                  }
                 }
               }
             }
@@ -193,7 +293,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#1D242B'"
                     }
                   }
                 }
@@ -217,7 +317,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D8DEE9'"
+                      "Value": "'#323C46'"
                     }
                   }
                 }
@@ -226,7 +326,7 @@
             "radius": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "4D"
                 }
               }
             }
@@ -259,14 +359,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Top Congested Keypads & RED/BLUE Overlap (All Zones)'"
+                  "Value": "'TOP CONGESTED KEYPADS & FORCE OVERLAP'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "11D"
+                  "Value": "10.5D"
                 }
               }
             },
@@ -282,7 +382,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1B2A4A'"
+                      "Value": "'#E8E5DC'"
                     }
                   }
                 }
@@ -304,14 +404,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Click any row to highlight on map & matrix'"
+                  "Value": "'Click any keypad row to highlight on the satellite map'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
                 }
               }
             },
@@ -320,7 +420,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#5A677D'"
+                      "Value": "'#8D98A3'"
                     }
                   }
                 }

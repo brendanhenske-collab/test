@@ -1,51 +1,58 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "p1_tbl_units",
+  "name": "p1_line_opfor_tempo",
   "position": {
-    "x": 644,
-    "y": 408,
-    "z": 510,
-    "width": 434,
-    "height": 300,
-    "tabOrder": 510
+    "x": 226,
+    "y": 370,
+    "z": 410,
+    "width": 1042,
+    "height": 146,
+    "tabOrder": 410
   },
   "visual": {
-    "visualType": "tableEx",
+    "visualType": "lineChart",
     "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
-        "Values": {
+        "Category": {
           "projections": [
             {
               "field": {
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Fact_Missions"
+                      "Entity": "Dim_Battle_Period"
                     }
                   },
-                  "Property": "Unit_Clean"
+                  "Property": "Battle_Period"
                 }
               },
-              "queryRef": "Fact_Missions.Unit_Clean",
-              "nativeQueryRef": "Unit_Clean",
-              "displayName": "Unit"
-            },
+              "queryRef": "Dim_Battle_Period.Battle_Period",
+              "nativeQueryRef": "Battle_Period",
+              "active": true
+            }
+          ]
+        },
+        "Series": {
+          "projections": [
             {
               "field": {
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Fact_Missions"
+                      "Entity": "Dim_Rotations"
                     }
                   },
-                  "Property": "Force"
+                  "Property": "Rotation_Label"
                 }
               },
-              "queryRef": "Fact_Missions.Force",
-              "nativeQueryRef": "Force",
-              "displayName": "Force"
-            },
+              "queryRef": "Dim_Rotations.Rotation_Label",
+              "nativeQueryRef": "Rotation_Label"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
             {
               "field": {
                 "Measure": {
@@ -54,100 +61,40 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Mission Records"
+                  "Property": "OPFOR Flights"
                 }
               },
-              "queryRef": "_Measures.Mission Records",
-              "nativeQueryRef": "Mission Records",
-              "displayName": "Missions"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Total Flights"
-                }
-              },
-              "queryRef": "_Measures.Total Flights",
-              "nativeQueryRef": "Total Flights",
-              "displayName": "Flights"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Flight Hours"
-                }
-              },
-              "queryRef": "_Measures.Flight Hours",
-              "nativeQueryRef": "Flight Hours",
-              "displayName": "Hours"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "MEDEVAC Buffer Flags"
-                }
-              },
-              "queryRef": "_Measures.MEDEVAC Buffer Flags",
-              "nativeQueryRef": "MEDEVAC Buffer Flags",
-              "displayName": "MEDEVAC"
+              "queryRef": "_Measures.OPFOR Flights",
+              "nativeQueryRef": "OPFOR Flights"
             }
           ]
         }
-      },
-      "sortDefinition": {
-        "sort": [
-          {
-            "field": {
-              "Measure": {
-                "Expression": {
-                  "SourceRef": {
-                    "Entity": "_Measures"
-                  }
-                },
-                "Property": "Total Flights"
-              }
-            },
-            "direction": "Descending"
-          }
-        ]
       }
     },
     "objects": {
-      "columnHeaders": [
+      "legend": [
         {
           "properties": {
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#FFFFFF'"
-                    }
-                  }
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
                 }
               }
             },
-            "backColor": {
+            "position": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Top'"
+                }
+              }
+            },
+            "labelColor": {
               "solid": {
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1B2A4A'"
+                      "Value": "'#8D98A3'"
                     }
                   }
                 }
@@ -156,20 +103,154 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
                 }
               }
             }
           }
         }
       ],
-      "values": [
+      "lineStyles": [
         {
           "properties": {
+            "strokeWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "2D"
+                }
+              }
+            },
+            "showMarker": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "markerSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "3D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryAxis": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
+                }
+              }
+            },
+            "labelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8D98A3'"
+                    }
+                  }
+                }
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8D98A3'"
+                    }
+                  }
+                }
+              }
+            },
+            "gridlineColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#2A323B'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "valueAxis": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8.5D"
+                }
+              }
+            },
+            "labelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8D98A3'"
+                    }
+                  }
+                }
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8D98A3'"
+                    }
+                  }
+                }
+              }
+            },
+            "gridlineColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#2A323B'"
+                    }
+                  }
                 }
               }
             }
@@ -193,7 +274,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#221A1A'"
                     }
                   }
                 }
@@ -217,7 +298,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D8DEE9'"
+                      "Value": "'#B5564A'"
                     }
                   }
                 }
@@ -226,7 +307,7 @@
             "radius": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "4D"
                 }
               }
             }
@@ -259,14 +340,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Activity by Standardized Unit'"
+                  "Value": "'OPFOR — 1-509TH ACTIVITY BY ROTATION DAY (FLIGHTS)'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "11D"
+                  "Value": "10.5D"
                 }
               }
             },
@@ -282,7 +363,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1B2A4A'"
+                      "Value": "'#B5564A'"
                     }
                   }
                 }
@@ -304,14 +385,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'PII / SM Battle Roster separated onto Page 5'"
+                  "Value": "'Same rotation-day scale as BLUEFOR above for direct tempo spike comparison'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
                 }
               }
             },
@@ -320,7 +401,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#5A677D'"
+                      "Value": "'#A88985'"
                     }
                   }
                 }

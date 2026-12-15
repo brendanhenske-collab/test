@@ -1,4 +1,4 @@
-/// Chronologically sorted Battle Periods: Pre-Rotation, R-10 through R-1, T-1 through T-14, and Post-Rotation.
+/// Chronologically sorted FY26 JRTC Battle Periods: Pre-Rotation, R-1..R-10 (RSOI), T-1..T-15 (FOF), RD-1..RD-8 (Redeploy), and Post-Rotation.
 table Dim_Battle_Period
 	lineageTag: 5efc7cbb-c09d-56ef-8bbd-7530eea8f6b3
 
@@ -41,11 +41,12 @@ table Dim_Battle_Period
 		source =
 				let
 				    PreRow = {{"Pre-Rotation", 0, "Pre-Rotation", -99}},
-				    RDays = List.Transform({1..10}, (i) => {"R-" & Text.From(11 - i), i, "RSOI / Reception", -(11 - i)}),
-				    TDays = List.Transform({1..14}, (i) => {"T-" & Text.From(i), 10 + i, "Force-on-Force", i - 1}),
-				    PostRow = {{"Post-Rotation", 25, "Post-Rotation", 99}},
-				    UnkRow = {{"Unassigned", 26, "Unassigned", 999}},
-				    AllRows = List.Combine({PreRow, RDays, TDays, PostRow, UnkRow}),
+				    RDays = List.Transform({1..10}, (i) => {"R-" & Text.From(i), i, "RSOI", -(11 - i)}),
+				    TDays = List.Transform({1..15}, (i) => {"T-" & Text.From(i), 10 + i, "Force on Force", i - 1}),
+				    RDDays = List.Transform({1..8}, (i) => {"RD-" & Text.From(i), 25 + i, "Redeploy", 14 + i}),
+				    PostRow = {{"Post-Rotation", 34, "Post-Rotation", 99}},
+				    UnkRow = {{"Unassigned", 35, "Unassigned", 999}},
+				    AllRows = List.Combine({PreRow, RDays, TDays, RDDays, PostRow, UnkRow}),
 				    Result = #table(
 				        type table [Battle_Period = text, Period_Sort = Int64.Type, Phase = text, Day_Offset = Int64.Type],
 				        AllRows

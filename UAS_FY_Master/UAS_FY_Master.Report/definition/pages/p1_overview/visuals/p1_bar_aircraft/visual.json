@@ -1,16 +1,16 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "p1_col_aircraft",
+  "name": "p1_bar_aircraft",
   "position": {
-    "x": 16,
-    "y": 408,
+    "x": 226,
+    "y": 524,
     "z": 500,
-    "width": 616,
-    "height": 300,
+    "width": 574,
+    "height": 186,
     "tabOrder": 500
   },
   "visual": {
-    "visualType": "columnChart",
+    "visualType": "barChart",
     "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
@@ -30,24 +30,6 @@
               "queryRef": "Fact_Missions.Aircraft_Clean",
               "nativeQueryRef": "Aircraft_Clean",
               "active": true
-            }
-          ]
-        },
-        "Series": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Fact_Missions"
-                    }
-                  },
-                  "Property": "Force"
-                }
-              },
-              "queryRef": "Fact_Missions.Force",
-              "nativeQueryRef": "Force"
             }
           ]
         },
@@ -89,20 +71,17 @@
       }
     },
     "objects": {
-      "legend": [
+      "dataPoint": [
         {
           "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "position": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Top'"
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#D9A440'"
+                    }
+                  }
                 }
               }
             }
@@ -123,6 +102,17 @@
               "expr": {
                 "Literal": {
                   "Value": "8D"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#E8E5DC'"
+                    }
+                  }
                 }
               }
             }
@@ -149,7 +139,40 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
+                }
+              }
+            },
+            "labelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8D98A3'"
+                    }
+                  }
+                }
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8D98A3'"
+                    }
+                  }
+                }
+              }
+            },
+            "gridlineColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#2A323B'"
+                    }
+                  }
                 }
               }
             }
@@ -170,6 +193,46 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "labelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8D98A3'"
+                    }
+                  }
+                }
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8D98A3'"
+                    }
+                  }
+                }
+              }
+            },
+            "gridlineColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#2A323B'"
+                    }
+                  }
                 }
               }
             }
@@ -193,7 +256,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#1D242B'"
                     }
                   }
                 }
@@ -217,7 +280,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D8DEE9'"
+                      "Value": "'#323C46'"
                     }
                   }
                 }
@@ -226,7 +289,7 @@
             "radius": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "4D"
                 }
               }
             }
@@ -259,14 +322,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Total Flights by System Type & Force (BLUE vs. RED)'"
+                  "Value": "'TOTAL FLIGHTS BY AIRCRAFT TYPE'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "11D"
+                  "Value": "10.5D"
                 }
               }
             },
@@ -282,7 +345,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1B2A4A'"
+                      "Value": "'#E8E5DC'"
                     }
                   }
                 }
@@ -304,14 +367,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'RED = 509th OPFOR  |  BLUE = All Other Units'"
+                  "Value": "'Click any platform to cross-filter rotation tempo & launch keypads'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
                 }
               }
             },
@@ -320,7 +383,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#5A677D'"
+                      "Value": "'#8D98A3'"
                     }
                   }
                 }

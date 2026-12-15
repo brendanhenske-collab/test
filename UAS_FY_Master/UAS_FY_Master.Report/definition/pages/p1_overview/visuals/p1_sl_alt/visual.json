@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "p1_sl_alt",
   "position": {
-    "x": 490,
-    "y": 64,
+    "x": 12,
+    "y": 508,
     "z": 230,
-    "width": 210,
-    "height": 58,
+    "width": 204,
+    "height": 66,
     "tabOrder": 230
   },
   "visual": {
@@ -62,14 +62,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Altitude Band'"
+                  "Value": "'ALTITUDE BAND'"
                 }
               }
             },
             "textSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
                 }
               }
             },
@@ -78,7 +78,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1B2A4A'"
+                      "Value": "'#D9A440'"
                     }
                   }
                 }
@@ -93,7 +93,7 @@
             "textSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
                 }
               }
             },
@@ -102,7 +102,18 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1E293B'"
+                      "Value": "'#E8E5DC'"
+                    }
+                  }
+                }
+              }
+            },
+            "background": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#232B33'"
                     }
                   }
                 }
@@ -128,7 +139,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#1D242B'"
                     }
                   }
                 }
@@ -152,7 +163,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D8DEE9'"
+                      "Value": "'#323C46'"
                     }
                   }
                 }
@@ -161,7 +172,7 @@
             "radius": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "4D"
                 }
               }
             }

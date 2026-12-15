@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "p4_line_overlay",
   "position": {
-    "x": 16,
-    "y": 414,
+    "x": 12,
+    "y": 406,
     "z": 420,
-    "width": 1248,
-    "height": 294,
+    "width": 1256,
+    "height": 304,
     "tabOrder": 420
   },
   "visual": {
@@ -43,11 +43,11 @@
                       "Entity": "Dim_Rotations"
                     }
                   },
-                  "Property": "Rotation"
+                  "Property": "Rotation_Label"
                 }
               },
-              "queryRef": "Dim_Rotations.Rotation",
-              "nativeQueryRef": "Rotation"
+              "queryRef": "Dim_Rotations.Rotation_Label",
+              "nativeQueryRef": "Rotation_Label"
             }
           ]
         },
@@ -61,11 +61,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Total Flights"
+                  "Property": "Flight Hours"
                 }
               },
-              "queryRef": "_Measures.Total Flights",
-              "nativeQueryRef": "Total Flights"
+              "queryRef": "_Measures.Flight Hours",
+              "nativeQueryRef": "Flight Hours"
             }
           ]
         }
@@ -86,6 +86,17 @@
               "expr": {
                 "Literal": {
                   "Value": "'Top'"
+                }
+              }
+            },
+            "labelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8D98A3'"
+                    }
+                  }
                 }
               }
             }
@@ -139,7 +150,40 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
+                }
+              }
+            },
+            "labelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8D98A3'"
+                    }
+                  }
+                }
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8D98A3'"
+                    }
+                  }
+                }
+              }
+            },
+            "gridlineColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#2A323B'"
+                    }
+                  }
                 }
               }
             }
@@ -160,6 +204,46 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8.5D"
+                }
+              }
+            },
+            "labelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8D98A3'"
+                    }
+                  }
+                }
+              }
+            },
+            "titleColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8D98A3'"
+                    }
+                  }
+                }
+              }
+            },
+            "gridlineColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#2A323B'"
+                    }
+                  }
                 }
               }
             }
@@ -183,7 +267,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#1D242B'"
                     }
                   }
                 }
@@ -207,7 +291,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D8DEE9'"
+                      "Value": "'#323C46'"
                     }
                   }
                 }
@@ -216,7 +300,7 @@
             "radius": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "4D"
                 }
               }
             }
@@ -249,14 +333,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Rotation-over-Rotation Battle Day Tempo Overlay (R-10 through T-14)'"
+                  "Value": "'FLIGHT HOURS TEMPO OVERLAY BY ROTATION DAY (R-1 THROUGH RD-8)'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "11D"
+                  "Value": "10.5D"
                 }
               }
             },
@@ -272,7 +356,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1B2A4A'"
+                      "Value": "'#E8E5DC'"
                     }
                   }
                 }
@@ -294,14 +378,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Directly compare sortie surges across past and current rotations'"
+                  "Value": "'Directly compare cumulative flight hour surges across rotations'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
                 }
               }
             },
@@ -310,7 +394,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#5A677D'"
+                      "Value": "'#8D98A3'"
                     }
                   }
                 }

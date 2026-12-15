@@ -323,7 +323,7 @@ table Fact_Missions
 				        SRC_Demo_26_10
 				    }),
 				    JoinedRot = Table.NestedJoin(Combined, {"Rotation"}, Dim_Rotations, {"Rotation"}, "_Rot", JoinKind.LeftOuter),
-				    ExpandedRot = Table.ExpandTableColumn(JoinedRot, "_Rot", {"FY", "T1_Start_Date"}, {"FY", "T1_Start_Date"}),
+				    ExpandedRot = Table.ExpandTableColumn(JoinedRot, "_Rot", {"FY", "T1_Start_Date", "RSOI_Days", "FOF_Days", "RD_Days"}),
 				    AddedOffset = Table.AddColumn(
 				        ExpandedRot,
 				        "Day_Offset",
@@ -335,11 +335,18 @@ table Fact_Missions
 				        AddedOffset,
 				        "Battle_Period",
 				        each
-				            if [Day_Offset] = null then "Unassigned"
-				            else if [Day_Offset] < -10 then "Pre-Rotation"
-				            else if [Day_Offset] <= -1 then "R-" & Text.From(-[Day_Offset])
-				            else if [Day_Offset] <= 13 then "T-" & Text.From([Day_Offset] + 1)
-				            else "Post-Rotation",
+				            let
+				                rsoi = if [RSOI_Days] = null then 10 else [RSOI_Days],
+				                fof = if [FOF_Days] = null then 14 else [FOF_Days],
+				                rd = if [RD_Days] = null then 8 else [RD_Days],
+				                d = [Day_Offset]
+				            in
+				                if d = null then "Unassigned"
+				                else if d < -rsoi then "Pre-Rotation"
+				                else if d <= -1 then "R-" & Text.From(rsoi + 1 + d)
+				                else if d < fof then "T-" & Text.From(d + 1)
+				                else if d < (fof + rd) then "RD-" & Text.From(d - fof + 1)
+				                else "Post-Rotation",
 				        type text
 				    ),
 				    CoordLookup = Table.Buffer(Table.SelectColumns(Dim_Keypad_Coords, {"Keypad_ID", "Grid_Zone", "Plot_X", "Plot_Y"})),
@@ -439,7 +446,7 @@ table Fact_Missions
 				            {"Primary_Grid_Zone", type text}
 				        }
 				    ),
-				    RemovedHelper = Table.RemoveColumns(Typed, {"T1_Start_Date"})
+				    RemovedHelper = Table.RemoveColumns(Typed, {"T1_Start_Date", "RSOI_Days", "FOF_Days", "RD_Days"})
 				in
 				    RemovedHelper
 

@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "p5_tbl_log",
   "position": {
-    "x": 16,
-    "y": 132,
+    "x": 12,
+    "y": 122,
     "z": 400,
-    "width": 1248,
-    "height": 576,
+    "width": 1256,
+    "height": 588,
     "tabOrder": 400
   },
   "visual": {
@@ -24,12 +24,27 @@
                       "Entity": "Fact_Missions"
                     }
                   },
-                  "Property": "Rotation"
+                  "Property": "Report_Date"
                 }
               },
-              "queryRef": "Fact_Missions.Rotation",
-              "nativeQueryRef": "Rotation",
-              "displayName": "Rot"
+              "queryRef": "Fact_Missions.Report_Date",
+              "nativeQueryRef": "Report_Date",
+              "displayName": "Date"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Dim_Rotations"
+                    }
+                  },
+                  "Property": "Rotation_Label"
+                }
+              },
+              "queryRef": "Dim_Rotations.Rotation_Label",
+              "nativeQueryRef": "Rotation_Label",
+              "displayName": "Rot / MBCT"
             },
             {
               "field": {
@@ -45,66 +60,6 @@
               "queryRef": "Dim_Battle_Period.Battle_Period",
               "nativeQueryRef": "Battle_Period",
               "displayName": "Day"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Fact_Missions"
-                    }
-                  },
-                  "Property": "Report_Time"
-                }
-              },
-              "queryRef": "Fact_Missions.Report_Time",
-              "nativeQueryRef": "Report_Time",
-              "displayName": "Report Time"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Fact_Missions"
-                    }
-                  },
-                  "Property": "MSN_Status"
-                }
-              },
-              "queryRef": "Fact_Missions.MSN_Status",
-              "nativeQueryRef": "MSN_Status",
-              "displayName": "Status"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Fact_Missions"
-                    }
-                  },
-                  "Property": "OC_T_Callsign"
-                }
-              },
-              "queryRef": "Fact_Missions.OC_T_Callsign",
-              "nativeQueryRef": "OC_T_Callsign",
-              "displayName": "OC/T"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Fact_Missions"
-                    }
-                  },
-                  "Property": "Unit_Clean"
-                }
-              },
-              "queryRef": "Fact_Missions.Unit_Clean",
-              "nativeQueryRef": "Unit_Clean",
-              "displayName": "Unit"
             },
             {
               "field": {
@@ -134,7 +89,37 @@
               },
               "queryRef": "Fact_Missions.Aircraft_Clean",
               "nativeQueryRef": "Aircraft_Clean",
-              "displayName": "System"
+              "displayName": "Aircraft"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Fact_Missions"
+                    }
+                  },
+                  "Property": "Unit_Clean"
+                }
+              },
+              "queryRef": "Fact_Missions.Unit_Clean",
+              "nativeQueryRef": "Unit_Clean",
+              "displayName": "CO - BN"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Fact_Missions"
+                    }
+                  },
+                  "Property": "OC_T_Callsign"
+                }
+              },
+              "queryRef": "Fact_Missions.OC_T_Callsign",
+              "nativeQueryRef": "OC_T_Callsign",
+              "displayName": "Callsign"
             },
             {
               "field": {
@@ -149,7 +134,7 @@
               },
               "queryRef": "Fact_Missions.Launch_Keypad",
               "nativeQueryRef": "Launch_Keypad",
-              "displayName": "Launch"
+              "displayName": "Launch KP"
             },
             {
               "field": {
@@ -174,27 +159,12 @@
                       "Entity": "Fact_Missions"
                     }
                   },
-                  "Property": "MSN_Altitude_Raw"
-                }
-              },
-              "queryRef": "Fact_Missions.MSN_Altitude_Raw",
-              "nativeQueryRef": "MSN_Altitude_Raw",
-              "displayName": "Altitude"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Fact_Missions"
-                    }
-                  },
                   "Property": "Altitude_Band"
                 }
               },
               "queryRef": "Fact_Missions.Altitude_Band",
               "nativeQueryRef": "Altitude_Band",
-              "displayName": "Band"
+              "displayName": "Altitude Band"
             },
             {
               "field": {
@@ -209,7 +179,7 @@
               },
               "queryRef": "Fact_Missions.Total_Flights",
               "nativeQueryRef": "Total_Flights",
-              "displayName": "Flights"
+              "displayName": "Flts"
             },
             {
               "field": {
@@ -224,7 +194,22 @@
               },
               "queryRef": "Fact_Missions.Flight_Hours",
               "nativeQueryRef": "Flight_Hours",
-              "displayName": "Hours"
+              "displayName": "Hrs"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Fact_Missions"
+                    }
+                  },
+                  "Property": "MSN_Status"
+                }
+              },
+              "queryRef": "Fact_Missions.MSN_Status",
+              "nativeQueryRef": "MSN_Status",
+              "displayName": "Status"
             },
             {
               "field": {
@@ -240,21 +225,6 @@
               "queryRef": "Fact_Missions.SM_Rank_Name",
               "nativeQueryRef": "SM_Rank_Name",
               "displayName": "SM Rank, Name"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Fact_Missions"
-                    }
-                  },
-                  "Property": "SM_Battle_Roster"
-                }
-              },
-              "queryRef": "Fact_Missions.SM_Battle_Roster",
-              "nativeQueryRef": "SM_Battle_Roster",
-              "displayName": "Roster"
             }
           ]
         }
@@ -269,7 +239,7 @@
                     "Entity": "Fact_Missions"
                   }
                 },
-                "Property": "Report_Time"
+                "Property": "Report_Date"
               }
             },
             "direction": "Descending"
@@ -286,7 +256,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#D9A440'"
                     }
                   }
                 }
@@ -297,7 +267,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1B2A4A'"
+                      "Value": "'#232B33'"
                     }
                   }
                 }
@@ -319,7 +289,107 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
+                }
+              }
+            },
+            "fontColorPrimary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#E8E5DC'"
+                    }
+                  }
+                }
+              }
+            },
+            "backColorPrimary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#1D242B'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontColorSecondary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#E8E5DC'"
+                    }
+                  }
+                }
+              }
+            },
+            "backColorSecondary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#232B33'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#D9A440'"
+                    }
+                  }
+                }
+              }
+            },
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#1A2027'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "grid": [
+        {
+          "properties": {
+            "outlineColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#323C46'"
+                    }
+                  }
+                }
+              }
+            },
+            "gridHorizontalColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#2A323B'"
+                    }
+                  }
                 }
               }
             }
@@ -343,7 +413,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#1D242B'"
                     }
                   }
                 }
@@ -367,7 +437,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D8DEE9'"
+                      "Value": "'#323C46'"
                     }
                   }
                 }
@@ -376,7 +446,7 @@
             "radius": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "4D"
                 }
               }
             }
@@ -409,14 +479,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Full Mission Tracker Log'"
+                  "Value": "'MISSION LOG (SORTED NEWEST FIRST)'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "11D"
+                  "Value": "10.5D"
                 }
               }
             },
@@ -432,7 +502,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1B2A4A'"
+                      "Value": "'#E8E5DC'"
                     }
                   }
                 }
@@ -454,14 +524,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Sorted newest first. Hide or delete this page if sharing a non-PII leadership view.'"
+                  "Value": "'Click any column header to sort  |  Hide or delete this page for non-PII leadership distribution'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
                 }
               }
             },
@@ -470,7 +540,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#5A677D'"
+                      "Value": "'#8D98A3'"
                     }
                   }
                 }

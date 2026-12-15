@@ -689,8 +689,13 @@ in
     Source = #table(
         type table [
             Rotation = text,
+            MBCT_Unit = text,
+            Rotation_Label = text,
             FY = text,
             T1_Start_Date = date,
+            RSOI_Days = Int64.Type,
+            FOF_Days = Int64.Type,
+            RD_Days = Int64.Type,
             Rotation_Status = text,
             SharePoint_Site_URL = text,
             List_Name = text,
@@ -698,8 +703,8 @@ in
             Rotation_Sort = Int64.Type
         ],
         {
-            {"26-09", "FY26", #date(2026, 7, 19), "Archived (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-09", "Keypad Tracker 26-09", "Synthetic FY26 prior rotation for trend testing", 2609},
-            {"26-10", "FY26", #date(2026, 8, 23), "Active (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-10", "Keypad Tracker 26-10", "Synthetic FY26 current rotation for testing", 2610}
+            {"26-09", "Demo BCT", "26-09 · Demo BCT", "FY26", #date(2026, 7, 19), 10, 14, 8, "Archived (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-09", "Keypad Tracker 26-09", "Synthetic FY26 prior rotation for trend testing", 2609},
+            {"26-10", "2-82 ABN", "26-10 · 2-82 ABN", "FY26", #date(2026, 8, 23), 9, 15, 8, "Active (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-10", "Keypad Tracker 26-10", "Synthetic FY26 current rotation for testing", 2610}
         }
     )
 in
@@ -707,11 +712,16 @@ in
 
     write_table_tmdl(
         "Dim_Rotations",
-        "Master FY Rotation Registry. Add one row per monthly rotation with its T-1 Start Date to automatically align R-10 through R-1 and T-1 through T-14.",
+        "Master FY Rotation Registry. Add one row per rotation with T1_Start_Date (and optional RSOI/FOF/RD day lengths) to auto-align R-1..R-10, T-1..T-15, and RD-1..RD-8.",
         [
             {"name": "Rotation", "type": "string", "sortBy": "Rotation_Sort"},
+            {"name": "MBCT_Unit", "type": "string"},
+            {"name": "Rotation_Label", "type": "string", "sortBy": "Rotation_Sort"},
             {"name": "FY", "type": "string"},
             {"name": "T1_Start_Date", "type": "dateTime", "format": "Short Date"},
+            {"name": "RSOI_Days", "type": "int64"},
+            {"name": "FOF_Days", "type": "int64"},
+            {"name": "RD_Days", "type": "int64"},
             {"name": "Rotation_Status", "type": "string"},
             {"name": "SharePoint_Site_URL", "type": "string"},
             {"name": "List_Name", "type": "string"},
@@ -722,13 +732,16 @@ in
     )
 
     # --- Dim_Battle_Period ---
+    # Exact FY26 JRTC Rotational Schedule: Pre-Rotation, R-1..R-10 (RSOI ascending toward T-1),
+    # T-1..T-15 (Force on Force / The Box), RD-1..RD-8 (Redeploy), Post-Rotation.
     m_dim_bp = """let
     PreRow = {{"Pre-Rotation", 0, "Pre-Rotation", -99}},
-    RDays = List.Transform({1..10}, (i) => {"R-" & Text.From(11 - i), i, "RSOI / Reception", -(11 - i)}),
-    TDays = List.Transform({1..14}, (i) => {"T-" & Text.From(i), 10 + i, "Force-on-Force", i - 1}),
-    PostRow = {{"Post-Rotation", 25, "Post-Rotation", 99}},
-    UnkRow = {{"Unassigned", 26, "Unassigned", 999}},
-    AllRows = List.Combine({PreRow, RDays, TDays, PostRow, UnkRow}),
+    RDays = List.Transform({1..10}, (i) => {"R-" & Text.From(i), i, "RSOI", -(11 - i)}),
+    TDays = List.Transform({1..15}, (i) => {"T-" & Text.From(i), 10 + i, "Force on Force", i - 1}),
+    RDDays = List.Transform({1..8}, (i) => {"RD-" & Text.From(i), 25 + i, "Redeploy", 14 + i}),
+    PostRow = {{"Post-Rotation", 34, "Post-Rotation", 99}},
+    UnkRow = {{"Unassigned", 35, "Unassigned", 999}},
+    AllRows = List.Combine({PreRow, RDays, TDays, RDDays, PostRow, UnkRow}),
     Result = #table(
         type table [Battle_Period = text, Period_Sort = Int64.Type, Phase = text, Day_Offset = Int64.Type],
         AllRows
@@ -738,7 +751,7 @@ in
 
     write_table_tmdl(
         "Dim_Battle_Period",
-        "Chronologically sorted Battle Periods: Pre-Rotation, R-10 through R-1, T-1 through T-14, and Post-Rotation.",
+        "Chronologically sorted FY26 JRTC Battle Periods: Pre-Rotation, R-1..R-10 (RSOI), T-1..T-15 (FOF), RD-1..RD-8 (Redeploy), and Post-Rotation.",
         [
             {"name": "Battle_Period", "type": "string", "sortBy": "Period_Sort"},
             {"name": "Period_Sort", "type": "int64", "hidden": True},
@@ -776,31 +789,44 @@ in
     )
 
     # --- Dim_Keypad_Coords ---
-    # Supports Main Box (Fullerton A-R: 6x3), A-Series (AA-AT: 5x4), AND Fighter Quad (NE/NW/SE/SW)
-    m_dim_keypad = """let
-    MainBlocks = {
-        {"A", 0, 0}, {"B", 1, 0}, {"C", 2, 0}, {"D", 3, 0}, {"E", 4, 0}, {"F", 5, 0},
-        {"G", 0, 1}, {"H", 1, 1}, {"I", 2, 1}, {"J", 3, 1}, {"K", 4, 1}, {"L", 5, 1},
-        {"M", 0, 2}, {"N", 1, 2}, {"O", 2, 2}, {"P", 3, 2}, {"Q", 4, 2}, {"R", 5, 2}
-    },
-    ASeriesBlocks = {
-        {"AA", 0, 0}, {"AB", 1, 0}, {"AC", 2, 0}, {"AD", 3, 0}, {"AE", 4, 0},
-        {"AF", 0, 1}, {"AG", 1, 1}, {"AH", 2, 1}, {"AI", 3, 1}, {"AJ", 4, 1},
-        {"AK", 0, 2}, {"AL", 1, 2}, {"AM", 2, 2}, {"AN", 3, 2}, {"AO", 4, 2},
-        {"AP", 0, 3}, {"AQ", 1, 3}, {"AR", 2, 3}, {"AS", 3, 3}, {"AT", 4, 3}
-    },
+    # Embeds all 312 surveyed Fort Polk keypad cells (A-R Main Box + AA-AT A-Series) with exact
+    # pixel-locked 0..100 Map_X/Map_Y onto FortPolk_All38_Keypads_Dark.jpg + real Lat/Lon + logical grid coords!
+    coords_json_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fortpolk_grid_coords.json")
+    with open(coords_json_path, "r", encoding="utf-8") as cf:
+        surveyed_cells = {c["Keypad_ID"]: c for c in json.load(cf)["cells"]}
+
+    surveyed_m_rows = []
+    for kpid in sorted(surveyed_cells.keys()):
+        c = surveyed_cells[kpid]
+        surveyed_m_rows.append(
+            f'{{"{kpid}", {c["Map_X"]}, {c["Map_Y"]}, {c["Lat"]}, {c["Lon"]}, "Yes"}}'
+        )
+    surveyed_m_list = ",\n        ".join(surveyed_m_rows)
+
+    m_dim_keypad = f"""let
+    MainBlocks = {{
+        {{"A", 0, 0}}, {{"B", 1, 0}}, {{"C", 2, 0}}, {{"D", 3, 0}}, {{"E", 4, 0}}, {{"F", 5, 0}},
+        {{"G", 0, 1}}, {{"H", 1, 1}}, {{"I", 2, 1}}, {{"J", 3, 1}}, {{"K", 4, 1}}, {{"L", 5, 1}},
+        {{"M", 0, 2}}, {{"N", 1, 2}}, {{"O", 2, 2}}, {{"P", 3, 2}}, {{"Q", 4, 2}}, {{"R", 5, 2}}
+    }},
+    ASeriesBlocks = {{
+        {{"AA", 0, 0}}, {{"AB", 1, 0}}, {{"AC", 2, 0}}, {{"AD", 3, 0}}, {{"AE", 4, 0}},
+        {{"AF", 0, 1}}, {{"AG", 1, 1}}, {{"AH", 2, 1}}, {{"AI", 3, 1}}, {{"AJ", 4, 1}},
+        {{"AK", 0, 2}}, {{"AL", 1, 2}}, {{"AM", 2, 2}}, {{"AN", 3, 2}}, {{"AO", 4, 2}},
+        {{"AP", 0, 3}}, {{"AQ", 1, 3}}, {{"AR", 2, 3}}, {{"AS", 3, 3}}, {{"AT", 4, 3}}
+    }},
     BuildZone = (blocks as list, zoneName as text, maxRows as number) as list =>
         List.Combine(
             List.Transform(
                 blocks,
                 (b) =>
                     let
-                        blk = b{0},
-                        bCol = b{1},
-                        bRow = b{2}
+                        blk = b{{0}},
+                        bCol = b{{1}},
+                        bRow = b{{2}}
                     in
                         List.Transform(
-                            {1..9},
+                            {{1..9}},
                             (cell) =>
                                 let
                                     subCol = Number.Mod(cell - 1, 3),
@@ -813,7 +839,7 @@ in
                                     colLabel = "C" & Text.PadStart(Text.From(gridCol), 2, "0"),
                                     rowLabel = "R" & Text.PadStart(Text.From(gridRow), 2, "0")
                                 in
-                                    {
+                                    {{
                                         blk & Text.From(cell),
                                         blk,
                                         cell,
@@ -825,22 +851,17 @@ in
                                         colLabel,
                                         rowLabel,
                                         matrixRowSort
-                                    }
+                                    }}
                         )
             )
         ),
-    FighterQuadRows = {
-        {"FQ-NW", "FQ", 1, "Fighter Quad", 1, 2, 0.5, 1.5, "C01", "R02", 1},
-        {"FQ-NE", "FQ", 2, "Fighter Quad", 2, 2, 1.5, 1.5, "C02", "R02", 1},
-        {"FQ-SW", "FQ", 3, "Fighter Quad", 1, 1, 0.5, 0.5, "C01", "R01", 2},
-        {"FQ-SE", "FQ", 4, "Fighter Quad", 2, 1, 1.5, 0.5, "C02", "R01", 2}
-    },
-    AllRows = List.Combine({
-        BuildZone(MainBlocks, "Main Box (Fullerton A-R)", 9),
-        BuildZone(ASeriesBlocks, "A-Series (AA-AT)", 12),
-        FighterQuadRows
-    }),
-    Result = #table(
+    FighterQuadRows = {{
+        {{"FQ-NW", "FQ", 1, "Fighter Quad", 1, 2, 0.5, 1.5, "C01", "R02", 1}},
+        {{"FQ-NE", "FQ", 2, "Fighter Quad", 2, 2, 1.5, 1.5, "C02", "R02", 1}},
+        {{"FQ-SW", "FQ", 3, "Fighter Quad", 1, 1, 0.5, 0.5, "C01", "R01", 2}},
+        {{"FQ-SE", "FQ", 4, "Fighter Quad", 2, 1, 1.5, 0.5, "C02", "R01", 2}}
+    }},
+    LogicalTable = #table(
         type table [
             Keypad_ID = text,
             Block_ID = text,
@@ -854,14 +875,27 @@ in
             Matrix_Row = text,
             Matrix_Row_Sort = Int64.Type
         ],
-        AllRows
-    )
+        List.Combine({{
+            BuildZone(MainBlocks, "Main Box (A-R)", 9),
+            BuildZone(ASeriesBlocks, "A-Series (AA-AT)", 12),
+            FighterQuadRows
+        }})
+    ),
+    SurveyedGeo = #table(
+        type table [Keypad_ID = text, Map_X = number, Map_Y = number, Lat = number, Lon = number, Is_On_Map = text],
+        {{
+        {surveyed_m_list}
+        }}
+    ),
+    Joined = Table.NestedJoin(LogicalTable, {{"Keypad_ID"}}, SurveyedGeo, {{"Keypad_ID"}}, "_G", JoinKind.LeftOuter),
+    Expanded = Table.ExpandTableColumn(Joined, "_G", {{"Map_X", "Map_Y", "Lat", "Lon", "Is_On_Map"}}),
+    CleanFlag = Table.ReplaceValue(Expanded, null, "No", Replacer.ReplaceValue, {{"Is_On_Map"}})
 in
-    Result"""
+    CleanFlag"""
 
     write_table_tmdl(
         "Dim_Keypad_Coords",
-        "Multi-zone keypad coordinate lookup pixel-aligned to Fullerton Main Box (A-R: 18x9), A-Series (AA-AT: 15x12), and Fighter Quads (NE/NW/SE/SW).",
+        "Fort Polk 38-block / 312-cell surveyed keypad coordinate table (Main Box A-R + A-Series AA-AT + Fighter Quads) pixel-locked to offline Bing Hybrid satellite imagery.",
         [
             {"name": "Keypad_ID", "type": "string"},
             {"name": "Block_ID", "type": "string"},
@@ -874,6 +908,11 @@ in
             {"name": "Matrix_Col", "type": "string", "sortBy": "Grid_Col"},
             {"name": "Matrix_Row", "type": "string", "sortBy": "Matrix_Row_Sort"},
             {"name": "Matrix_Row_Sort", "type": "int64", "hidden": True},
+            {"name": "Map_X", "type": "double", "format": "0.000"},
+            {"name": "Map_Y", "type": "double", "format": "0.000"},
+            {"name": "Lat", "type": "double", "format": "0.000000"},
+            {"name": "Lon", "type": "double", "format": "0.000000"},
+            {"name": "Is_On_Map", "type": "string"},
         ],
         m_dim_keypad,
     )
@@ -885,7 +924,7 @@ in
         SRC_Demo_26_10
     }),
     JoinedRot = Table.NestedJoin(Combined, {"Rotation"}, Dim_Rotations, {"Rotation"}, "_Rot", JoinKind.LeftOuter),
-    ExpandedRot = Table.ExpandTableColumn(JoinedRot, "_Rot", {"FY", "T1_Start_Date"}, {"FY", "T1_Start_Date"}),
+    ExpandedRot = Table.ExpandTableColumn(JoinedRot, "_Rot", {"FY", "T1_Start_Date", "RSOI_Days", "FOF_Days", "RD_Days"}),
     AddedOffset = Table.AddColumn(
         ExpandedRot,
         "Day_Offset",
@@ -897,11 +936,18 @@ in
         AddedOffset,
         "Battle_Period",
         each
-            if [Day_Offset] = null then "Unassigned"
-            else if [Day_Offset] < -10 then "Pre-Rotation"
-            else if [Day_Offset] <= -1 then "R-" & Text.From(-[Day_Offset])
-            else if [Day_Offset] <= 13 then "T-" & Text.From([Day_Offset] + 1)
-            else "Post-Rotation",
+            let
+                rsoi = if [RSOI_Days] = null then 10 else [RSOI_Days],
+                fof = if [FOF_Days] = null then 14 else [FOF_Days],
+                rd = if [RD_Days] = null then 8 else [RD_Days],
+                d = [Day_Offset]
+            in
+                if d = null then "Unassigned"
+                else if d < -rsoi then "Pre-Rotation"
+                else if d <= -1 then "R-" & Text.From(rsoi + 1 + d)
+                else if d < fof then "T-" & Text.From(d + 1)
+                else if d < (fof + rd) then "RD-" & Text.From(d - fof + 1)
+                else "Post-Rotation",
         type text
     ),
     CoordLookup = Table.Buffer(Table.SelectColumns(Dim_Keypad_Coords, {"Keypad_ID", "Grid_Zone", "Plot_X", "Plot_Y"})),
@@ -1001,7 +1047,7 @@ in
             {"Primary_Grid_Zone", type text}
         }
     ),
-    RemovedHelper = Table.RemoveColumns(Typed, {"T1_Start_Date"})
+    RemovedHelper = Table.RemoveColumns(Typed, {"T1_Start_Date", "RSOI_Days", "FOF_Days", "RD_Days"})
 in
     RemovedHelper"""
 
@@ -1071,7 +1117,7 @@ in
     NonNullRows = Table.SelectRows(ExpandedRows, each [_Pairs] <> null),
     ExpandedRec = Table.ExpandRecordColumn(NonNullRows, "_Pairs", {"Keypad_ID", "Location_Role"}),
     JoinedCoords = Table.NestedJoin(ExpandedRec, {"Keypad_ID"}, Dim_Keypad_Coords, {"Keypad_ID"}, "_C", JoinKind.Inner),
-    WithCoords = Table.ExpandTableColumn(JoinedCoords, "_C", {"Grid_Zone", "Plot_X", "Plot_Y"}),
+    WithCoords = Table.ExpandTableColumn(JoinedCoords, "_C", {"Grid_Zone", "Plot_X", "Plot_Y", "Map_X", "Map_Y", "Is_On_Map"}),
     AddedJitter = Table.AddColumn(
         WithCoords,
         "_Jit",
@@ -1094,7 +1140,7 @@ in
         {
             "Mission_Key", "Rotation", "Keypad_ID", "Location_Role", "Grid_Zone",
             "Aircraft_Clean", "Force", "Keypad_Point_Key",
-            "Plot_X", "Plot_Y", "Jitter_X", "Jitter_Y",
+            "Plot_X", "Plot_Y", "Jitter_X", "Jitter_Y", "Map_X", "Map_Y", "Is_On_Map",
             "Mission_Flights", "Mission_Flight_Hours"
         }
     ),
@@ -1113,6 +1159,9 @@ in
             {"Plot_Y", type number},
             {"Jitter_X", type number},
             {"Jitter_Y", type number},
+            {"Map_X", type number},
+            {"Map_Y", type number},
+            {"Is_On_Map", type text},
             {"Mission_Flights", Int64.Type},
             {"Mission_Flight_Hours", type number}
         }
@@ -1122,7 +1171,7 @@ in
 
     write_table_tmdl(
         "Bridge_Mission_Keypads",
-        "Exploded mission-to-keypad bridge parsing both Launch and Mission keypads with deterministic jitter coordinates for non-overlapping plotting.",
+        "Exploded mission-to-keypad bridge parsing both Launch and Mission keypads with surveyed Fort Polk map coordinates and deterministic jitter.",
         [
             {"name": "Mission_Key", "type": "string"},
             {"name": "Rotation", "type": "string"},
@@ -1136,6 +1185,9 @@ in
             {"name": "Plot_Y", "type": "double", "format": "0.00"},
             {"name": "Jitter_X", "type": "double", "format": "0.000"},
             {"name": "Jitter_Y", "type": "double", "format": "0.000"},
+            {"name": "Map_X", "type": "double", "format": "0.000"},
+            {"name": "Map_Y", "type": "double", "format": "0.000"},
+            {"name": "Is_On_Map", "type": "string"},
             {"name": "Mission_Flights", "type": "int64"},
             {"name": "Mission_Flight_Hours", "type": "double"},
         ],
@@ -1170,34 +1222,43 @@ in
         {"name": "Flight Hours", "folder": "01 Core Metrics", "format": "#,##0.0", "desc": "Sum of valid reported Total Flight Minutes divided by 60.", "dax": "COALESCE(DIVIDE(SUM(Fact_Missions[Total_Flight_Minutes]), 60), 0)"},
         {"name": "Mission Records", "folder": "01 Core Metrics", "format": "#,##0", "desc": "Count of mission entries in the tracker list.", "dax": "COUNTROWS(Fact_Missions)"},
         {"name": "Active Missions", "folder": "01 Core Metrics", "format": "#,##0", "desc": "Count of missions currently in Active status.", "dax": "COALESCE(CALCULATE(COUNTROWS(Fact_Missions), Fact_Missions[MSN_Status] = \"Active\"), 0)"},
+        {"name": "Active Aircraft Types", "folder": "01 Core Metrics", "format": "#,##0", "desc": "Count of distinct UAS aircraft types flown under current filters.", "dax": "DISTINCTCOUNT(Fact_Missions[Aircraft_Clean])"},
         {"name": "Avg Flight Min per Sortie", "folder": "01 Core Metrics", "format": "#,##0.0", "desc": "Average flight duration in minutes per reported flight.", "dax": "DIVIDE(SUM(Fact_Missions[Total_Flight_Minutes]), SUM(Fact_Missions[Total_Flights]))"},
+        {"name": "BLUEFOR Missions", "folder": "02 Force Mix", "format": "#,##0", "desc": "Missions logged by BLUEFOR rotational training units (all non-509th).", "dax": "COALESCE(CALCULATE([Mission Records], Fact_Missions[Force] = \"BLUE\"), 0)"},
         {"name": "BLUEFOR Flights", "folder": "02 Force Mix", "format": "#,##0", "desc": "Total flights executed by BLUEFOR units (all non-509th).", "dax": "COALESCE(CALCULATE([Total Flights], Fact_Missions[Force] = \"BLUE\"), 0)"},
-        {"name": "OPFOR Flights", "folder": "02 Force Mix", "format": "#,##0", "desc": "Total flights executed by OPFOR (509th).", "dax": "COALESCE(CALCULATE([Total Flights], Fact_Missions[Force] = \"RED\"), 0)"},
+        {"name": "BLUEFOR Flight Hours", "folder": "02 Force Mix", "format": "#,##0.0", "desc": "Total flight hours executed by BLUEFOR units (all non-509th).", "dax": "COALESCE(CALCULATE([Flight Hours], Fact_Missions[Force] = \"BLUE\"), 0)"},
+        {"name": "OPFOR Missions", "folder": "02 Force Mix", "format": "#,##0", "desc": "Missions logged by OPFOR (1-509th).", "dax": "COALESCE(CALCULATE([Mission Records], Fact_Missions[Force] = \"RED\"), 0)"},
+        {"name": "OPFOR Flights", "folder": "02 Force Mix", "format": "#,##0", "desc": "Total flights executed by OPFOR (1-509th).", "dax": "COALESCE(CALCULATE([Total Flights], Fact_Missions[Force] = \"RED\"), 0)"},
+        {"name": "OPFOR Flight Hours", "folder": "02 Force Mix", "format": "#,##0.0", "desc": "Total flight hours executed by OPFOR (1-509th).", "dax": "COALESCE(CALCULATE([Flight Hours], Fact_Missions[Force] = \"RED\"), 0)"},
         {"name": "OPFOR Share %", "folder": "02 Force Mix", "format": "0.0%", "desc": "Percentage of total flights flown by OPFOR (RED).", "dax": "DIVIDE([OPFOR Flights], [Total Flights], 0)"},
         {"name": "MEDEVAC Buffer Flags", "folder": "03 Airspace & Deconfliction", "format": "#,##0", "desc": "Missions operating in or crossing the 701-1299 ft AGL MEDEVAC Admin Buffer around 1000 ft.", "dax": "COALESCE(CALCULATE(COUNTROWS(Fact_Missions), Fact_Missions[Crosses_MEDEVAC_Buffer] = \"Yes\"), 0)"},
         {"name": "MEDEVAC Buffer Flights", "folder": "03 Airspace & Deconfliction", "format": "#,##0", "desc": "Total flights associated with missions entering or crossing the 701-1299 ft MEDEVAC Admin Buffer.", "dax": "COALESCE(CALCULATE([Total Flights], Fact_Missions[Crosses_MEDEVAC_Buffer] = \"Yes\"), 0)"},
         {"name": "Low Alt Flights (SFC-700)", "folder": "03 Airspace & Deconfliction", "format": "#,##0", "desc": "Total flights operating strictly within Low Altitude (SFC-700 ft AGL).", "dax": "COALESCE(CALCULATE([Total Flights], Dim_Altitude_Band[Altitude_Band] = \"Low (SFC-700)\"), 0)"},
         {"name": "High Alt Flights (1300-2500)", "folder": "03 Airspace & Deconfliction", "format": "#,##0", "desc": "Total flights operating strictly within High Altitude (1300-2500 ft AGL).", "dax": "COALESCE(CALCULATE([Total Flights], Dim_Altitude_Band[Altitude_Band] = \"High (1300-2500)\"), 0)"},
-        {"name": "Avg Plot X", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Jittered X coordinate across all keypad zones.", "dax": "AVERAGE(Bridge_Mission_Keypads[Jitter_X])"},
-        {"name": "Avg Plot Y", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Jittered Y coordinate across all keypad zones.", "dax": "AVERAGE(Bridge_Mission_Keypads[Jitter_Y])"},
-        {"name": "Fullerton Plot X", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Jittered X coordinate scoped strictly to Fullerton Main Box (A-R) for pixel-locked satellite map overlay.", "dax": "CALCULATE(AVERAGE(Bridge_Mission_Keypads[Jitter_X]), Dim_Keypad_Coords[Grid_Zone] = \"Main Box (Fullerton A-R)\")"},
-        {"name": "Fullerton Plot Y", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Jittered Y coordinate scoped strictly to Fullerton Main Box (A-R) for pixel-locked satellite map overlay.", "dax": "CALCULATE(AVERAGE(Bridge_Mission_Keypads[Jitter_Y]), Dim_Keypad_Coords[Grid_Zone] = \"Main Box (Fullerton A-R)\")"},
-        {"name": "Keypad Activity Count", "folder": "04 Keypad & Range", "format": "#,##0", "desc": "Count of mission touchpoints in each keypad cell (used for congestion heatmap).", "dax": "COUNTROWS(Bridge_Mission_Keypads)"},
+        {"name": "Fort Polk Map X", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Surveyed X coordinate (0-100) pixel-locked onto the 38-block Fort Polk Bing Hybrid satellite basemap.", "dax": "CALCULATE(AVERAGE(Bridge_Mission_Keypads[Map_X]), Bridge_Mission_Keypads[Is_On_Map] = \"Yes\")"},
+        {"name": "Fort Polk Map Y", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Surveyed Y coordinate (0-100) pixel-locked onto the 38-block Fort Polk Bing Hybrid satellite basemap.", "dax": "CALCULATE(AVERAGE(Bridge_Mission_Keypads[Map_Y]), Bridge_Mission_Keypads[Is_On_Map] = \"Yes\")"},
+        {"name": "Avg Plot X", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Jittered logical X coordinate across keypad zones.", "dax": "AVERAGE(Bridge_Mission_Keypads[Jitter_X])"},
+        {"name": "Avg Plot Y", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Jittered logical Y coordinate across keypad zones.", "dax": "AVERAGE(Bridge_Mission_Keypads[Jitter_Y])"},
+        {"name": "Keypad Activity Count", "folder": "04 Keypad & Range", "format": "#,##0", "desc": "Count of mission touchpoints in each keypad cell.", "dax": "COUNTROWS(Bridge_Mission_Keypads)"},
         {"name": "Keypad Distinct Missions", "folder": "04 Keypad & Range", "format": "#,##0", "desc": "Distinct missions touching the selected keypad(s).", "dax": "DISTINCTCOUNT(Bridge_Mission_Keypads[Mission_Key])"},
+        {"name": "Launch Keypad Missions", "folder": "04 Keypad & Range", "format": "#,##0", "desc": "Count of missions launching from each keypad.", "dax": "COALESCE(CALCULATE(DISTINCTCOUNT(Bridge_Mission_Keypads[Mission_Key]), Bridge_Mission_Keypads[Location_Role] = \"Launch\"), 0)"},
+        {"name": "Active Keypads", "folder": "04 Keypad & Range", "format": "#,##0", "desc": "Count of distinct keypads with logged UAS activity under current filters.", "dax": "DISTINCTCOUNT(Bridge_Mission_Keypads[Keypad_ID])"},
         {"name": "Keypad Sorties", "folder": "04 Keypad & Range", "format": "#,##0", "desc": "De-duplicated sum of flights for missions operating in the selected keypad(s).", "dax": "SUMX(\n    SUMMARIZE(\n        Bridge_Mission_Keypads,\n        Bridge_Mission_Keypads[Mission_Key],\n        \"_F\", MAX(Bridge_Mission_Keypads[Mission_Flights])\n    ),\n    [_F]\n)"},
         {"name": "Keypad Distinct Systems", "folder": "04 Keypad & Range", "format": "#,##0", "desc": "Number of distinct UAS platform types congregating in a keypad.", "dax": "DISTINCTCOUNT(Bridge_Mission_Keypads[Aircraft_Clean])"},
         {"name": "Keypad Force Overlap", "folder": "04 Keypad & Range", "desc": "Flags keypads where both RED and BLUE UAS are active in the current filter context.", "dax": "VAR _Cnt = DISTINCTCOUNT(Bridge_Mission_Keypads[Force])\nRETURN\n    IF(_Cnt > 1, \"RED + BLUE\", MAX(Bridge_Mission_Keypads[Force]))"},
+        {"name": "RED/BLUE Overlap Keypads", "folder": "04 Keypad & Range", "format": "#,##0", "desc": "Count of keypads where both BLUEFOR and OPFOR operated under current filters.", "dax": "COUNTROWS(\n    FILTER(\n        VALUES(Dim_Keypad_Coords[Keypad_ID]),\n        CALCULATE(DISTINCTCOUNT(Bridge_Mission_Keypads[Force])) > 1\n    )\n)"},
         {"name": "Avg Keypads per Mission", "folder": "04 Keypad & Range", "format": "0.0", "desc": "Average number of unique keypad cells covered per mission (measures system footprint/spread).", "dax": "AVERAGE(Fact_Missions[Keypads_Covered])"},
         {"name": "Avg Max Range (Cells)", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Average Euclidean distance in keypad cells from Launch Keypad to farthest Mission Keypad.", "dax": "AVERAGE(Fact_Missions[Max_Range_Cells])"},
         {"name": "Peak Range Observed (Cells)", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Maximum Launch-to-Mission distance in keypad cells observed under current filters.", "dax": "MAX(Fact_Missions[Max_Range_Cells])"},
         {"name": "Congested Keypads (3+ Systems)", "folder": "04 Keypad & Range", "format": "#,##0", "desc": "Count of keypads where 3 or more distinct aircraft types are congregating.", "dax": "COUNTROWS(\n    FILTER(\n        VALUES(Dim_Keypad_Coords[Keypad_ID]),\n        [Keypad Distinct Systems] >= 3\n    )\n)"},
+        {"name": "Date Range Display", "folder": "05 Metadata", "desc": "Formatted logged date span across current filter context.", "dax": "VAR _MinD = MIN(Fact_Missions[Report_Date])\nVAR _MaxD = MAX(Fact_Missions[Report_Date])\nRETURN\n    IF(ISBLANK(_MinD), \"NO DATA\", FORMAT(_MinD, \"M/d/yy\") & \" - \" & FORMAT(_MaxD, \"M/d/yy\"))"},
         {"name": "Last Refresh Display", "folder": "05 Metadata", "desc": "Formatted timestamp of the last successful data refresh.", "dax": "MAX(Refresh_Metadata[Last_Refresh_Text])"},
-        {"name": "Selected Rotations Label", "folder": "05 Metadata", "desc": "Displays which rotation(s) are currently selected.", "dax": "VAR _Cnt = DISTINCTCOUNT(Dim_Rotations[Rotation])\nRETURN\n    IF(\n        _Cnt = 1,\n        \"Rotation \" & SELECTEDVALUE(Dim_Rotations[Rotation]),\n        _Cnt & \" Rotations Selected\"\n    )"},
+        {"name": "Selected Rotations Label", "folder": "05 Metadata", "desc": "Displays which rotation(s) are currently selected.", "dax": "VAR _Cnt = DISTINCTCOUNT(Dim_Rotations[Rotation])\nRETURN\n    IF(\n        _Cnt = 1,\n        SELECTEDVALUE(Dim_Rotations[Rotation_Label]),\n        _Cnt & \" Rotations Selected\"\n    )"},
     ]
 
     write_table_tmdl(
         "_Measures",
-        "Centralized DAX measures for UAS sorties, flight hours, MEDEVAC buffer deconfliction, keypad congestion, and system range.",
+        "Centralized DAX measures for BLUEFOR/OPFOR sorties, flight hours, MEDEVAC buffer deconfliction, 38-block keypad saturation, and system range.",
         [{"name": "_Dummy", "type": "int64", "hidden": True}],
         "let\n    Source = #table(type table [_Dummy = Int64.Type], {{1}})\nin\n    Source",
         measures=measures,
@@ -1239,19 +1300,88 @@ def solid_color(hex_color: str) -> dict:
     return {"solid": {"color": lit(f"'{hex_color}'")}}
 
 
-def base_vco(title: str = None, subtitle: str = None, show_border: bool = True, bg_color: str = "#FFFFFF") -> dict:
+# Tactical Dark Ops Palette (calibrated to user's reference HTML dashboard)
+C_BG = "#161B20"
+C_TOPBAR = "#1A2027"
+C_PANEL = "#1D242B"
+C_PANEL2 = "#232B33"
+C_BORDER = "#323C46"
+C_BORDER_SOFT = "#2A323B"
+C_TEXT = "#E8E5DC"
+C_TEXT_DIM = "#8D98A3"
+C_TEXT_FAINT = "#5E6A75"
+C_AMBER = "#D9A440"
+C_BLUE = "#5B8DB8"
+C_GREEN = "#7FA65C"
+C_RED = "#B5564A"
+C_OPFOR_BG = "#221A1A"
+C_OPFOR_CARD = "#2A1F1F"
+C_OPFOR_BORDER = "#4A2E2C"
+
+
+def base_vco(
+    title: str = None,
+    subtitle: str = None,
+    show_border: bool = True,
+    bg_color: str = C_PANEL,
+    border_color: str = C_BORDER,
+    title_color: str = C_TEXT,
+    subtitle_color: str = C_TEXT_DIM,
+) -> dict:
     vco = {
         "background": [{"properties": {"show": lit("true"), "color": solid_color(bg_color)}}],
-        "border": [{"properties": {"show": lit("true" if show_border else "false"), "color": solid_color("#D8DEE9"), "radius": lit("6D")}}],
+        "border": [{"properties": {"show": lit("true" if show_border else "false"), "color": solid_color(border_color), "radius": lit("4D")}}],
         "dropShadow": [{"properties": {"show": lit("false")}}],
     }
     if title:
-        vco["title"] = [{"properties": {"show": lit("true"), "text": lit(f"'{title}'"), "fontSize": lit("11D"), "bold": lit("true"), "fontColor": solid_color("#1B2A4A")}}]
+        vco["title"] = [{"properties": {"show": lit("true"), "text": lit(f"'{title}'"), "fontSize": lit("10.5D"), "bold": lit("true"), "fontColor": solid_color(title_color)}}]
     else:
         vco["title"] = [{"properties": {"show": lit("false")}}]
     if subtitle:
-        vco["subTitle"] = [{"properties": {"show": lit("true"), "text": lit(f"'{subtitle}'"), "fontSize": lit("9D"), "fontColor": solid_color("#5A677D")}}]
+        vco["subTitle"] = [{"properties": {"show": lit("true"), "text": lit(f"'{subtitle}'"), "fontSize": lit("8.5D"), "fontColor": solid_color(subtitle_color)}}]
     return vco
+
+
+def opfor_vco(title: str = None, subtitle: str = None) -> dict:
+    return base_vco(
+        title=title,
+        subtitle=subtitle,
+        show_border=True,
+        bg_color=C_OPFOR_BG,
+        border_color=C_RED,
+        title_color=C_RED,
+        subtitle_color="#A88985",
+    )
+
+
+def dark_axis(show_title: bool = False, font_size: str = "8.5D") -> dict:
+    return {
+        "show": lit("true"),
+        "showAxisTitle": lit("true" if show_title else "false"),
+        "fontSize": lit(font_size),
+        "labelColor": solid_color(C_TEXT_DIM),
+        "titleColor": solid_color(C_TEXT_DIM),
+        "gridlineColor": solid_color(C_BORDER_SOFT),
+    }
+
+
+def dark_table_objects(header_bg: str = C_PANEL2, header_fg: str = C_AMBER) -> dict:
+    return {
+        "columnHeaders": [{"properties": {"fontColor": solid_color(header_fg), "backColor": solid_color(header_bg), "fontSize": lit("9D")}}],
+        "values": [
+            {
+                "properties": {
+                    "fontSize": lit("8.5D"),
+                    "fontColorPrimary": solid_color(C_TEXT),
+                    "backColorPrimary": solid_color(C_PANEL),
+                    "fontColorSecondary": solid_color(C_TEXT),
+                    "backColorSecondary": solid_color(C_PANEL2),
+                }
+            }
+        ],
+        "total": [{"properties": {"fontColor": solid_color(C_AMBER), "backColor": solid_color(C_TOPBAR)}}],
+        "grid": [{"properties": {"outlineColor": solid_color(C_BORDER), "gridHorizontalColor": solid_color(C_BORDER_SOFT)}}],
+    }
 
 
 def make_visual(name: str, vtype: str, pos: tuple, query_state: dict = None, objects: dict = None, vco: dict = None, sort_def: dict = None) -> dict:
@@ -1274,11 +1404,11 @@ def make_visual(name: str, vtype: str, pos: tuple, query_state: dict = None, obj
     }
 
 
-def make_header_banner(name: str, title: str, subtitle: str, z: int = 100) -> dict:
+def make_header_banner(name: str, title: str, subtitle: str, width: int = 1256, z: int = 100) -> dict:
     return {
         "$schema": SCHEMA_VIZ,
         "name": name,
-        "position": {"x": 16, "y": 10, "z": z, "width": 1248, "height": 46, "tabOrder": z},
+        "position": {"x": 12, "y": 8, "z": z, "width": width, "height": 42, "tabOrder": z},
         "visual": {
             "visualType": "textbox",
             "objects": {
@@ -1288,8 +1418,8 @@ def make_header_banner(name: str, title: str, subtitle: str, z: int = 100) -> di
                             "paragraphs": [
                                 {
                                     "textRuns": [
-                                        {"value": title, "textStyle": {"fontWeight": "bold", "fontSize": "15pt", "color": "#FFFFFF"}},
-                                        {"value": f"   |   {subtitle}", "textStyle": {"fontSize": "9.5pt", "color": "#CBD5E1"}},
+                                        {"value": title, "textStyle": {"fontWeight": "bold", "fontSize": "14pt", "color": C_TEXT}},
+                                        {"value": f"   ·   {subtitle}", "textStyle": {"fontSize": "9pt", "color": C_TEXT_DIM}},
                                     ]
                                 }
                             ]
@@ -1298,8 +1428,8 @@ def make_header_banner(name: str, title: str, subtitle: str, z: int = 100) -> di
                 ]
             },
             "visualContainerObjects": {
-                "background": [{"properties": {"show": lit("true"), "color": solid_color("#1B2A4A")}}],
-                "border": [{"properties": {"show": lit("false"), "radius": lit("6D")}}],
+                "background": [{"properties": {"show": lit("true"), "color": solid_color(C_TOPBAR)}}],
+                "border": [{"properties": {"show": lit("true"), "color": solid_color(C_BORDER), "radius": lit("4D")}}],
                 "dropShadow": [{"properties": {"show": lit("false")}}],
                 "title": [{"properties": {"show": lit("false")}}],
             },
@@ -1307,17 +1437,26 @@ def make_header_banner(name: str, title: str, subtitle: str, z: int = 100) -> di
     }
 
 
-def make_card(name: str, pos: tuple, measure_name: str, label_override: str = None, value_color: str = "#1B2A4A") -> dict:
+def make_card(
+    name: str,
+    pos: tuple,
+    measure_name: str,
+    label_override: str = None,
+    value_color: str = C_TEXT,
+    bg_color: str = C_PANEL,
+    border_color: str = C_BORDER,
+    font_size: str = "18D",
+) -> dict:
     return make_visual(
         name=name,
         vtype="card",
         pos=pos,
         query_state={"Values": {"projections": [proj_meas("_Measures", measure_name, display_name=label_override)]}},
         objects={
-            "labels": [{"properties": {"color": solid_color(value_color), "fontSize": lit("20D"), "bold": lit("true"), "labelDisplayUnits": lit("1D")}}],
-            "categoryLabels": [{"properties": {"show": lit("true"), "color": solid_color("#475569"), "fontSize": lit("9D")}}],
+            "labels": [{"properties": {"color": solid_color(value_color), "fontSize": lit(font_size), "bold": lit("true"), "labelDisplayUnits": lit("1D")}}],
+            "categoryLabels": [{"properties": {"show": lit("true"), "color": solid_color(C_TEXT_DIM), "fontSize": lit("8.5D")}}],
         },
-        vco=base_vco(title=None, show_border=True, bg_color="#FFFFFF"),
+        vco=base_vco(title=None, show_border=True, bg_color=bg_color, border_color=border_color),
     )
 
 
@@ -1329,10 +1468,10 @@ def make_slicer(name: str, pos: tuple, entity: str, prop: str, header_text: str,
         query_state={"Values": {"projections": [proj_col(entity, prop, active=True)]}},
         objects={
             "data": [{"properties": {"mode": lit(f"'{mode}'")}}],
-            "header": [{"properties": {"show": lit("true"), "text": lit(f"'{header_text}'"), "textSize": lit("9D"), "fontColor": solid_color("#1B2A4A")}}],
-            "items": [{"properties": {"textSize": lit("9D"), "fontColor": solid_color("#1E293B")}}],
+            "header": [{"properties": {"show": lit("true"), "text": lit(f"'{header_text}'"), "textSize": lit("8.5D"), "fontColor": solid_color(C_AMBER)}}],
+            "items": [{"properties": {"textSize": lit("8.5D"), "fontColor": solid_color(C_TEXT), "background": solid_color(C_PANEL2)}}],
         },
-        vco=base_vco(title=None, show_border=True, bg_color="#FFFFFF"),
+        vco=base_vco(title=None, show_border=True, bg_color=C_PANEL, border_color=C_BORDER),
     )
 
 
@@ -1340,33 +1479,50 @@ def build_resources():
     os.makedirs(RPT_BASE_THEMES, exist_ok=True)
     os.makedirs(RPT_REG_RES, exist_ok=True)
 
-    # Extract exact CY25SU11.json base theme AND exact 2174x1093 Fullerton map straight from user's Gov PBIX!
+    # Extract exact CY25SU11.json base theme from user's Gov PBIX
     with zipfile.ZipFile(ORIG_PBIX, "r") as z:
         with open(os.path.join(RPT_BASE_THEMES, "CY25SU11.json"), "wb") as f:
             f.write(z.read("Report/StaticResources/SharedResources/BaseThemes/CY25SU11.json"))
-        with open(os.path.join(RPT_REG_RES, "Fullerton_Keypads_Background.jpg"), "wb") as f:
-            f.write(z.read("Report/StaticResources/RegisteredResources/Fullerton_Keypads_Background7896137954554369.jpg"))
+
+    # Copy pre-rendered offline 38-block / 312-cell Fort Polk Bing Hybrid dark tactical basemap
+    basemap_src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "FortPolk_All38_Keypads_Dark.jpg")
+    shutil.copy2(basemap_src, os.path.join(RPT_REG_RES, "FortPolk_All38_Keypads_Dark.jpg"))
 
     custom_theme = {
         "name": "UAS_Ops_Theme",
         "dataColors": [
-            "#1D6FD8", "#C82829", "#D97706", "#0D9488", "#7C3AED",
-            "#2563EB", "#EA580C", "#059669", "#475569", "#DB2777",
+            "#5B8DB8", "#7FA65C", "#B5564A", "#D9A440", "#8D74B8",
+            "#38BDF8", "#E07A5F", "#4ECDC4", "#94A3B8", "#F472B6",
         ],
-        "background": "#F4F6F9",
-        "foreground": "#1E293B",
-        "tableAccent": "#1B2A4A",
-        "maximum": "#C82829",
-        "minimum": "#EFF6FF",
-        "null": "#CBD5E1",
+        "foreground": C_TEXT,
+        "foregroundNeutralSecondary": C_TEXT_DIM,
+        "foregroundNeutralTertiary": C_TEXT_FAINT,
+        "background": C_PANEL,
+        "backgroundLight": C_PANEL2,
+        "backgroundNeutral": C_BORDER,
+        "tableAccent": C_AMBER,
+        "good": C_GREEN,
+        "neutral": C_AMBER,
+        "bad": C_RED,
+        "maximum": C_RED,
+        "center": C_AMBER,
+        "minimum": C_PANEL2,
+        "null": C_TEXT_FAINT,
         "textClasses": {
-            "label": {"color": "#334155", "fontSize": 10, "fontFace": "Segoe UI"},
-            "callout": {"color": "#1B2A4A", "fontSize": 22, "fontFace": "Segoe UI", "fontWeight": "bold"},
-            "title": {"color": "#1B2A4A", "fontSize": 12, "fontFace": "Segoe UI", "fontWeight": "bold"},
-            "header": {"color": "#1B2A4A", "fontSize": 11, "fontFace": "Segoe UI", "fontWeight": "semibold"},
-            "largeTitle": {"color": "#1B2A4A", "fontSize": 16, "fontFace": "Segoe UI", "fontWeight": "bold"},
+            "label": {"color": C_TEXT_DIM, "fontSize": 9, "fontFace": "Segoe UI"},
+            "callout": {"color": C_TEXT, "fontSize": 20, "fontFace": "Segoe UI", "fontWeight": "bold"},
+            "title": {"color": C_TEXT, "fontSize": 11, "fontFace": "Segoe UI", "fontWeight": "bold"},
+            "header": {"color": C_AMBER, "fontSize": 10, "fontFace": "Segoe UI", "fontWeight": "semibold"},
+            "largeTitle": {"color": C_TEXT, "fontSize": 15, "fontFace": "Segoe UI", "fontWeight": "bold"},
         },
-        "visualStyles": {"*": {"*": {"fontFamily": [{"value": "Segoe UI"}]}}},
+        "visualStyles": {
+            "*": {
+                "*": {
+                    "fontFamily": [{"value": "Segoe UI"}],
+                    "background": [{"color": {"solid": {"color": C_PANEL}}, "transparency": 0}],
+                }
+            }
+        },
     }
     write_json(os.path.join(RPT_REG_RES, "UAS_Ops_Theme.json"), custom_theme)
 
@@ -1403,7 +1559,7 @@ def build_report():
                     "type": "RegisteredResources",
                     "items": [
                         {"name": "UAS_Ops_Theme", "path": "UAS_Ops_Theme.json", "type": "CustomTheme"},
-                        {"name": "Fullerton_Keypads_Background.jpg", "path": "Fullerton_Keypads_Background.jpg", "type": "Image"},
+                        {"name": "FortPolk_All38_Keypads_Dark.jpg", "path": "FortPolk_All38_Keypads_Dark.jpg", "type": "Image"},
                     ],
                 },
             ],
@@ -1420,10 +1576,10 @@ def build_report():
     )
 
     pages_spec = [
-        ("p1_overview", "1. Rotation Overview"),
-        ("p2_keypad_map", "2. Fullerton Keypad Plotter"),
+        ("p1_overview", "1. UAS Flight Operations"),
+        ("p2_keypad_map", "2. Keypad Saturation Map"),
         ("p3_system_range", "3. System Range & MEDEVAC"),
-        ("p4_fy_trends", "4. FY Multi-Rotation Trends"),
+        ("p4_fy_trends", "4. FY Rotation Trends"),
         ("p5_mission_log", "5. Mission Log (CUI)"),
     ]
     write_json(
@@ -1442,136 +1598,165 @@ def build_report():
                 "displayOption": "FitToPage",
                 "width": 1280,
                 "height": 720,
-                "objects": {"background": [{"properties": {"color": solid_color("#F4F6F9"), "transparency": lit("0D")}}]},
+                "objects": {"background": [{"properties": {"color": solid_color(C_BG), "transparency": lit("0D")}}]},
             },
         )
         for v in visuals:
             write_json(os.path.join(pdir, "visuals", v["name"], "visual.json"), v)
 
-    # --- PAGE 1 ---
+    # --- PAGE 1: UAS FLIGHT OPERATIONS (Matches Tactical Dark Ops HTML Layout!) ---
     p1_visuals = [
-        make_header_banner("p1_banner", "UAS ROTATION & FY AIRSPACE TRACKER", "Zulu Air Management  |  R-10 to T-14 Auto-Aligned  |  OPFOR (509th) vs. BLUEFOR"),
-        make_slicer("p1_sl_fy", (16, 64, 130, 58, 200), "Dim_Rotations", "FY", "Fiscal Year", "Dropdown"),
-        make_slicer("p1_sl_rot", (154, 64, 170, 58, 210), "Dim_Rotations", "Rotation", "Rotation", "Dropdown"),
-        make_slicer("p1_sl_force", (332, 64, 150, 58, 220), "Fact_Missions", "Force", "Force (RED/BLUE)", "Dropdown"),
-        make_slicer("p1_sl_alt", (490, 64, 210, 58, 230), "Dim_Altitude_Band", "Altitude_Band", "Altitude Band", "Dropdown"),
-        make_card("p1_kpi_flights", (710, 64, 130, 58, 300), "Total Flights", "Total Flights", "#1D6FD8"),
-        make_card("p1_kpi_hours", (848, 64, 130, 58, 310), "Flight Hours", "Flight Hours", "#0D9488"),
-        make_card("p1_kpi_medevac", (986, 64, 134, 58, 320), "MEDEVAC Buffer Flags", "MEDEVAC Flags", "#C82829"),
-        make_card("p1_kpi_refresh", (1128, 64, 136, 58, 330), "Last Refresh Display", "Last Refresh", "#475569"),
+        make_header_banner(
+            "p1_banner",
+            "UAS FLIGHT OPERATIONS",
+            "R-1..R-10 RSOI  ·  T-1..T-15 FOF  ·  RD-1..RD-8 Redeploy  |  OPFOR (1-509th) Separated from BLUEFOR",
+            width=1052,
+        ),
+        make_card("p1_chip_dates", (1072, 8, 196, 42, 110), "Date Range Display", "LOGGED RANGE", C_AMBER, C_TOPBAR, C_BORDER, font_size="12D"),
+        # Left Tactical Sidebar (matches HTML .sidebar)
+        make_slicer("p1_sl_rot", (12, 58, 204, 146, 200), "Dim_Rotations", "Rotation_Label", "ROTATION / MBCT", "Basic"),
+        make_slicer("p1_sl_ac", (12, 212, 204, 214, 210), "Fact_Missions", "Aircraft_Clean", "AIRCRAFT TYPE", "Basic"),
+        make_slicer("p1_sl_unit", (12, 434, 204, 66, 220), "Fact_Missions", "Unit_Clean", "CO - BN (UNIT)", "Dropdown"),
+        make_slicer("p1_sl_alt", (12, 508, 204, 66, 230), "Dim_Altitude_Band", "Altitude_Band", "ALTITUDE BAND", "Dropdown"),
+        make_slicer("p1_sl_fy", (12, 582, 204, 62, 240), "Dim_Rotations", "FY", "FISCAL YEAR", "Dropdown"),
+        make_card("p1_kpi_refresh", (12, 652, 204, 58, 250), "Last Refresh Display", "LAST REFRESH", C_TEXT_DIM, C_PANEL, C_BORDER, font_size="10D"),
+        # OPFOR (1-509th) Dedicated Crimson Band (top of main area)
+        make_card("p1_opfor_msn", (226, 58, 254, 62, 300), "OPFOR Missions", "OPFOR (1-509TH) MISSIONS", C_TEXT, C_OPFOR_CARD, C_RED, font_size="17D"),
+        make_card("p1_opfor_flt", (488, 58, 254, 62, 310), "OPFOR Flights", "OPFOR (1-509TH) FLIGHTS", C_RED, C_OPFOR_CARD, C_RED, font_size="17D"),
+        make_card("p1_opfor_hrs", (750, 58, 254, 62, 320), "OPFOR Flight Hours", "OPFOR (1-509TH) FLT HRS", C_TEXT, C_OPFOR_CARD, C_RED, font_size="17D"),
+        make_card("p1_kpi_medevac", (1012, 58, 256, 62, 330), "MEDEVAC Buffer Flags", "MEDEVAC BUFFER FLAGS (701-1299)", C_AMBER, C_OPFOR_CARD, C_AMBER, font_size="17D"),
+        # BLUEFOR Rotational Training Unit KPI Row
+        make_card("p1_blue_msn", (226, 128, 254, 64, 340), "BLUEFOR Missions", "BLUEFOR MISSIONS LOGGED", C_TEXT, C_PANEL, C_BORDER, font_size="18D"),
+        make_card("p1_blue_flt", (488, 128, 254, 64, 350), "BLUEFOR Flights", "BLUEFOR TOTAL FLIGHTS", C_AMBER, C_PANEL, C_BORDER, font_size="18D"),
+        make_card("p1_blue_hrs", (750, 128, 254, 64, 360), "BLUEFOR Flight Hours", "BLUEFOR FLIGHT HOURS", C_TEXT, C_PANEL, C_BORDER, font_size="18D"),
+        make_card("p1_kpi_actypes", (1012, 128, 256, 64, 370), "Active Aircraft Types", "AIRCRAFT TYPES IN VIEW", C_BLUE, C_PANEL, C_BORDER, font_size="18D"),
+        # BLUEFOR Activity by Rotation Day (multi-rotation line chart)
         make_visual(
-            name="p1_combo_tempo",
-            vtype="lineClusteredColumnComboChart",
-            pos=(16, 132, 1248, 266, 400),
+            name="p1_line_blue_tempo",
+            vtype="lineChart",
+            pos=(226, 200, 1042, 162, 400),
             query_state={
                 "Category": {"projections": [proj_col("Dim_Battle_Period", "Battle_Period", active=True)]},
-                "Y": {"projections": [proj_meas("_Measures", "Flight Hours")]},
-                "Y2": {"projections": [proj_meas("_Measures", "Total Flights")]},
+                "Series": {"projections": [proj_col("Dim_Rotations", "Rotation_Label")]},
+                "Y": {"projections": [proj_meas("_Measures", "BLUEFOR Flights")]},
             },
             objects={
-                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'")}}],
-                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("8D")}}],
-                "categoryAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false"), "fontSize": lit("9D")}}],
-                "valueAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("true"), "secShow": lit("true"), "secShowAxisTitle": lit("true")}}],
-                "lineStyles": [{"properties": {"strokeWidth": lit("2D"), "showMarker": lit("true"), "markerSize": lit("4D")}}],
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'"), "labelColor": solid_color(C_TEXT_DIM), "fontSize": lit("8.5D")}}],
+                "lineStyles": [{"properties": {"strokeWidth": lit("2D"), "showMarker": lit("true"), "markerSize": lit("3D")}}],
+                "categoryAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
+                "valueAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
             },
-            vco=base_vco("Daily Flight Hours & Total Flights by Battle Period (R-10 through T-14)", "Auto-aligned from T-1 Start Date in Dim_Rotations — replaces legacy custom visual"),
+            vco=base_vco("BLUEFOR — FLIGHT ACTIVITY BY ROTATION DAY (FLIGHTS)", "R-1..R-10 = RSOI  |  T-1..T-15 = Force on Force  |  RD-1..RD-8 = Redeploy"),
         ),
+        # OPFOR (1-509th) Activity by Rotation Day (crimson-bordered matching scale)
         make_visual(
-            name="p1_col_aircraft",
-            vtype="columnChart",
-            pos=(16, 408, 616, 300, 500),
+            name="p1_line_opfor_tempo",
+            vtype="lineChart",
+            pos=(226, 370, 1042, 146, 410),
+            query_state={
+                "Category": {"projections": [proj_col("Dim_Battle_Period", "Battle_Period", active=True)]},
+                "Series": {"projections": [proj_col("Dim_Rotations", "Rotation_Label")]},
+                "Y": {"projections": [proj_meas("_Measures", "OPFOR Flights")]},
+            },
+            objects={
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'"), "labelColor": solid_color(C_TEXT_DIM), "fontSize": lit("8.5D")}}],
+                "lineStyles": [{"properties": {"strokeWidth": lit("2D"), "showMarker": lit("true"), "markerSize": lit("3D")}}],
+                "categoryAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
+                "valueAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
+            },
+            vco=opfor_vco("OPFOR — 1-509TH ACTIVITY BY ROTATION DAY (FLIGHTS)", "Same rotation-day scale as BLUEFOR above for direct tempo spike comparison"),
+        ),
+        # Bottom Left: Total Flights by Aircraft Type (horizontal bar)
+        make_visual(
+            name="p1_bar_aircraft",
+            vtype="barChart",
+            pos=(226, 524, 574, 186, 500),
             query_state={
                 "Category": {"projections": [proj_col("Fact_Missions", "Aircraft_Clean", active=True)]},
-                "Series": {"projections": [proj_col("Fact_Missions", "Force")]},
                 "Y": {"projections": [proj_meas("_Measures", "Total Flights")]},
             },
             sort_def={"sort": [{"field": meas_ref("_Measures", "Total Flights"), "direction": "Descending"}]},
             objects={
-                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'")}}],
-                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("8D")}}],
-                "categoryAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false"), "fontSize": lit("9D")}}],
-                "valueAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false")}}],
+                "dataPoint": [{"properties": {"fill": solid_color(C_AMBER)}}],
+                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("8D"), "color": solid_color(C_TEXT)}}],
+                "categoryAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
+                "valueAxis": [{"properties": dark_axis(show_title=False, font_size="8D")}],
             },
-            vco=base_vco("Total Flights by System Type & Force (BLUE vs. RED)", "RED = 509th OPFOR  |  BLUE = All Other Units"),
+            vco=base_vco("TOTAL FLIGHTS BY AIRCRAFT TYPE", "Click any platform to cross-filter rotation tempo & launch keypads"),
         ),
+        # Bottom Right: Top Launch Keypads (vertical column)
         make_visual(
-            name="p1_tbl_units",
-            vtype="tableEx",
-            pos=(644, 408, 434, 300, 510),
+            name="p1_col_launch_kp",
+            vtype="clusteredColumnChart",
+            pos=(808, 524, 460, 186, 510),
             query_state={
-                "Values": {
-                    "projections": [
-                        proj_col("Fact_Missions", "Unit_Clean", display_name="Unit"),
-                        proj_col("Fact_Missions", "Force", display_name="Force"),
-                        proj_meas("_Measures", "Mission Records", display_name="Missions"),
-                        proj_meas("_Measures", "Total Flights", display_name="Flights"),
-                        proj_meas("_Measures", "Flight Hours", display_name="Hours"),
-                        proj_meas("_Measures", "MEDEVAC Buffer Flags", display_name="MEDEVAC"),
-                    ]
-                }
+                "Category": {"projections": [proj_col("Dim_Keypad_Coords", "Keypad_ID", active=True)]},
+                "Y": {"projections": [proj_meas("_Measures", "Launch Keypad Missions")]},
             },
-            sort_def={"sort": [{"field": meas_ref("_Measures", "Total Flights"), "direction": "Descending"}]},
+            sort_def={"sort": [{"field": meas_ref("_Measures", "Launch Keypad Missions"), "direction": "Descending"}]},
             objects={
-                "columnHeaders": [{"properties": {"fontColor": solid_color("#FFFFFF"), "backColor": solid_color("#1B2A4A"), "fontSize": lit("9D")}}],
-                "values": [{"properties": {"fontSize": lit("9D")}}],
+                "dataPoint": [{"properties": {"fill": solid_color(C_BLUE)}}],
+                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("8D"), "color": solid_color(C_TEXT)}}],
+                "categoryAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
+                "valueAxis": [{"properties": dark_axis(show_title=False, font_size="8D")}],
             },
-            vco=base_vco("Activity by Standardized Unit", "PII / SM Battle Roster separated onto Page 5"),
+            vco=base_vco("TOP LAUNCH KEYPADS", "Missions launched per keypad cell across selected rotations"),
         ),
-        make_slicer("p1_sl_unit", (1088, 408, 176, 300, 520), "Fact_Missions", "Unit_Clean", "Filter by Unit", "Basic"),
     ]
-    write_page("p1_overview", "1. Rotation Overview", p1_visuals)
+    write_page("p1_overview", "1. UAS Flight Operations", p1_visuals)
 
-    # --- PAGE 2: FULLERTON PIXEL-LOCKED MAP PLOTTER + ALL-ZONES CONGREGATION MATRIX ---
+    # --- PAGE 2: KEYPAD SATURATION MAP (38-BLOCK / 312-CELL OFFLINE FORT POLK BING HYBRID MAP) ---
     p2_visuals = [
         make_header_banner(
             "p2_banner",
-            "FULLERTON AIRSPACE KEYPAD PLOTTER & CONGREGATION HEATMAP",
-            "Embedded 2174x1093 Fullerton A-R satellite grid (pixel-locked 18x9)  |  Congestion Matrix covers Fullerton A-R, A-Series AA-AT & Fighter Quads",
+            "KEYPAD SATURATION MAP — FORT POLK (38 BLOCKS / 312 CELLS)",
+            "Offline Bing Hybrid Satellite + Surveyed Keypad Grid  |  Main Box (A-R) & A-Series (AA-AT)  |  Size = Sorties, Color = Rotation / MBCT",
         ),
-        make_slicer("p2_sl_rot", (16, 62, 128, 54, 200), "Dim_Rotations", "Rotation", "Rotation", "Dropdown"),
-        make_slicer("p2_sl_zone", (152, 62, 186, 54, 210), "Dim_Keypad_Coords", "Grid_Zone", "Matrix Grid Zone", "Dropdown"),
-        make_slicer("p2_sl_role", (346, 62, 146, 54, 220), "Bridge_Mission_Keypads", "Location_Role", "Launch / Mission", "Dropdown"),
-        make_slicer("p2_sl_force", (500, 62, 122, 54, 230), "Fact_Missions", "Force", "Force", "Dropdown"),
-        make_slicer("p2_sl_bp", (630, 62, 154, 54, 240), "Dim_Battle_Period", "Battle_Period", "Battle Period", "Dropdown"),
-        make_slicer("p2_sl_ac", (792, 62, 204, 54, 250), "Fact_Missions", "Aircraft_Clean", "Aircraft Type", "Dropdown"),
-        make_slicer("p2_sl_alt", (1004, 62, 260, 54, 260), "Dim_Altitude_Band", "Altitude_Band", "Altitude Band (No Medium)", "Dropdown"),
-        # Left-Top: Pixel-Locked Fullerton A-R Scatter Plotter with embedded satellite map in plotArea!
+        make_slicer("p2_sl_rot", (12, 56, 198, 54, 200), "Dim_Rotations", "Rotation_Label", "ROTATION / MBCT", "Dropdown"),
+        make_slicer("p2_sl_force", (218, 56, 146, 54, 210), "Fact_Missions", "Force", "FORCE (BLUE/RED)", "Dropdown"),
+        make_slicer("p2_sl_role", (372, 56, 152, 54, 220), "Bridge_Mission_Keypads", "Location_Role", "LAUNCH / MISSION", "Dropdown"),
+        make_slicer("p2_sl_zone", (532, 56, 178, 54, 230), "Dim_Keypad_Coords", "Grid_Zone", "GRID ZONE", "Dropdown"),
+        make_slicer("p2_sl_bp", (718, 56, 154, 54, 240), "Dim_Battle_Period", "Battle_Period", "ROTATION DAY", "Dropdown"),
+        make_slicer("p2_sl_ac", (880, 56, 184, 54, 250), "Fact_Missions", "Aircraft_Clean", "AIRCRAFT TYPE", "Dropdown"),
+        make_slicer("p2_sl_alt", (1072, 56, 196, 54, 260), "Dim_Altitude_Band", "Altitude_Band", "ALTITUDE BAND", "Dropdown"),
+        # Full 38-Block / 312-Cell Pixel-Locked Fort Polk Satellite Scatter Plotter
         make_visual(
             name="p2_scatter_plotter",
             vtype="scatterChart",
-            pos=(16, 124, 764, 430, 300),
+            pos=(12, 118, 804, 592, 300),
             query_state={
-                "Category": {"projections": [proj_col("Bridge_Mission_Keypads", "Keypad_Point_Key", active=True)]},
-                "Series": {"projections": [proj_col("Bridge_Mission_Keypads", "Aircraft_Clean")]},
-                "X": {"projections": [proj_meas("_Measures", "Fullerton Plot X")]},
-                "Y": {"projections": [proj_meas("_Measures", "Fullerton Plot Y")]},
+                "Category": {"projections": [proj_col("Dim_Keypad_Coords", "Keypad_ID", active=True)]},
+                "Series": {"projections": [proj_col("Dim_Rotations", "Rotation_Label")]},
+                "X": {"projections": [proj_meas("_Measures", "Fort Polk Map X")]},
+                "Y": {"projections": [proj_meas("_Measures", "Fort Polk Map Y")]},
                 "Size": {"projections": [proj_meas("_Measures", "Keypad Sorties")]},
                 "Tooltips": {
                     "projections": [
+                        proj_col("Dim_Keypad_Coords", "Block_ID", display_name="Block"),
+                        proj_col("Dim_Keypad_Coords", "Grid_Zone", display_name="Zone"),
                         proj_meas("_Measures", "Keypad Distinct Missions"),
-                        proj_meas("_Measures", "Keypad Activity Count"),
+                        proj_meas("_Measures", "Keypad Distinct Systems"),
                         proj_meas("_Measures", "Keypad Force Overlap"),
                     ]
                 },
             },
             objects={
-                "legend": [{"properties": {"show": lit("true"), "position": lit("'Bottom'"), "fontSize": lit("8.5D")}}],
-                "categoryAxis": [{"properties": {"show": lit("false"), "showAxisTitle": lit("false"), "start": lit("0D"), "end": lit("18D")}}],
-                "valueAxis": [{"properties": {"show": lit("false"), "showAxisTitle": lit("false"), "start": lit("0D"), "end": lit("9D")}}],
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Bottom'"), "fontSize": lit("8.5D"), "labelColor": solid_color(C_TEXT)}}],
+                "categoryAxis": [{"properties": {"show": lit("false"), "showAxisTitle": lit("false"), "start": lit("0D"), "end": lit("100D")}}],
+                "valueAxis": [{"properties": {"show": lit("false"), "showAxisTitle": lit("false"), "start": lit("0D"), "end": lit("100D")}}],
                 "plotArea": [
                     {
                         "properties": {
-                            "transparency": lit("5D"),
+                            "transparency": lit("0D"),
                             "image": {
                                 "image": {
-                                    "name": lit("'Fullerton_Keypads_Background.jpg'"),
+                                    "name": lit("'FortPolk_All38_Keypads_Dark.jpg'"),
                                     "url": {
                                         "expr": {
                                             "ResourcePackageItem": {
                                                 "PackageName": "RegisteredResources",
                                                 "PackageType": 1,
-                                                "ItemName": "Fullerton_Keypads_Background.jpg",
+                                                "ItemName": "FortPolk_All38_Keypads_Dark.jpg",
                                             }
                                         }
                                     },
@@ -1581,76 +1766,78 @@ def build_report():
                         }
                     }
                 ],
-                "markers": [{"properties": {"transparency": lit("15D")}}],
+                "markers": [{"properties": {"transparency": lit("30D")}}],
                 "categoryLabels": [{"properties": {"show": lit("false")}}],
             },
             vco=base_vco(
-                "Fullerton Main Box (A-R) UAS Plotter — Color = System, Size = Sorties",
-                "Auto-jittered inside each keypad cell so co-located aircraft never hide each other",
+                "FORT POLK KEYPAD SATURATION MAP (A-R & AA-AT)",
+                "Surveyed 312-cell coordinates over offline Bing Hybrid imagery — zero internet required in Gov CUI",
             ),
         ),
-        # Left-Bottom: Top Congested Keypads & RED/BLUE Deconfliction Table (All Zones)
+        # Right Top KPIs
+        make_card("p2_kpi_active_kp", (824, 118, 218, 66, 310), "Active Keypads", "ACTIVE KEYPADS", C_AMBER, C_PANEL, C_BORDER, font_size="18D"),
+        make_card("p2_kpi_overlap_kp", (1050, 118, 218, 66, 320), "RED/BLUE Overlap Keypads", "RED + BLUE OVERLAP", C_RED, C_OPFOR_CARD, C_RED, font_size="18D"),
+        # Right Middle: Top Congested Keypads & Overlap Table
         make_visual(
             name="p2_tbl_hotspots",
             vtype="tableEx",
-            pos=(16, 562, 764, 148, 310),
+            pos=(824, 192, 444, 294, 330),
             query_state={
                 "Values": {
                     "projections": [
                         proj_col("Dim_Keypad_Coords", "Keypad_ID", display_name="Keypad"),
-                        proj_col("Dim_Keypad_Coords", "Grid_Zone", display_name="Zone"),
-                        proj_meas("_Measures", "Keypad Distinct Missions", display_name="Missions"),
+                        proj_col("Dim_Keypad_Coords", "Block_ID", display_name="Blk"),
+                        proj_meas("_Measures", "Keypad Distinct Missions", display_name="Msn"),
                         proj_meas("_Measures", "Keypad Sorties", display_name="Sorties"),
-                        proj_meas("_Measures", "Keypad Distinct Systems", display_name="Systems"),
-                        proj_meas("_Measures", "Keypad Force Overlap", display_name="Force Mix"),
+                        proj_meas("_Measures", "Keypad Distinct Systems", display_name="Sys"),
+                        proj_meas("_Measures", "Keypad Force Overlap", display_name="Force"),
                     ]
                 }
             },
             sort_def={"sort": [{"field": meas_ref("_Measures", "Keypad Sorties"), "direction": "Descending"}]},
-            objects={
-                "columnHeaders": [{"properties": {"fontColor": solid_color("#FFFFFF"), "backColor": solid_color("#1B2A4A"), "fontSize": lit("9D")}}],
-                "values": [{"properties": {"fontSize": lit("9D")}}],
-            },
-            vco=base_vco("Top Congested Keypads & RED/BLUE Overlap (All Zones)", "Click any row to highlight on map & matrix"),
+            objects=dark_table_objects(header_bg=C_PANEL2, header_fg=C_AMBER),
+            vco=base_vco("TOP CONGESTED KEYPADS & FORCE OVERLAP", "Click any keypad row to highlight on the satellite map"),
         ),
-        # Right Full-Height: North-Up Airspace Congregation Matrix (All Zones: Fullerton A-R, A-Series AA-AT, Fighter Quad)
+        # Right Bottom: Activity by Keypad Block (BLUE vs RED)
         make_visual(
-            name="p2_matrix_heatmap",
-            vtype="pivotTable",
-            pos=(790, 124, 474, 586, 400),
+            name="p2_bar_blocks",
+            vtype="barChart",
+            pos=(824, 494, 444, 216, 340),
             query_state={
-                "Rows": {"projections": [proj_col("Dim_Keypad_Coords", "Matrix_Row", active=True)]},
-                "Columns": {"projections": [proj_col("Dim_Keypad_Coords", "Matrix_Col", active=True)]},
-                "Values": {"projections": [proj_meas("_Measures", "Keypad Activity Count", display_name="Hits")]},
+                "Category": {"projections": [proj_col("Dim_Keypad_Coords", "Block_ID", active=True)]},
+                "Series": {"projections": [proj_col("Bridge_Mission_Keypads", "Force")]},
+                "Y": {"projections": [proj_meas("_Measures", "Keypad Activity Count")]},
             },
+            sort_def={"sort": [{"field": meas_ref("_Measures", "Keypad Activity Count"), "direction": "Descending"}]},
             objects={
-                "columnHeaders": [{"properties": {"fontColor": solid_color("#FFFFFF"), "backColor": solid_color("#1B2A4A"), "fontSize": lit("8D")}}],
-                "rowHeaders": [{"properties": {"fontSize": lit("8D")}}],
-                "values": [{"properties": {"fontSize": lit("8D")}}],
-                "total": [{"properties": {"totals": lit("false")}}],
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'"), "labelColor": solid_color(C_TEXT_DIM), "fontSize": lit("8D")}}],
+                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("8D"), "color": solid_color(C_TEXT)}}],
+                "categoryAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
+                "valueAxis": [{"properties": dark_axis(show_title=False, font_size="8D")}],
             },
-            vco=base_vco(
-                "Airspace Density Grid (North-Up Matrix)",
-                "Filter Matrix Grid Zone slicer above to switch Fullerton A-R vs. A-Series AA-AT",
-            ),
+            vco=base_vco("ACTIVITY HITS BY KEYPAD BLOCK (BLUE vs RED)", "Top blocks by combined Launch + Mission keypad touchpoints"),
         ),
     ]
-    write_page("p2_keypad_map", "2. Fullerton Keypad Plotter", p2_visuals)
+    write_page("p2_keypad_map", "2. Keypad Saturation Map", p2_visuals)
 
     # --- PAGE 3: SYSTEM RANGE & MEDEVAC ---
     p3_visuals = [
-        make_header_banner("p3_banner", "SYSTEM RANGE, FOOTPRINT & MEDEVAC BUFFER DECONFLICTION", "Separates local congregators from wide-area ranging systems  |  701-1299 ft AGL flagged as MEDEVAC Admin Buffer (1000 ft)"),
-        make_slicer("p3_sl_rot", (16, 64, 150, 58, 200), "Dim_Rotations", "Rotation", "Rotation", "Dropdown"),
-        make_slicer("p3_sl_force", (174, 64, 140, 58, 210), "Fact_Missions", "Force", "Force", "Dropdown"),
-        make_slicer("p3_sl_bp", (322, 64, 150, 58, 220), "Dim_Battle_Period", "Battle_Period", "Battle Period", "Dropdown"),
-        make_card("p3_kpi_kps", (482, 64, 186, 58, 300), "Avg Keypads per Mission", "Avg Keypads / Msn", "#1D6FD8"),
-        make_card("p3_kpi_rng", (676, 64, 186, 58, 310), "Avg Max Range (Cells)", "Avg Range (Cells)", "#0D9488"),
-        make_card("p3_kpi_cong", (870, 64, 190, 58, 320), "Congested Keypads (3+ Systems)", "3+ System Keypads", "#D97706"),
-        make_card("p3_kpi_med", (1068, 64, 196, 58, 330), "MEDEVAC Buffer Flags", "MEDEVAC Buffer Flags", "#C82829"),
+        make_header_banner(
+            "p3_banner",
+            "SYSTEM RANGE, FOOTPRINT & MEDEVAC BUFFER DECONFLICTION",
+            "Separates local congregators from wide-area ranging systems  |  701-1299 ft AGL flagged as MEDEVAC Admin Buffer (1000 ft)",
+        ),
+        make_slicer("p3_sl_rot", (12, 56, 180, 58, 200), "Dim_Rotations", "Rotation_Label", "ROTATION / MBCT", "Dropdown"),
+        make_slicer("p3_sl_force", (200, 56, 136, 58, 210), "Fact_Missions", "Force", "FORCE", "Dropdown"),
+        make_slicer("p3_sl_bp", (344, 56, 146, 58, 220), "Dim_Battle_Period", "Battle_Period", "ROTATION DAY", "Dropdown"),
+        make_card("p3_kpi_kps", (498, 56, 186, 58, 300), "Avg Keypads per Mission", "AVG KEYPADS / MSN", C_BLUE, C_PANEL, C_BORDER, font_size="17D"),
+        make_card("p3_kpi_rng", (692, 56, 186, 58, 310), "Avg Max Range (Cells)", "AVG RANGE (CELLS)", C_GREEN, C_PANEL, C_BORDER, font_size="17D"),
+        make_card("p3_kpi_cong", (886, 56, 186, 58, 320), "Congested Keypads (3+ Systems)", "3+ SYSTEM KEYPADS", C_AMBER, C_PANEL, C_BORDER, font_size="17D"),
+        make_card("p3_kpi_med", (1080, 56, 188, 58, 330), "MEDEVAC Buffer Flags", "MEDEVAC BUFFER FLAGS", C_RED, C_OPFOR_CARD, C_RED, font_size="17D"),
         make_visual(
             name="p3_scatter_range",
             vtype="scatterChart",
-            pos=(16, 132, 616, 576, 400),
+            pos=(12, 122, 620, 588, 400),
             query_state={
                 "Category": {"projections": [proj_col("Fact_Missions", "Aircraft_Clean", active=True)]},
                 "Series": {"projections": [proj_col("Fact_Missions", "Force")]},
@@ -1660,34 +1847,34 @@ def build_report():
                 "Tooltips": {"projections": [proj_meas("_Measures", "Flight Hours"), proj_meas("_Measures", "Peak Range Observed (Cells)"), proj_meas("_Measures", "MEDEVAC Buffer Flags")]},
             },
             objects={
-                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'")}}],
-                "categoryLabels": [{"properties": {"show": lit("true"), "fontSize": lit("9D")}}],
-                "categoryAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("true")}}],
-                "valueAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("true")}}],
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'"), "labelColor": solid_color(C_TEXT_DIM)}}],
+                "categoryLabels": [{"properties": {"show": lit("true"), "fontSize": lit("8.5D"), "color": solid_color(C_TEXT)}}],
+                "categoryAxis": [{"properties": dark_axis(show_title=True, font_size="8.5D")}],
+                "valueAxis": [{"properties": dark_axis(show_title=True, font_size="8.5D")}],
             },
-            vco=base_vco("System Ranging vs. Footprint Profile", "Bottom-Left = Local Congregators  |  Top-Right = Wide-Area Ranging Systems"),
+            vco=base_vco("SYSTEM RANGING VS. FOOTPRINT PROFILE", "Bottom-Left = Local Congregators  |  Top-Right = Wide-Area Ranging Systems"),
         ),
         make_visual(
             name="p3_bar_altitude",
             vtype="clusteredBarChart",
-            pos=(644, 132, 620, 252, 410),
+            pos=(640, 122, 628, 258, 410),
             query_state={
                 "Category": {"projections": [proj_col("Dim_Altitude_Band", "Altitude_Band", active=True)]},
                 "Series": {"projections": [proj_col("Fact_Missions", "Force")]},
                 "Y": {"projections": [proj_meas("_Measures", "Total Flights")]},
             },
             objects={
-                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'")}}],
-                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("9D")}}],
-                "categoryAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false"), "fontSize": lit("9D")}}],
-                "valueAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false")}}],
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'"), "labelColor": solid_color(C_TEXT_DIM)}}],
+                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("8.5D"), "color": solid_color(C_TEXT)}}],
+                "categoryAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
+                "valueAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
             },
-            vco=base_vco("Flights by Airspace Altitude Band (No Medium Band)", "Low: SFC-700  |  MEDEVAC Buffer: 701-1299 (around 1000 ft)  |  High: 1300-2500"),
+            vco=base_vco("FLIGHTS BY AIRSPACE ALTITUDE BAND (NO MEDIUM BAND)", "Low: SFC-700  |  MEDEVAC Buffer: 701-1299 (1000 ft)  |  High: 1300-2500"),
         ),
         make_visual(
             name="p3_tbl_medevac",
             vtype="tableEx",
-            pos=(644, 394, 620, 314, 420),
+            pos=(640, 388, 628, 322, 420),
             query_state={
                 "Values": {
                     "projections": [
@@ -1697,127 +1884,128 @@ def build_report():
                         proj_col("Fact_Missions", "Unit_Clean", display_name="Unit"),
                         proj_col("Fact_Missions", "Launch_Keypad", display_name="Launch"),
                         proj_col("Fact_Missions", "MSN_Altitude_Raw", display_name="Reported Alt"),
-                        proj_col("Fact_Missions", "Crosses_MEDEVAC_Buffer", display_name="MEDEVAC Flag"),
-                        proj_meas("_Measures", "Total Flights", display_name="Flights"),
+                        proj_col("Fact_Missions", "Crosses_MEDEVAC_Buffer", display_name="MEDEVAC"),
+                        proj_meas("_Measures", "Total Flights", display_name="Flts"),
                     ]
                 }
             },
             sort_def={"sort": [{"field": col_ref("Fact_Missions", "Crosses_MEDEVAC_Buffer"), "direction": "Descending"}]},
-            objects={
-                "columnHeaders": [{"properties": {"fontColor": solid_color("#FFFFFF"), "backColor": solid_color("#991B1B"), "fontSize": lit("9D")}}],
-                "values": [{"properties": {"fontSize": lit("9D")}}],
-            },
-            vco=base_vco("Airspace Altitude & MEDEVAC Buffer Audit Table", "Sorted with MEDEVAC Buffer crossings (Yes) at the top"),
+            objects=dark_table_objects(header_bg=C_OPFOR_CARD, header_fg=C_RED),
+            vco=opfor_vco("AIRSPACE ALTITUDE & MEDEVAC BUFFER AUDIT (701-1299 FT)", "Sorted with MEDEVAC Buffer crossings (Yes) at the top"),
         ),
     ]
     write_page("p3_system_range", "3. System Range & MEDEVAC", p3_visuals)
 
-    # --- PAGE 4: FY MULTI-ROTATION TRENDS ---
+    # --- PAGE 4: FY ROTATION TRENDS ---
     p4_visuals = [
-        make_header_banner("p4_banner", "FISCAL YEAR MULTI-ROTATION TRENDS & COMPARISON", "Grows automatically as each monthly rotation is added  |  Compare sortie volume, RED/BLUE mix, and Battle Day tempo across the FY"),
-        make_slicer("p4_sl_fy", (16, 64, 150, 58, 200), "Dim_Rotations", "FY", "Fiscal Year", "Dropdown"),
-        make_slicer("p4_sl_force", (174, 64, 150, 58, 210), "Fact_Missions", "Force", "Force", "Dropdown"),
-        make_slicer("p4_sl_ac", (332, 64, 210, 58, 220), "Fact_Missions", "Aircraft_Clean", "Aircraft Type", "Dropdown"),
-        make_slicer("p4_sl_alt", (550, 64, 220, 58, 230), "Dim_Altitude_Band", "Altitude_Band", "Altitude Band", "Dropdown"),
-        make_card("p4_kpi_tot", (780, 64, 154, 58, 300), "Total Flights", "FY Total Flights", "#1D6FD8"),
-        make_card("p4_kpi_hrs", (942, 64, 154, 58, 310), "Flight Hours", "FY Flight Hours", "#0D9488"),
-        make_card("p4_kpi_redpct", (1104, 64, 160, 58, 320), "OPFOR Share %", "OPFOR Share", "#C82829"),
+        make_header_banner(
+            "p4_banner",
+            "FISCAL YEAR MULTI-ROTATION TRENDS & COMPARISON",
+            "Grows automatically as each monthly rotation is added  |  Compare Flights, Flight Hours, and BLUEFOR vs. OPFOR across the FY",
+        ),
+        make_slicer("p4_sl_fy", (12, 56, 132, 58, 200), "Dim_Rotations", "FY", "FISCAL YEAR", "Dropdown"),
+        make_slicer("p4_sl_force", (152, 56, 140, 58, 210), "Fact_Missions", "Force", "FORCE", "Dropdown"),
+        make_slicer("p4_sl_ac", (300, 56, 196, 58, 220), "Fact_Missions", "Aircraft_Clean", "AIRCRAFT TYPE", "Dropdown"),
+        make_slicer("p4_sl_alt", (504, 56, 204, 58, 230), "Dim_Altitude_Band", "Altitude_Band", "ALTITUDE BAND", "Dropdown"),
+        make_card("p4_kpi_tot", (716, 56, 176, 58, 300), "Total Flights", "FY TOTAL FLIGHTS", C_AMBER, C_PANEL, C_BORDER, font_size="17D"),
+        make_card("p4_kpi_hrs", (900, 56, 176, 58, 310), "Flight Hours", "FY FLIGHT HOURS", C_GREEN, C_PANEL, C_BORDER, font_size="17D"),
+        make_card("p4_kpi_redpct", (1084, 56, 184, 58, 320), "OPFOR Share %", "OPFOR SHARE %", C_RED, C_OPFOR_CARD, C_RED, font_size="17D"),
         make_visual(
             name="p4_combo_by_rot",
             vtype="lineClusteredColumnComboChart",
-            pos=(16, 132, 616, 272, 400),
+            pos=(12, 122, 620, 276, 400),
             query_state={
-                "Category": {"projections": [proj_col("Dim_Rotations", "Rotation", active=True)]},
+                "Category": {"projections": [proj_col("Dim_Rotations", "Rotation_Label", active=True)]},
                 "Y": {"projections": [proj_meas("_Measures", "Flight Hours")]},
                 "Y2": {"projections": [proj_meas("_Measures", "Total Flights")]},
             },
             objects={
-                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'")}}],
-                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("9D")}}],
-                "categoryAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false")}}],
-                "valueAxis": [{"properties": {"show": lit("true"), "secShow": lit("true")}}],
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'"), "labelColor": solid_color(C_TEXT_DIM)}}],
+                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("8.5D"), "color": solid_color(C_TEXT)}}],
+                "categoryAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
+                "valueAxis": [{"properties": {**dark_axis(show_title=False, font_size="8.5D"), "secShow": lit("true")}}],
             },
-            vco=base_vco("Total Flight Hours & Sorties by Rotation", "Full-FY cumulative growth as rotations are added"),
+            vco=base_vco("FLIGHT HOURS & TOTAL FLIGHTS BY ROTATION / MBCT", "Full-FY cumulative growth as rotations are added"),
         ),
         make_visual(
             name="p4_col_force_rot",
             vtype="columnChart",
-            pos=(644, 132, 620, 272, 410),
+            pos=(640, 122, 628, 276, 410),
             query_state={
-                "Category": {"projections": [proj_col("Dim_Rotations", "Rotation", active=True)]},
+                "Category": {"projections": [proj_col("Dim_Rotations", "Rotation_Label", active=True)]},
                 "Series": {"projections": [proj_col("Fact_Missions", "Force")]},
                 "Y": {"projections": [proj_meas("_Measures", "Total Flights")]},
             },
             objects={
-                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'")}}],
-                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("9D")}}],
-                "categoryAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false")}}],
-                "valueAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false")}}],
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'"), "labelColor": solid_color(C_TEXT_DIM)}}],
+                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("8.5D"), "color": solid_color(C_TEXT)}}],
+                "categoryAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
+                "valueAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
             },
-            vco=base_vco("BLUEFOR vs. OPFOR Sorties by Rotation", "Compare force sortie balance across rotations"),
+            vco=base_vco("BLUEFOR VS. OPFOR SORTIES BY ROTATION", "Compare force sortie balance across rotations"),
         ),
         make_visual(
             name="p4_line_overlay",
             vtype="lineChart",
-            pos=(16, 414, 1248, 294, 420),
+            pos=(12, 406, 1256, 304, 420),
             query_state={
                 "Category": {"projections": [proj_col("Dim_Battle_Period", "Battle_Period", active=True)]},
-                "Series": {"projections": [proj_col("Dim_Rotations", "Rotation")]},
-                "Y": {"projections": [proj_meas("_Measures", "Total Flights")]},
+                "Series": {"projections": [proj_col("Dim_Rotations", "Rotation_Label")]},
+                "Y": {"projections": [proj_meas("_Measures", "Flight Hours")]},
             },
             objects={
-                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'")}}],
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'"), "labelColor": solid_color(C_TEXT_DIM)}}],
                 "lineStyles": [{"properties": {"strokeWidth": lit("2D"), "showMarker": lit("true"), "markerSize": lit("3D")}}],
-                "categoryAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false"), "fontSize": lit("9D")}}],
-                "valueAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("true")}}],
+                "categoryAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
+                "valueAxis": [{"properties": dark_axis(show_title=True, font_size="8.5D")}],
             },
-            vco=base_vco("Rotation-over-Rotation Battle Day Tempo Overlay (R-10 through T-14)", "Directly compare sortie surges across past and current rotations"),
+            vco=base_vco("FLIGHT HOURS TEMPO OVERLAY BY ROTATION DAY (R-1 THROUGH RD-8)", "Directly compare cumulative flight hour surges across rotations"),
         ),
     ]
-    write_page("p4_fy_trends", "4. FY Multi-Rotation Trends", p4_visuals)
+    write_page("p4_fy_trends", "4. FY Rotation Trends", p4_visuals)
 
     # --- PAGE 5: MISSION LOG (CUI) ---
     p5_visuals = [
-        make_header_banner("p5_banner", "MISSION RECORD LOG & RESTRICTED PERSONNEL VIEW (CUI)", "Authoritative records originate in Teams Lists — make corrections in the List, not Power BI  |  Restrict PII exports as required"),
-        make_slicer("p5_sl_rot", (16, 64, 150, 58, 200), "Dim_Rotations", "Rotation", "Rotation", "Dropdown"),
-        make_slicer("p5_sl_stat", (174, 64, 150, 58, 210), "Fact_Missions", "MSN_Status", "MSN Status", "Dropdown"),
-        make_slicer("p5_sl_unit", (332, 64, 180, 58, 220), "Fact_Missions", "Unit_Clean", "Unit", "Dropdown"),
-        make_slicer("p5_sl_ac", (520, 64, 200, 58, 230), "Fact_Missions", "Aircraft_Clean", "Aircraft Type", "Dropdown"),
-        make_slicer("p5_sl_med", (728, 64, 190, 58, 240), "Fact_Missions", "Crosses_MEDEVAC_Buffer", "MEDEVAC Buffer Flag", "Dropdown"),
-        make_card("p5_kpi_recs", (928, 64, 160, 58, 300), "Mission Records", "Records Shown", "#1B2A4A"),
-        make_card("p5_kpi_act", (1096, 64, 168, 58, 310), "Active Missions", "Active Missions", "#0D9488"),
+        make_header_banner(
+            "p5_banner",
+            "MISSION LOG & RESTRICTED PERSONNEL VIEW (CUI)",
+            "Authoritative records originate in Teams Lists — make corrections in the List, not Power BI  |  Hide page for non-PII sharing",
+        ),
+        make_slicer("p5_sl_rot", (12, 56, 180, 58, 200), "Dim_Rotations", "Rotation_Label", "ROTATION / MBCT", "Dropdown"),
+        make_slicer("p5_sl_force", (200, 56, 130, 58, 210), "Fact_Missions", "Force", "FORCE", "Dropdown"),
+        make_slicer("p5_sl_unit", (338, 56, 174, 58, 220), "Fact_Missions", "Unit_Clean", "CO - BN (UNIT)", "Dropdown"),
+        make_slicer("p5_sl_ac", (520, 56, 184, 58, 230), "Fact_Missions", "Aircraft_Clean", "AIRCRAFT TYPE", "Dropdown"),
+        make_slicer("p5_sl_med", (712, 56, 178, 58, 240), "Fact_Missions", "Crosses_MEDEVAC_Buffer", "MEDEVAC FLAG", "Dropdown"),
+        make_slicer("p5_sl_stat", (898, 56, 134, 58, 250), "Fact_Missions", "MSN_Status", "STATUS", "Dropdown"),
+        make_card("p5_kpi_recs", (1040, 56, 110, 58, 300), "Mission Records", "RECORDS", C_AMBER, C_PANEL, C_BORDER, font_size="16D"),
+        make_card("p5_kpi_act", (1158, 56, 110, 58, 310), "Active Missions", "ACTIVE", C_GREEN, C_PANEL, C_BORDER, font_size="16D"),
         make_visual(
             name="p5_tbl_log",
             vtype="tableEx",
-            pos=(16, 132, 1248, 576, 400),
+            pos=(12, 122, 1256, 588, 400),
             query_state={
                 "Values": {
                     "projections": [
-                        proj_col("Fact_Missions", "Rotation", display_name="Rot"),
+                        proj_col("Fact_Missions", "Report_Date", display_name="Date"),
+                        proj_col("Dim_Rotations", "Rotation_Label", display_name="Rot / MBCT"),
                         proj_col("Dim_Battle_Period", "Battle_Period", display_name="Day"),
-                        proj_col("Fact_Missions", "Report_Time", display_name="Report Time"),
-                        proj_col("Fact_Missions", "MSN_Status", display_name="Status"),
-                        proj_col("Fact_Missions", "OC_T_Callsign", display_name="OC/T"),
-                        proj_col("Fact_Missions", "Unit_Clean", display_name="Unit"),
                         proj_col("Fact_Missions", "Force", display_name="Force"),
-                        proj_col("Fact_Missions", "Aircraft_Clean", display_name="System"),
-                        proj_col("Fact_Missions", "Launch_Keypad", display_name="Launch"),
+                        proj_col("Fact_Missions", "Aircraft_Clean", display_name="Aircraft"),
+                        proj_col("Fact_Missions", "Unit_Clean", display_name="CO - BN"),
+                        proj_col("Fact_Missions", "OC_T_Callsign", display_name="Callsign"),
+                        proj_col("Fact_Missions", "Launch_Keypad", display_name="Launch KP"),
                         proj_col("Fact_Missions", "MSN_Keypad_Raw", display_name="MSN Keypads"),
-                        proj_col("Fact_Missions", "MSN_Altitude_Raw", display_name="Altitude"),
-                        proj_col("Fact_Missions", "Altitude_Band", display_name="Band"),
-                        proj_col("Fact_Missions", "Total_Flights", display_name="Flights"),
-                        proj_col("Fact_Missions", "Flight_Hours", display_name="Hours"),
+                        proj_col("Fact_Missions", "Altitude_Band", display_name="Altitude Band"),
+                        proj_col("Fact_Missions", "Total_Flights", display_name="Flts"),
+                        proj_col("Fact_Missions", "Flight_Hours", display_name="Hrs"),
+                        proj_col("Fact_Missions", "MSN_Status", display_name="Status"),
                         proj_col("Fact_Missions", "SM_Rank_Name", display_name="SM Rank, Name"),
-                        proj_col("Fact_Missions", "SM_Battle_Roster", display_name="Roster"),
                     ]
                 }
             },
-            sort_def={"sort": [{"field": col_ref("Fact_Missions", "Report_Time"), "direction": "Descending"}]},
-            objects={
-                "columnHeaders": [{"properties": {"fontColor": solid_color("#FFFFFF"), "backColor": solid_color("#1B2A4A"), "fontSize": lit("9D")}}],
-                "values": [{"properties": {"fontSize": lit("9D")}}],
-            },
-            vco=base_vco("Full Mission Tracker Log", "Sorted newest first. Hide or delete this page if sharing a non-PII leadership view."),
+            sort_def={"sort": [{"field": col_ref("Fact_Missions", "Report_Date"), "direction": "Descending"}]},
+            objects=dark_table_objects(header_bg=C_PANEL2, header_fg=C_AMBER),
+            vco=base_vco("MISSION LOG (SORTED NEWEST FIRST)", "Click any column header to sort  |  Hide or delete this page for non-PII leadership distribution"),
         ),
     ]
     write_page("p5_mission_log", "5. Mission Log (CUI)", p5_visuals)
@@ -1828,7 +2016,7 @@ def main():
     build_shell_files()
     build_semantic_model()
     build_report()
-    print(f"Successfully rebuilt upgraded Power BI Project (with Fullerton map & exact SharePoint schema) at: {ROOT}")
+    print(f"Successfully rebuilt Tactical Dark Ops Power BI Project (38-block Fort Polk map + JRTC schedule) at: {ROOT}")
 
 
 if __name__ == "__main__":

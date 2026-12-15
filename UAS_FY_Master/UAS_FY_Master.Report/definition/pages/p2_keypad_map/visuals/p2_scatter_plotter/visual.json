@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "p2_scatter_plotter",
   "position": {
-    "x": 16,
-    "y": 124,
+    "x": 12,
+    "y": 118,
     "z": 300,
-    "width": 764,
-    "height": 430,
+    "width": 804,
+    "height": 592,
     "tabOrder": 300
   },
   "visual": {
@@ -21,14 +21,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Bridge_Mission_Keypads"
+                      "Entity": "Dim_Keypad_Coords"
                     }
                   },
-                  "Property": "Keypad_Point_Key"
+                  "Property": "Keypad_ID"
                 }
               },
-              "queryRef": "Bridge_Mission_Keypads.Keypad_Point_Key",
-              "nativeQueryRef": "Keypad_Point_Key",
+              "queryRef": "Dim_Keypad_Coords.Keypad_ID",
+              "nativeQueryRef": "Keypad_ID",
               "active": true
             }
           ]
@@ -40,14 +40,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Bridge_Mission_Keypads"
+                      "Entity": "Dim_Rotations"
                     }
                   },
-                  "Property": "Aircraft_Clean"
+                  "Property": "Rotation_Label"
                 }
               },
-              "queryRef": "Bridge_Mission_Keypads.Aircraft_Clean",
-              "nativeQueryRef": "Aircraft_Clean"
+              "queryRef": "Dim_Rotations.Rotation_Label",
+              "nativeQueryRef": "Rotation_Label"
             }
           ]
         },
@@ -61,11 +61,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Fullerton Plot X"
+                  "Property": "Fort Polk Map X"
                 }
               },
-              "queryRef": "_Measures.Fullerton Plot X",
-              "nativeQueryRef": "Fullerton Plot X"
+              "queryRef": "_Measures.Fort Polk Map X",
+              "nativeQueryRef": "Fort Polk Map X"
             }
           ]
         },
@@ -79,11 +79,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Fullerton Plot Y"
+                  "Property": "Fort Polk Map Y"
                 }
               },
-              "queryRef": "_Measures.Fullerton Plot Y",
-              "nativeQueryRef": "Fullerton Plot Y"
+              "queryRef": "_Measures.Fort Polk Map Y",
+              "nativeQueryRef": "Fort Polk Map Y"
             }
           ]
         },
@@ -109,6 +109,36 @@
           "projections": [
             {
               "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Dim_Keypad_Coords"
+                    }
+                  },
+                  "Property": "Block_ID"
+                }
+              },
+              "queryRef": "Dim_Keypad_Coords.Block_ID",
+              "nativeQueryRef": "Block_ID",
+              "displayName": "Block"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Dim_Keypad_Coords"
+                    }
+                  },
+                  "Property": "Grid_Zone"
+                }
+              },
+              "queryRef": "Dim_Keypad_Coords.Grid_Zone",
+              "nativeQueryRef": "Grid_Zone",
+              "displayName": "Zone"
+            },
+            {
+              "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
@@ -129,11 +159,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Keypad Activity Count"
+                  "Property": "Keypad Distinct Systems"
                 }
               },
-              "queryRef": "_Measures.Keypad Activity Count",
-              "nativeQueryRef": "Keypad Activity Count"
+              "queryRef": "_Measures.Keypad Distinct Systems",
+              "nativeQueryRef": "Keypad Distinct Systems"
             },
             {
               "field": {
@@ -177,6 +207,17 @@
                   "Value": "8.5D"
                 }
               }
+            },
+            "labelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#E8E5DC'"
+                    }
+                  }
+                }
+              }
             }
           }
         }
@@ -208,7 +249,7 @@
             "end": {
               "expr": {
                 "Literal": {
-                  "Value": "18D"
+                  "Value": "100D"
                 }
               }
             }
@@ -242,7 +283,7 @@
             "end": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "100D"
                 }
               }
             }
@@ -255,7 +296,7 @@
             "transparency": {
               "expr": {
                 "Literal": {
-                  "Value": "5D"
+                  "Value": "0D"
                 }
               }
             },
@@ -264,7 +305,7 @@
                 "name": {
                   "expr": {
                     "Literal": {
-                      "Value": "'Fullerton_Keypads_Background.jpg'"
+                      "Value": "'FortPolk_All38_Keypads_Dark.jpg'"
                     }
                   }
                 },
@@ -273,7 +314,7 @@
                     "ResourcePackageItem": {
                       "PackageName": "RegisteredResources",
                       "PackageType": 1,
-                      "ItemName": "Fullerton_Keypads_Background.jpg"
+                      "ItemName": "FortPolk_All38_Keypads_Dark.jpg"
                     }
                   }
                 },
@@ -295,7 +336,7 @@
             "transparency": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
+                  "Value": "30D"
                 }
               }
             }
@@ -332,7 +373,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#1D242B'"
                     }
                   }
                 }
@@ -356,7 +397,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D8DEE9'"
+                      "Value": "'#323C46'"
                     }
                   }
                 }
@@ -365,7 +406,7 @@
             "radius": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "4D"
                 }
               }
             }
@@ -398,14 +439,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Fullerton Main Box (A-R) UAS Plotter — Color = System, Size = Sorties'"
+                  "Value": "'FORT POLK KEYPAD SATURATION MAP (A-R & AA-AT)'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "11D"
+                  "Value": "10.5D"
                 }
               }
             },
@@ -421,7 +462,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1B2A4A'"
+                      "Value": "'#E8E5DC'"
                     }
                   }
                 }
@@ -443,14 +484,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Auto-jittered inside each keypad cell so co-located aircraft never hide each other'"
+                  "Value": "'Surveyed 312-cell coordinates over offline Bing Hybrid imagery — zero internet required in Gov CUI'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
                 }
               }
             },
@@ -459,7 +500,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#5A677D'"
+                      "Value": "'#8D98A3'"
                     }
                   }
                 }

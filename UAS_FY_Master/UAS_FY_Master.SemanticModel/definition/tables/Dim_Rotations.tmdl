@@ -1,4 +1,4 @@
-/// Master FY Rotation Registry. Add one row per monthly rotation with its T-1 Start Date to automatically align R-10 through R-1 and T-1 through T-14.
+/// Master FY Rotation Registry. Add one row per rotation with T1_Start_Date (and optional RSOI/FOF/RD day lengths) to auto-align R-1..R-10, T-1..T-15, and RD-1..RD-8.
 table Dim_Rotations
 	lineageTag: 53663600-5507-5b52-aace-d7dbb4a5212d
 
@@ -7,6 +7,23 @@ table Dim_Rotations
 		lineageTag: 024e2ef8-a940-5c2e-859e-b6b7ecbe36a0
 		summarizeBy: none
 		sourceColumn: Rotation
+		sortByColumn: Rotation_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column MBCT_Unit
+		dataType: string
+		lineageTag: 4ff0d3d9-d568-5741-b67b-e49866e9c216
+		summarizeBy: none
+		sourceColumn: MBCT_Unit
+
+		annotation SummarizationSetBy = Automatic
+
+	column Rotation_Label
+		dataType: string
+		lineageTag: 4b3ba54b-bdb8-537e-a4a0-062b32d739cc
+		summarizeBy: none
+		sourceColumn: Rotation_Label
 		sortByColumn: Rotation_Sort
 
 		annotation SummarizationSetBy = Automatic
@@ -25,6 +42,30 @@ table Dim_Rotations
 		lineageTag: ec94ca16-c549-51b9-85af-17bfbf9bcaa4
 		summarizeBy: none
 		sourceColumn: T1_Start_Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column RSOI_Days
+		dataType: int64
+		lineageTag: b67c4a36-b8cd-5265-80cf-f60211bb1ef4
+		summarizeBy: none
+		sourceColumn: RSOI_Days
+
+		annotation SummarizationSetBy = Automatic
+
+	column FOF_Days
+		dataType: int64
+		lineageTag: ea309808-f212-54e8-8e0e-84d5f942237f
+		summarizeBy: none
+		sourceColumn: FOF_Days
+
+		annotation SummarizationSetBy = Automatic
+
+	column RD_Days
+		dataType: int64
+		lineageTag: db499443-14a2-52f8-818c-9d68516a630a
+		summarizeBy: none
+		sourceColumn: RD_Days
 
 		annotation SummarizationSetBy = Automatic
 
@@ -76,8 +117,13 @@ table Dim_Rotations
 				    Source = #table(
 				        type table [
 				            Rotation = text,
+				            MBCT_Unit = text,
+				            Rotation_Label = text,
 				            FY = text,
 				            T1_Start_Date = date,
+				            RSOI_Days = Int64.Type,
+				            FOF_Days = Int64.Type,
+				            RD_Days = Int64.Type,
 				            Rotation_Status = text,
 				            SharePoint_Site_URL = text,
 				            List_Name = text,
@@ -85,8 +131,8 @@ table Dim_Rotations
 				            Rotation_Sort = Int64.Type
 				        ],
 				        {
-				            {"26-09", "FY26", #date(2026, 7, 19), "Archived (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-09", "Keypad Tracker 26-09", "Synthetic FY26 prior rotation for trend testing", 2609},
-				            {"26-10", "FY26", #date(2026, 8, 23), "Active (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-10", "Keypad Tracker 26-10", "Synthetic FY26 current rotation for testing", 2610}
+				            {"26-09", "Demo BCT", "26-09 · Demo BCT", "FY26", #date(2026, 7, 19), 10, 14, 8, "Archived (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-09", "Keypad Tracker 26-09", "Synthetic FY26 prior rotation for trend testing", 2609},
+				            {"26-10", "2-82 ABN", "26-10 · 2-82 ABN", "FY26", #date(2026, 8, 23), 9, 15, 8, "Active (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-10", "Keypad Tracker 26-10", "Synthetic FY26 current rotation for testing", 2610}
 				        }
 				    )
 				in

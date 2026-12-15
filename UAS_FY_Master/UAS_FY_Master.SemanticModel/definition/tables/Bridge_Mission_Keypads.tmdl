@@ -1,4 +1,4 @@
-/// Exploded mission-to-keypad bridge parsing both Launch and Mission keypads with deterministic jitter coordinates for non-overlapping plotting.
+/// Exploded mission-to-keypad bridge parsing both Launch and Mission keypads with surveyed Fort Polk map coordinates and deterministic jitter.
 table Bridge_Mission_Keypads
 	lineageTag: 8484dd9c-a0be-53d2-810e-00ad0c8a10ec
 
@@ -102,6 +102,32 @@ table Bridge_Mission_Keypads
 
 		annotation SummarizationSetBy = Automatic
 
+	column Map_X
+		dataType: double
+		formatString: 0.000
+		lineageTag: 7da1c669-1a63-5395-bd03-733ee6a1c9c3
+		summarizeBy: none
+		sourceColumn: Map_X
+
+		annotation SummarizationSetBy = Automatic
+
+	column Map_Y
+		dataType: double
+		formatString: 0.000
+		lineageTag: 8d8f6cfb-6904-502c-90ae-72f5aadb5de9
+		summarizeBy: none
+		sourceColumn: Map_Y
+
+		annotation SummarizationSetBy = Automatic
+
+	column Is_On_Map
+		dataType: string
+		lineageTag: 77f28f54-8f6f-590a-9770-913a395ee8b2
+		summarizeBy: none
+		sourceColumn: Is_On_Map
+
+		annotation SummarizationSetBy = Automatic
+
 	column Mission_Flights
 		dataType: int64
 		lineageTag: 8d2f75f9-4fed-5bb6-8c18-c0d7b79a9fe7
@@ -140,7 +166,7 @@ table Bridge_Mission_Keypads
 				    NonNullRows = Table.SelectRows(ExpandedRows, each [_Pairs] <> null),
 				    ExpandedRec = Table.ExpandRecordColumn(NonNullRows, "_Pairs", {"Keypad_ID", "Location_Role"}),
 				    JoinedCoords = Table.NestedJoin(ExpandedRec, {"Keypad_ID"}, Dim_Keypad_Coords, {"Keypad_ID"}, "_C", JoinKind.Inner),
-				    WithCoords = Table.ExpandTableColumn(JoinedCoords, "_C", {"Grid_Zone", "Plot_X", "Plot_Y"}),
+				    WithCoords = Table.ExpandTableColumn(JoinedCoords, "_C", {"Grid_Zone", "Plot_X", "Plot_Y", "Map_X", "Map_Y", "Is_On_Map"}),
 				    AddedJitter = Table.AddColumn(
 				        WithCoords,
 				        "_Jit",
@@ -163,7 +189,7 @@ table Bridge_Mission_Keypads
 				        {
 				            "Mission_Key", "Rotation", "Keypad_ID", "Location_Role", "Grid_Zone",
 				            "Aircraft_Clean", "Force", "Keypad_Point_Key",
-				            "Plot_X", "Plot_Y", "Jitter_X", "Jitter_Y",
+				            "Plot_X", "Plot_Y", "Jitter_X", "Jitter_Y", "Map_X", "Map_Y", "Is_On_Map",
 				            "Mission_Flights", "Mission_Flight_Hours"
 				        }
 				    ),
@@ -182,6 +208,9 @@ table Bridge_Mission_Keypads
 				            {"Plot_Y", type number},
 				            {"Jitter_X", type number},
 				            {"Jitter_Y", type number},
+				            {"Map_X", type number},
+				            {"Map_Y", type number},
+				            {"Is_On_Map", type text},
 				            {"Mission_Flights", Int64.Type},
 				            {"Mission_Flight_Hours", type number}
 				        }

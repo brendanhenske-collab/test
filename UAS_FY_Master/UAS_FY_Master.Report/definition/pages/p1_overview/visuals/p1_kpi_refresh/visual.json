@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "p1_kpi_refresh",
   "position": {
-    "x": 1128,
-    "y": 64,
-    "z": 330,
-    "width": 136,
+    "x": 12,
+    "y": 652,
+    "z": 250,
+    "width": 204,
     "height": 58,
-    "tabOrder": 330
+    "tabOrder": 250
   },
   "visual": {
     "visualType": "card",
@@ -29,7 +29,7 @@
               },
               "queryRef": "_Measures.Last Refresh Display",
               "nativeQueryRef": "Last Refresh Display",
-              "displayName": "Last Refresh"
+              "displayName": "LAST REFRESH"
             }
           ]
         }
@@ -44,7 +44,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#475569'"
+                      "Value": "'#8D98A3'"
                     }
                   }
                 }
@@ -53,7 +53,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "20D"
+                  "Value": "10D"
                 }
               }
             },
@@ -89,7 +89,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#475569'"
+                      "Value": "'#8D98A3'"
                     }
                   }
                 }
@@ -98,7 +98,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
                 }
               }
             }
@@ -122,7 +122,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#1D242B'"
                     }
                   }
                 }
@@ -146,7 +146,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D8DEE9'"
+                      "Value": "'#323C46'"
                     }
                   }
                 }
@@ -155,7 +155,7 @@
             "radius": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "4D"
                 }
               }
             }

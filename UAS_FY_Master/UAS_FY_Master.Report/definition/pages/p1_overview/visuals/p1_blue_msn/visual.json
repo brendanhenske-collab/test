@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "p1_kpi_flights",
+  "name": "p1_blue_msn",
   "position": {
-    "x": 710,
-    "y": 64,
-    "z": 300,
-    "width": 130,
-    "height": 58,
-    "tabOrder": 300
+    "x": 226,
+    "y": 128,
+    "z": 340,
+    "width": 254,
+    "height": 64,
+    "tabOrder": 340
   },
   "visual": {
     "visualType": "card",
@@ -24,12 +24,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Total Flights"
+                  "Property": "BLUEFOR Missions"
                 }
               },
-              "queryRef": "_Measures.Total Flights",
-              "nativeQueryRef": "Total Flights",
-              "displayName": "Total Flights"
+              "queryRef": "_Measures.BLUEFOR Missions",
+              "nativeQueryRef": "BLUEFOR Missions",
+              "displayName": "BLUEFOR MISSIONS LOGGED"
             }
           ]
         }
@@ -44,7 +44,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1D6FD8'"
+                      "Value": "'#E8E5DC'"
                     }
                   }
                 }
@@ -53,7 +53,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "20D"
+                  "Value": "18D"
                 }
               }
             },
@@ -89,7 +89,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#475569'"
+                      "Value": "'#8D98A3'"
                     }
                   }
                 }
@@ -98,7 +98,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8.5D"
                 }
               }
             }
@@ -122,7 +122,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#1D242B'"
                     }
                   }
                 }
@@ -146,7 +146,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D8DEE9'"
+                      "Value": "'#323C46'"
                     }
                   }
                 }
@@ -155,7 +155,7 @@
             "radius": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "4D"
                 }
               }
             }

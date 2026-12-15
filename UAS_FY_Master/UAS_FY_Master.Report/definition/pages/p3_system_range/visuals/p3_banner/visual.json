@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "p3_banner",
   "position": {
-    "x": 16,
-    "y": 10,
+    "x": 12,
+    "y": 8,
     "z": 100,
-    "width": 1248,
-    "height": 46,
+    "width": 1256,
+    "height": 42,
     "tabOrder": 100
   },
   "visual": {
@@ -22,15 +22,15 @@
                     "value": "SYSTEM RANGE, FOOTPRINT & MEDEVAC BUFFER DECONFLICTION",
                     "textStyle": {
                       "fontWeight": "bold",
-                      "fontSize": "15pt",
-                      "color": "#FFFFFF"
+                      "fontSize": "14pt",
+                      "color": "#E8E5DC"
                     }
                   },
                   {
-                    "value": "   |   Separates local congregators from wide-area ranging systems  |  701-1299 ft AGL flagged as MEDEVAC Admin Buffer (1000 ft)",
+                    "value": "   ·   Separates local congregators from wide-area ranging systems  |  701-1299 ft AGL flagged as MEDEVAC Admin Buffer (1000 ft)",
                     "textStyle": {
-                      "fontSize": "9.5pt",
-                      "color": "#CBD5E1"
+                      "fontSize": "9pt",
+                      "color": "#8D98A3"
                     }
                   }
                 ]
@@ -56,7 +56,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1B2A4A'"
+                      "Value": "'#1A2027'"
                     }
                   }
                 }
@@ -71,14 +71,25 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#323C46'"
+                    }
+                  }
                 }
               }
             },
             "radius": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "4D"
                 }
               }
             }
