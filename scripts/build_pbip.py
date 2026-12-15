@@ -146,6 +146,7 @@ def build_semantic_model():
         "Dim_Battle_Period",
         "Dim_Altitude_Band",
         "Dim_Keypad_Coords",
+        "Dim_Weather_Daily",
         "Fact_Missions",
         "Bridge_Mission_Keypads",
         "Refresh_Metadata",
@@ -161,6 +162,7 @@ def build_semantic_model():
         "p_New_FOF_Days",
         "p_New_SharePoint_Site_URL",
         "p_New_SharePoint_List_Name",
+        "p_Weather_Source_Mode",
         "fn_ExpandKeypads",
         "fn_ParseAltitude",
         "fn_NormalizeRotationList",
@@ -168,6 +170,7 @@ def build_semantic_model():
         "SRC_Hist_26_06",
         "SRC_Hist_26_07",
         "SRC_Hist_26_10",
+        "SRC_Weather_Embedded_FY26",
         "SRC_Active_Rotation",
         "SRC_SharePoint_TEMPLATE",
         "SRC_CSV_TEMPLATE",
@@ -175,6 +178,7 @@ def build_semantic_model():
         "Dim_Battle_Period",
         "Dim_Altitude_Band",
         "Dim_Keypad_Coords",
+        "Dim_Weather_Daily",
         "Fact_Missions",
         "Bridge_Mission_Keypads",
         "Refresh_Metadata",
@@ -202,6 +206,7 @@ def build_semantic_model():
         ("rel_missions_rotations", "Fact_Missions", "Rotation", "Dim_Rotations", "Rotation"),
         ("rel_missions_battleperiod", "Fact_Missions", "Battle_Period", "Dim_Battle_Period", "Battle_Period"),
         ("rel_missions_altband", "Fact_Missions", "Altitude_Band", "Dim_Altitude_Band", "Altitude_Band"),
+        ("rel_missions_weather", "Fact_Missions", "Report_Date", "Dim_Weather_Daily", "Weather_Date"),
         ("rel_bridge_missions", "Bridge_Mission_Keypads", "Mission_Key", "Fact_Missions", "Mission_Key"),
         ("rel_bridge_keypads", "Bridge_Mission_Keypads", "Keypad_ID", "Dim_Keypad_Coords", "Keypad_ID"),
     ]
@@ -218,6 +223,7 @@ def build_semantic_model():
     b64_2606 = read_b64(os.path.join(HIST_DIR, "Rotation_26-06_Historical.csv"))
     b64_2607 = read_b64(os.path.join(HIST_DIR, "Rotation_26-07_Historical.csv"))
     b64_2610 = read_b64(os.path.join(HIST_DIR, "Rotation_26-10_Historical.csv"))
+    b64_weather = read_b64(os.path.join(HIST_DIR, "FortPolk_Weather_FY26.csv"))
 
     # Hardened fn_ExpandKeypads v4: strips JSON MultiChoice ["O5","O6"], fixes 04->O4 typos,
     # carries forward block letters ("O4, 5, 6"), splits space-separated keypads ("P4 P5"),
@@ -597,6 +603,30 @@ in
     m_hist_2607 = make_hist_m(b64_2607, "26-07")
     m_hist_2610 = make_hist_m(b64_2610, "26-10")
 
+    m_weather_embedded = f"""let
+    RawCsv = Csv.Document(
+        Binary.FromText("{b64_weather}", BinaryEncoding.Base64),
+        [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]
+    ),
+    Promoted = Table.PromoteHeaders(RawCsv, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(
+        Promoted,
+        {{
+            {{"Weather_Date", type date}},
+            {{"Precip_In", type number}},
+            {{"Rain_In", type number}},
+            {{"Wind_Max_kt", type number}},
+            {{"Wind_Gust_kt", type number}},
+            {{"Temp_Max_F", type number}},
+            {{"Temp_Min_F", type number}},
+            {{"WMO_Code", Int64.Type}},
+            {{"Weather_Desc", type text}}
+        }}
+    ),
+    WithSource = Table.AddColumn(Typed, "Weather_Source", each "Embedded FY26 Baseline (Fort Polk)", type text)
+in
+    WithSource"""
+
     # Active rotation loader driven directly by Power BI Parameters (Home -> Transform data -> Edit parameters)!
     m_active_rot = """let
     EmptySchema = #table(
@@ -684,6 +714,7 @@ in
         param_block("p_New_FOF_Days", "14", "Number of Force on Force box days (13, 14, or 15 -> T-1..T-15)."),
         param_block("p_New_SharePoint_Site_URL", "", "Paste the new Teams SharePoint Site URL (https://.../sites/Rotation26-11) OR local CSV path when Source Type = CSV."),
         param_block("p_New_SharePoint_List_Name", "Keypad Tracker 26-11", "Exact SharePoint List title in the new Teams channel (ignored when Source Type = CSV)."),
+        param_block("p_Weather_Source_Mode", "Auto", "Fort Polk (31.045N, -93.192W) daily weather mode: Auto (live Open-Meteo API with offline FY26 fallback), Live_OpenMeteo, or Offline_Embedded.", ["Auto", "Live_OpenMeteo", "Offline_Embedded"]),
         expr_block("fn_ExpandKeypads", m_expand_keypads, "Function", "Expands JSON MultiChoice arrays, single/range/slash/space/concatenated/whole-block keypads, 0->O typos, and Fighter Quads."),
         expr_block("fn_ParseAltitude", m_parse_altitude, "Function", "Parses altitude text (including SharePoint Admin choice) into Low (SFC-700), Admin Buffer (701-1299), High (1300-2500), and Above 2500."),
         expr_block("fn_NormalizeRotationList", m_normalize_rotation, "Function", "Maps every exact SharePoint Internal Name and Display Name, fixes Excel-mangled unit dates, guards >240h outliers, and tags OPFOR 509th as RED."),
@@ -691,6 +722,7 @@ in
         expr_block("SRC_Hist_26_06", m_hist_2606, "Table", "Archived PII-scrubbed historical missions for Rotation 26-06 (3-101 ABN, 286 closed missions)."),
         expr_block("SRC_Hist_26_07", m_hist_2607, "Table", "Archived PII-scrubbed historical missions for Rotation 26-07 (3-10 MTN, 280 closed missions)."),
         expr_block("SRC_Hist_26_10", m_hist_2610, "Table", "Archived PII-scrubbed historical missions for Rotation 26-10 (2-82 ABN, 301 closed missions)."),
+        expr_block("SRC_Weather_Embedded_FY26", m_weather_embedded, "Table", "Offline embedded FY26 Fort Polk (31.045N, -93.192W) daily weather baseline (Mar-Sep 2026, knots & inches) for air-gapped/NIPR resilience."),
         expr_block("SRC_Active_Rotation", m_active_rot, "Table", "Parameter-driven live loader for the active monthly rotation. Configure via Home -> Transform data -> Edit parameters."),
         expr_block("SRC_SharePoint_TEMPLATE", m_sp_template, "Table", "Optional archive template: duplicate to permanently add additional live SharePoint rotation lists into Fact_Missions."),
         expr_block("SRC_CSV_TEMPLATE", m_csv_template, "Table", "Optional archive template: duplicate to load additional local rotation CSV exports into Fact_Missions."),
@@ -1305,9 +1337,225 @@ in
         m_refresh_meta,
     )
 
+    # --- Dim_Weather_Daily (Fort Polk 31.045N, -93.192W / Near KPOE Polk AAF) ---
+    # Hybrid architecture: pulls live public Open-Meteo Archive + Forecast data (zero API key,
+    # knots & inches) using static base hosts + RelativePath/Query for Power BI Service Scheduled
+    # Refresh compatibility, and falls back gracefully to SRC_Weather_Embedded_FY26 if offline/NIPR-blocked.
+    m_dim_weather = """let
+    Mode = Text.Upper(Text.Trim(if p_Weather_Source_Mode = null then "AUTO" else p_Weather_Source_Mode)),
+    WmoLabel = (code as nullable number) as text =>
+        if code = null then "Unknown"
+        else if code = 0 then "Clear Sky"
+        else if code = 1 or code = 2 or code = 3 then "Partly Cloudy / Overcast"
+        else if code = 45 or code = 48 then "Fog / Mist"
+        else if code >= 51 and code <= 57 then "Drizzle"
+        else if code >= 61 and code <= 67 then "Rain"
+        else if code >= 80 and code <= 82 then "Rain Showers"
+        else if code >= 95 and code <= 99 then "Thunderstorm"
+        else "WMO " & Text.From(code),
+    ParseOpenMeteo = (jsonDoc as record, srcLabel as text) as table =>
+        let
+            d = jsonDoc[daily],
+            times = d[time],
+            n = List.Count(times),
+            precips = d[precipitation_sum],
+            rains = d[rain_sum],
+            winds = d[wind_speed_10m_max],
+            gusts = d[wind_gusts_10m_max],
+            tmaxs = d[temperature_2m_max],
+            tmins = d[temperature_2m_min],
+            wmos = d[weather_code],
+            rows =
+                if n = 0 then {}
+                else List.Transform(
+                    {0..n - 1},
+                    (i) =>
+                        let
+                            wc = if wmos{i} = null then null else Int64.From(wmos{i})
+                        in
+                            {
+                                Date.FromText(times{i}),
+                                if precips{i} = null then 0 else Number.From(precips{i}),
+                                if rains{i} = null then 0 else Number.From(rains{i}),
+                                if winds{i} = null then 0 else Number.From(winds{i}),
+                                if gusts{i} = null then 0 else Number.From(gusts{i}),
+                                if tmaxs{i} = null then null else Number.From(tmaxs{i}),
+                                if tmins{i} = null then null else Number.From(tmins{i}),
+                                wc,
+                                WmoLabel(wc),
+                                srcLabel
+                            }
+                ),
+            tbl = #table(
+                type table [
+                    Weather_Date = date,
+                    Precip_In = number,
+                    Rain_In = number,
+                    Wind_Max_kt = number,
+                    Wind_Gust_kt = number,
+                    Temp_Max_F = nullable number,
+                    Temp_Min_F = nullable number,
+                    WMO_Code = nullable Int64.Type,
+                    Weather_Desc = text,
+                    Weather_Source = text
+                ],
+                rows
+            )
+        in
+            tbl,
+    EndArchiveDate = Date.AddDays(Date.From(DateTimeZone.UtcNow()), -2),
+    EndArchiveStr = Date.ToText(if EndArchiveDate < #date(2026, 3, 2) then #date(2026, 3, 2) else EndArchiveDate, "yyyy-MM-dd"),
+    FetchArchive = () as table =>
+        let
+            RawArch = Json.Document(
+                Web.Contents(
+                    "https://archive-api.open-meteo.com",
+                    [
+                        RelativePath = "v1/archive",
+                        Query = [
+                            latitude = "31.045",
+                            longitude = "-93.192",
+                            start_date = "2026-03-01",
+                            end_date = EndArchiveStr,
+                            daily = "precipitation_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,temperature_2m_max,temperature_2m_min,weather_code",
+                            wind_speed_unit = "kn",
+                            precipitation_unit = "inch",
+                            temperature_unit = "fahrenheit",
+                            timezone = "America/Chicago"
+                        ]
+                    ]
+                )
+            )
+        in
+            ParseOpenMeteo(RawArch, "Live Open-Meteo (Fort Polk)"),
+    FetchRecent = () as table =>
+        let
+            RawRec = Json.Document(
+                Web.Contents(
+                    "https://api.open-meteo.com",
+                    [
+                        RelativePath = "v1/forecast",
+                        Query = [
+                            latitude = "31.045",
+                            longitude = "-93.192",
+                            past_days = "5",
+                            forecast_days = "1",
+                            daily = "precipitation_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,temperature_2m_max,temperature_2m_min,weather_code",
+                            wind_speed_unit = "kn",
+                            precipitation_unit = "inch",
+                            temperature_unit = "fahrenheit",
+                            timezone = "America/Chicago"
+                        ]
+                    ]
+                )
+            )
+        in
+            ParseOpenMeteo(RawRec, "Live Open-Meteo (Fort Polk)"),
+    BaseWeather =
+        if Mode = "OFFLINE_EMBEDDED" then
+            SRC_Weather_Embedded_FY26
+        else if Mode = "LIVE_OPENMETEO" then
+            Table.Distinct(Table.Combine({FetchArchive(), try FetchRecent() otherwise #table({}, {})}), {"Weather_Date"})
+        else
+            let
+                TryLive = try Table.Combine({FetchArchive(), try FetchRecent() otherwise #table({}, {})}) otherwise null,
+                Merged =
+                    if TryLive <> null and Table.RowCount(TryLive) > 0 then
+                        Table.Distinct(Table.Combine({TryLive, SRC_Weather_Embedded_FY26}), {"Weather_Date"})
+                    else
+                        SRC_Weather_Embedded_FY26
+            in
+                Merged,
+    AddHighWind = Table.AddColumn(BaseWeather, "Is_High_Wind_Day", each if [Wind_Max_kt] >= 15 or [Wind_Gust_kt] >= 20 then "Yes" else "No", type text),
+    AddRain = Table.AddColumn(AddHighWind, "Is_Rain_Day", each if [Precip_In] >= 0.10 then "Yes" else "No", type text),
+    AddHeavyRain = Table.AddColumn(AddRain, "Is_Heavy_Rain_Day", each if [Precip_In] >= 0.50 then "Yes" else "No", type text),
+    AddImpacted = Table.AddColumn(AddHeavyRain, "Is_Weather_Impacted", each if [Is_High_Wind_Day] = "Yes" or [Is_Rain_Day] = "Yes" then "Yes" else "No", type text),
+    AddPrecipBand = Table.AddColumn(
+        AddImpacted,
+        "Precip_Band",
+        each if [Precip_In] >= 0.50 then "Heavy Rain (>=0.50 in)"
+             else if [Precip_In] >= 0.10 then "Rain (0.10-0.49 in)"
+             else "Dry (<0.10 in)",
+        type text
+    ),
+    AddPrecipSort = Table.AddColumn(
+        AddPrecipBand,
+        "Precip_Band_Sort",
+        each if [Precip_In] >= 0.50 then 3 else if [Precip_In] >= 0.10 then 2 else 1,
+        Int64.Type
+    ),
+    AddWindBand = Table.AddColumn(
+        AddPrecipSort,
+        "Wind_Band",
+        each if [Wind_Max_kt] >= 20 or [Wind_Gust_kt] >= 30 then "Severe (>=20kt / Gust >=30kt)"
+             else if [Wind_Max_kt] >= 15 or [Wind_Gust_kt] >= 20 then "High Wind (15-19kt / Gust 20-29kt)"
+             else "Favorable (<15kt / Gust <20kt)",
+        type text
+    ),
+    AddWindSort = Table.AddColumn(
+        AddWindBand,
+        "Wind_Band_Sort",
+        each if [Wind_Max_kt] >= 20 or [Wind_Gust_kt] >= 30 then 3
+             else if [Wind_Max_kt] >= 15 or [Wind_Gust_kt] >= 20 then 2
+             else 1,
+        Int64.Type
+    ),
+    AddWxCat = Table.AddColumn(
+        AddWindSort,
+        "Weather_Category",
+        each if [Precip_In] >= 0.50 then "Heavy Rain (>=0.50 in)"
+             else if [Precip_In] >= 0.10 and [Is_High_Wind_Day] = "Yes" then "Rain + High Wind"
+             else if [Precip_In] >= 0.10 then "Rain (0.10-0.49 in)"
+             else if [Is_High_Wind_Day] = "Yes" then "High Wind Only"
+             else "Clear / Favorable",
+        type text
+    ),
+    AddWxCatSort = Table.AddColumn(
+        AddWxCat,
+        "Weather_Cat_Sort",
+        each if [Precip_In] >= 0.50 then 5
+             else if [Precip_In] >= 0.10 and [Is_High_Wind_Day] = "Yes" then 4
+             else if [Precip_In] >= 0.10 then 3
+             else if [Is_High_Wind_Day] = "Yes" then 2
+             else 1,
+        Int64.Type
+    ),
+    Sorted = Table.Sort(AddWxCatSort, {{"Weather_Date", Order.Ascending}})
+in
+    Sorted"""
+
+    write_table_tmdl(
+        "Dim_Weather_Daily",
+        "Daily Fort Polk (31.045N, -93.192W / near KPOE Polk AAF) public weather table (precipitation in inches, sustained wind & gusts in knots) with automatic live Open-Meteo refresh and offline FY26 fallback.",
+        [
+            {"name": "Weather_Date", "type": "dateTime", "format": "Short Date"},
+            {"name": "Precip_In", "type": "double", "format": "0.00"},
+            {"name": "Rain_In", "type": "double", "format": "0.00"},
+            {"name": "Wind_Max_kt", "type": "double", "format": "0.0"},
+            {"name": "Wind_Gust_kt", "type": "double", "format": "0.0"},
+            {"name": "Temp_Max_F", "type": "double", "format": "0.0"},
+            {"name": "Temp_Min_F", "type": "double", "format": "0.0"},
+            {"name": "WMO_Code", "type": "int64"},
+            {"name": "Weather_Desc", "type": "string"},
+            {"name": "Weather_Source", "type": "string"},
+            {"name": "Is_High_Wind_Day", "type": "string"},
+            {"name": "Is_Rain_Day", "type": "string"},
+            {"name": "Is_Heavy_Rain_Day", "type": "string"},
+            {"name": "Is_Weather_Impacted", "type": "string"},
+            {"name": "Precip_Band", "type": "string", "sortBy": "Precip_Band_Sort"},
+            {"name": "Precip_Band_Sort", "type": "int64", "hidden": True},
+            {"name": "Wind_Band", "type": "string", "sortBy": "Wind_Band_Sort"},
+            {"name": "Wind_Band_Sort", "type": "int64", "hidden": True},
+            {"name": "Weather_Category", "type": "string", "sortBy": "Weather_Cat_Sort"},
+            {"name": "Weather_Cat_Sort", "type": "int64", "hidden": True},
+        ],
+        m_dim_weather,
+    )
+
     # --- _Measures ---
     measures = [
         {"name": "Total Flights", "folder": "01 Core Metrics", "format": "#,##0", "desc": "Sum of valid reported Total Flights across selected rotations.", "dax": "COALESCE(SUM(Fact_Missions[Total_Flights]), 0)"},
+        {"name": "Total Flights (Series)", "folder": "01 Core Metrics", "format": "#,##0", "desc": "Blank-preserving Total Flights for daily weather and rotation charts so non-flying dates hide automatically.", "dax": "IF(COUNTROWS(Fact_Missions) > 0, SUM(Fact_Missions[Total_Flights]))"},
         {"name": "Flight Hours", "folder": "01 Core Metrics", "format": "#,##0.0", "desc": "Sum of valid reported Total Flight Minutes divided by 60.", "dax": "COALESCE(DIVIDE(SUM(Fact_Missions[Total_Flight_Minutes]), 60), 0)"},
         {"name": "Flight Hours (Series)", "folder": "01 Core Metrics", "format": "#,##0.0", "desc": "Blank-preserving Flight Hours for line charts so empty battle days automatically hide.", "dax": "IF(COUNTROWS(Fact_Missions) > 0, DIVIDE(SUM(Fact_Missions[Total_Flight_Minutes]), 60))"},
         {"name": "Mission Records", "folder": "01 Core Metrics", "format": "#,##0", "desc": "Count of mission entries in the tracker list.", "dax": "COUNTROWS(Fact_Missions)"},
@@ -1347,11 +1595,27 @@ in
         {"name": "Date Range Display", "folder": "05 Metadata", "desc": "Formatted logged date span across current filter context.", "dax": "VAR _MinD = MIN(Fact_Missions[Report_Date])\nVAR _MaxD = MAX(Fact_Missions[Report_Date])\nRETURN\n    IF(ISBLANK(_MinD), \"NO DATA\", FORMAT(_MinD, \"M/d/yy\") & \" - \" & FORMAT(_MaxD, \"M/d/yy\"))"},
         {"name": "Last Refresh Display", "folder": "05 Metadata", "desc": "Formatted timestamp of the last successful data refresh.", "dax": "MAX(Refresh_Metadata[Last_Refresh_Text])"},
         {"name": "Selected Rotations Label", "folder": "05 Metadata", "desc": "Displays which rotation(s) are currently selected.", "dax": "VAR _Cnt = DISTINCTCOUNT(Dim_Rotations[Rotation])\nRETURN\n    IF(\n        _Cnt = 1,\n        SELECTEDVALUE(Dim_Rotations[Rotation_Label]),\n        _Cnt & \" Rotations Selected\"\n    )"},
+        {"name": "Active Flight Days", "folder": "06 Weather & Impact", "format": "#,##0", "desc": "Count of distinct dates with at least one logged UAS mission.", "dax": "DISTINCTCOUNT(Fact_Missions[Report_Date])"},
+        {"name": "Avg Flights per Flight Day", "folder": "06 Weather & Impact", "format": "0.0", "desc": "Average daily flights across active flight dates under current filters.", "dax": "DIVIDE([Total Flights], [Active Flight Days])"},
+        {"name": "Avg Flight Hours per Day", "folder": "06 Weather & Impact", "format": "0.0", "desc": "Average daily flight hours across active flight dates under current filters.", "dax": "DIVIDE([Flight Hours], [Active Flight Days])"},
+        {"name": "Clear Day Flights", "folder": "06 Weather & Impact", "format": "#,##0", "desc": "Total flights executed on Clear / Favorable weather days (Precip < 0.10 in, Wind < 15 kt, Gust < 20 kt).", "dax": "COALESCE(CALCULATE([Total Flights], Dim_Weather_Daily[Is_Weather_Impacted] = \"No\"), 0)"},
+        {"name": "High Wind Flights", "folder": "06 Weather & Impact", "format": "#,##0", "desc": "Total flights executed on High Wind days (Sustained >= 15 kt or Gust >= 20 kt).", "dax": "COALESCE(CALCULATE([Total Flights], Dim_Weather_Daily[Is_High_Wind_Day] = \"Yes\"), 0)"},
+        {"name": "Rain Day Flights", "folder": "06 Weather & Impact", "format": "#,##0", "desc": "Total flights executed on Rain days (Daily Precip >= 0.10 in).", "dax": "COALESCE(CALCULATE([Total Flights], Dim_Weather_Daily[Is_Rain_Day] = \"Yes\"), 0)"},
+        {"name": "Weather-Impacted Flights", "folder": "06 Weather & Impact", "format": "#,##0", "desc": "Total flights executed on High Wind or Rain days.", "dax": "COALESCE(CALCULATE([Total Flights], Dim_Weather_Daily[Is_Weather_Impacted] = \"Yes\"), 0)"},
+        {"name": "Weather-Impacted Flight Share %", "folder": "06 Weather & Impact", "format": "0.0%", "desc": "Percentage of total flights flown during weather-impacted days (High Wind or Rain).", "dax": "DIVIDE([Weather-Impacted Flights], [Total Flights], 0)"},
+        {"name": "Avg Flights (Clear Days)", "folder": "06 Weather & Impact", "format": "0.0", "desc": "Average daily flights on Clear / Favorable days.", "dax": "CALCULATE(\n    DIVIDE(SUM(Fact_Missions[Total_Flights]), DISTINCTCOUNT(Fact_Missions[Report_Date])),\n    Dim_Weather_Daily[Is_Weather_Impacted] = \"No\"\n)"},
+        {"name": "Avg Flights (Wx-Impacted)", "folder": "06 Weather & Impact", "format": "0.0", "desc": "Average daily flights on Weather-Impacted days (High Wind >=15kt/Gust >=20kt or Rain >=0.10in).", "dax": "CALCULATE(\n    DIVIDE(SUM(Fact_Missions[Total_Flights]), DISTINCTCOUNT(Fact_Missions[Report_Date])),\n    Dim_Weather_Daily[Is_Weather_Impacted] = \"Yes\"\n)"},
+        {"name": "Weather Sortie Impact %", "folder": "06 Weather & Impact", "format": "+0.0%;-0.0%;0.0%", "desc": "Percentage change in average daily flights on Weather-Impacted days relative to Clear / Favorable days.", "dax": "VAR _Clr = [Avg Flights (Clear Days)]\nVAR _Wx = [Avg Flights (Wx-Impacted)]\nRETURN\n    IF(NOT ISBLANK(_Clr) && NOT ISBLANK(_Wx) && _Clr > 0, DIVIDE(_Wx - _Clr, _Clr))"},
+        {"name": "Daily Precip (Active Days, in)", "folder": "06 Weather & Impact", "format": "0.00", "desc": "Fort Polk daily precipitation (inches) on active flight dates; blank on non-flying dates for clean daily charts.", "dax": "IF(\n    COUNTROWS(Fact_Missions) > 0,\n    CALCULATE(\n        MAX(Dim_Weather_Daily[Precip_In]),\n        TREATAS(VALUES(Fact_Missions[Report_Date]), Dim_Weather_Daily[Weather_Date])\n    )\n)"},
+        {"name": "Max Sustained Wind (Active Days, kt)", "folder": "06 Weather & Impact", "format": "0.0", "desc": "Fort Polk daily max sustained 10m wind (knots) on active flight dates.", "dax": "IF(\n    COUNTROWS(Fact_Missions) > 0,\n    CALCULATE(\n        MAX(Dim_Weather_Daily[Wind_Max_kt]),\n        TREATAS(VALUES(Fact_Missions[Report_Date]), Dim_Weather_Daily[Weather_Date])\n    )\n)"},
+        {"name": "Peak Wind Gust Flown (kt)", "folder": "06 Weather & Impact", "format": "0.0", "desc": "Maximum Fort Polk daily wind gust (knots) observed on dates flown under current filters.", "dax": "IF(\n    COUNTROWS(Fact_Missions) > 0,\n    CALCULATE(\n        MAX(Dim_Weather_Daily[Wind_Gust_kt]),\n        TREATAS(VALUES(Fact_Missions[Report_Date]), Dim_Weather_Daily[Weather_Date])\n    )\n)"},
+        {"name": "Peak Precip Flown (in)", "folder": "06 Weather & Impact", "format": "0.00", "desc": "Maximum Fort Polk daily precipitation (inches) observed on dates flown under current filters.", "dax": "IF(\n    COUNTROWS(Fact_Missions) > 0,\n    CALCULATE(\n        MAX(Dim_Weather_Daily[Precip_In]),\n        TREATAS(VALUES(Fact_Missions[Report_Date]), Dim_Weather_Daily[Weather_Date])\n    )\n)"},
+        {"name": "Weather Source Status", "folder": "06 Weather & Impact", "desc": "Displays whether Fort Polk weather is pulling live Open-Meteo data or the embedded FY26 offline baseline.", "dax": "MAX(Dim_Weather_Daily[Weather_Source])"},
     ]
 
     write_table_tmdl(
         "_Measures",
-        "Centralized DAX measures for BLUEFOR/OPFOR sorties, flight hours, altitude bands, 38-block keypad saturation, and system range.",
+        "Centralized DAX measures for BLUEFOR/OPFOR sorties, flight hours, altitude bands, 38-block keypad saturation, system range, and Fort Polk weather impact.",
         [{"name": "_Dummy", "type": "int64", "hidden": True}],
         "let\n    Source = #table(type table [_Dummy = Int64.Type], {{1}})\nin\n    Source",
         measures=measures,
@@ -1769,6 +2033,7 @@ def build_report():
         ("p4_fy_trends", "4. FY Rotation Trends"),
         ("p5_mission_log", "5. Mission Log (CUI)"),
         ("p6_add_rotation", "6. + Add Rotation"),
+        ("p7_weather_impact", "7. Weather & UAS Impact"),
     ]
     write_json(
         os.path.join(RPT_PAGES, "pages.json"),
@@ -2348,15 +2613,145 @@ def build_report():
     ]
     write_page("p6_add_rotation", "6. + Add Rotation", p6_visuals)
 
+    # --- PAGE 7: WEATHER & UAS IMPACT (FORT POLK DAILY PRECIP & WIND CORRELATION) ---
+    p7_visuals = [
+        make_header_banner(
+            "p7_banner",
+            "FORT POLK WEATHER & UAS EMPLOYMENT CORRELATION",
+            "Public Open-Meteo Archive (31.045N, -93.192W / Near KPOE) + Offline FY26 Fallback  |  High Wind >=15kt / Gust >=20kt  ·  Rain >=0.10in",
+            width=1028,
+        ),
+        make_card(
+            "p7_chip_wx_src",
+            (1048, 8, 220, 42, 110),
+            "Weather Source Status",
+            "WEATHER SOURCE",
+            C_GREEN,
+            C_TOPBAR,
+            C_BORDER,
+            font_size="9.5D",
+            show_category_label=False,
+        ),
+        make_slicer("p7_sl_rot", (12, 56, 176, 58, 200), "Dim_Rotations", "Rotation_Label", "ROTATION / MBCT", "Dropdown"),
+        make_slicer("p7_sl_wx", (196, 56, 170, 58, 210), "Dim_Weather_Daily", "Weather_Category", "WEATHER CONDITION", "Dropdown"),
+        make_slicer("p7_sl_force", (374, 56, 126, 58, 220), "Fact_Missions", "Force", "FORCE", "Dropdown"),
+        make_slicer("p7_sl_ac", (508, 56, 168, 58, 230), "Fact_Missions", "Aircraft_Clean", "AIRCRAFT TYPE", "Dropdown"),
+        make_card("p7_kpi_clear_avg", (684, 56, 140, 58, 300), "Avg Flights (Clear Days)", "CLEAR DAY AVG", C_GREEN, C_PANEL, C_BORDER, font_size="16D"),
+        make_card("p7_kpi_wx_avg", (832, 56, 140, 58, 310), "Avg Flights (Wx-Impacted)", "WX-IMPACTED AVG", C_AMBER, C_PANEL, C_BORDER, font_size="16D"),
+        make_card("p7_kpi_delta", (980, 56, 140, 58, 320), "Weather Sortie Impact %", "WX SORTIE DELTA", C_RED, C_OPFOR_CARD, C_RED, font_size="16D"),
+        make_card("p7_kpi_peak_gust", (1128, 56, 140, 58, 330), "Peak Wind Gust Flown (kt)", "PEAK GUST (KT)", C_BLUE, C_PANEL, C_BORDER, font_size="16D"),
+        # Middle Left: Daily Flights (Columns) vs. Daily Precipitation (Line) across active dates
+        make_visual(
+            name="p7_combo_wx_tempo",
+            vtype="lineClusteredColumnComboChart",
+            pos=(12, 122, 620, 288, 400),
+            query_state={
+                "Category": {"projections": [proj_col("Dim_Weather_Daily", "Weather_Date", active=True)]},
+                "Y": {"projections": [proj_meas("_Measures", "Total Flights (Series)", display_name="Daily Flights")]},
+                "Y2": {"projections": [proj_meas("_Measures", "Daily Precip (Active Days, in)", display_name="Daily Precip (in)")]},
+                "Tooltips": {
+                    "projections": [
+                        proj_meas("_Measures", "Peak Wind Gust Flown (kt)", display_name="Peak Gust (kt)"),
+                        proj_meas("_Measures", "Max Sustained Wind (Active Days, kt)", display_name="Max Wind (kt)"),
+                        proj_meas("_Measures", "Flight Hours", display_name="Flight Hours"),
+                    ]
+                },
+            },
+            objects={
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'"), "labelColor": solid_color(C_TEXT_DIM), "fontSize": lit("8.5D")}}],
+                "labels": [{"properties": {"show": lit("false")}}],
+                "categoryAxis": [{"properties": dark_axis(show_title=False, font_size="8D")}],
+                "valueAxis": [{"properties": {**dark_axis(show_title=False, font_size="8D"), "secShow": lit("true")}}],
+            },
+            vco=base_vco("DAILY FLIGHTS VS. PRECIPITATION (IN) BY DATE", "Bars = Daily Flights  |  Line = Fort Polk Daily Precip (in)  |  Select a Rotation to zoom in"),
+        ),
+        # Middle Right: Daily Flights vs. Peak Wind Gusts (kt) Scatter Plot
+        make_visual(
+            name="p7_scatter_wind",
+            vtype="scatterChart",
+            pos=(640, 122, 628, 288, 410),
+            query_state={
+                "Category": {"projections": [proj_col("Dim_Weather_Daily", "Weather_Date", active=True)]},
+                "Series": {"projections": [proj_col("Dim_Weather_Daily", "Weather_Category")]},
+                "X": {"projections": [proj_meas("_Measures", "Peak Wind Gust Flown (kt)", display_name="Peak Wind Gust (kt)")]},
+                "Y": {"projections": [proj_meas("_Measures", "Total Flights (Series)", display_name="Daily Flights")]},
+                "Size": {"projections": [proj_meas("_Measures", "Flight Hours (Series)", display_name="Flight Hours")]},
+                "Tooltips": {
+                    "projections": [
+                        proj_meas("_Measures", "Daily Precip (Active Days, in)", display_name="Precip (in)"),
+                        proj_meas("_Measures", "Max Sustained Wind (Active Days, kt)", display_name="Sustained Wind (kt)"),
+                        proj_meas("_Measures", "Active Aircraft Types", display_name="Aircraft Types"),
+                    ]
+                },
+            },
+            objects={
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'"), "labelColor": solid_color(C_TEXT_DIM), "fontSize": lit("8D")}}],
+                "categoryLabels": [{"properties": {"show": lit("false")}}],
+                "categoryAxis": [{"properties": dark_axis(show_title=True, font_size="8.5D")}],
+                "valueAxis": [{"properties": dark_axis(show_title=True, font_size="8.5D")}],
+            },
+            vco=base_vco("DAILY FLIGHTS VS. PEAK WIND GUSTS (KT)", "Each bubble = 1 flight day  |  Size = Flight Hours  |  Color = Weather Condition"),
+        ),
+        # Bottom Left: Avg Daily Flights by Weather Condition
+        make_visual(
+            name="p7_bar_wx_cat",
+            vtype="clusteredBarChart",
+            pos=(12, 418, 540, 292, 500),
+            query_state={
+                "Category": {"projections": [proj_col("Dim_Weather_Daily", "Weather_Category", active=True)]},
+                "Y": {"projections": [proj_meas("_Measures", "Avg Flights per Flight Day", display_name="Avg Flights / Day")]},
+                "Tooltips": {
+                    "projections": [
+                        proj_meas("_Measures", "Active Flight Days", display_name="Flight Days"),
+                        proj_meas("_Measures", "Total Flights", display_name="Total Flights"),
+                        proj_meas("_Measures", "Avg Flight Hours per Day", display_name="Avg Hrs / Day"),
+                    ]
+                },
+            },
+            objects={
+                "dataPoint": [{"properties": {"fill": solid_color(C_AMBER)}}],
+                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("8.5D"), "color": solid_color(C_TEXT)}}],
+                "categoryAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
+                "valueAxis": [{"properties": dark_axis(show_title=False, font_size="8D")}],
+            },
+            vco=base_vco("AVG DAILY FLIGHTS BY WEATHER CONDITION", "Apples-to-apples flights/day: Clear vs. High Wind (>=15kt/Gust >=20kt) & Rain (>=0.10in)"),
+        ),
+        # Bottom Right: Aircraft Weather Resilience & Peak Operating Conditions Table
+        make_visual(
+            name="p7_tbl_ac_wx",
+            vtype="tableEx",
+            pos=(560, 418, 708, 292, 510),
+            query_state={
+                "Values": {
+                    "projections": [
+                        proj_col("Fact_Missions", "Aircraft_Clean", display_name="Aircraft"),
+                        proj_meas("_Measures", "Total Flights", display_name="Flights"),
+                        proj_meas("_Measures", "Clear Day Flights", display_name="Clear"),
+                        proj_meas("_Measures", "High Wind Flights", display_name="Hi-Wind"),
+                        proj_meas("_Measures", "Rain Day Flights", display_name="Rain"),
+                        proj_meas("_Measures", "Weather-Impacted Flight Share %", display_name="Wx %"),
+                        proj_meas("_Measures", "Peak Wind Gust Flown (kt)", display_name="Max Gust"),
+                        proj_meas("_Measures", "Peak Precip Flown (in)", display_name="Max Rain"),
+                    ]
+                }
+            },
+            sort_def={"sort": [{"field": meas_ref("_Measures", "Total Flights"), "direction": "Descending"}]},
+            objects=dark_table_objects(header_bg=C_PANEL2, header_fg=C_AMBER),
+            vco=base_vco("AIRCRAFT WEATHER RESILIENCE & PEAK CONDITIONS", "Sorties on Clear vs. High Wind / Rain days plus max wind gust (kt) & daily rain (in) flown per platform"),
+        ),
+    ]
+    write_page("p7_weather_impact", "7. Weather & UAS Impact", p7_visuals)
+
 
 def main():
     clean_old_build()
     build_shell_files()
     build_semantic_model()
     build_report()
-    print(f"Successfully rebuilt Tactical Dark Ops Power BI Project (6 pages, 4 real FY26 rotations, + Add Rotation workflow) at: {ROOT}")
+    print(f"Successfully rebuilt Tactical Dark Ops Power BI Project (7 pages, 4 real FY26 rotations, Fort Polk weather impact) at: {ROOT}")
 
 
 if __name__ == "__main__":
     main()
+
 

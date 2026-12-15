@@ -81,6 +81,15 @@ createOrReplace
 
 		annotation PBI_ResultType = Text
 
+	/// Fort Polk (31.045N, -93.192W) daily weather mode: Auto (live Open-Meteo API with offline FY26 fallback), Live_OpenMeteo, or Offline_Embedded.
+	expression p_Weather_Source_Mode =
+			"Auto" meta [IsParameterQuery=true, List={"Auto", "Live_OpenMeteo", "Offline_Embedded"}, DefaultValue="Auto", Type="Text", IsParameterQueryRequired=false]
+		lineageTag: a2b0a776-a36a-5d59-8ba9-65ed7e4eb9a4
+
+		annotation PBI_NavigationStepName = Navigation
+
+		annotation PBI_ResultType = Text
+
 	/// Expands JSON MultiChoice arrays, single/range/slash/space/concatenated/whole-block keypads, 0->O typos, and Fighter Quads.
 	expression fn_ExpandKeypads =
 			let
@@ -520,6 +529,37 @@ createOrReplace
 			in
 			    Normalized
 		lineageTag: b728451c-7a2e-5986-8fa2-f05e4dc94a67
+
+		annotation PBI_NavigationStepName = Navigation
+
+		annotation PBI_ResultType = Table
+
+	/// Offline embedded FY26 Fort Polk (31.045N, -93.192W) daily weather baseline (Mar-Sep 2026, knots & inches) for air-gapped/NIPR resilience.
+	expression SRC_Weather_Embedded_FY26 =
+			let
+			    RawCsv = Csv.Document(
+			        Binary.FromText("V2VhdGhlcl9EYXRlLFByZWNpcF9JbixSYWluX0luLFdpbmRfTWF4X2t0LFdpbmRfR3VzdF9rdCxUZW1wX01heF9GLFRlbXBfTWluX0YsV01PX0NvZGUsV2VhdGhlcl9EZXNjDQoyMDI2LTAzLTAxLDAuMDAwLDAuMDAwLDcuOSwxNi45LDc5LjEsNTMuNywzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wMy0wMiwwLjAwMCwwLjAwMCw2LjgsMTQuMCw3OS40LDUzLjAsMyxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDMtMDMsMC4wMTIsMC4wMTIsMTAuNSwyMy4zLDgxLjMsNjAuMSw1MSxEcml6emxlDQoyMDI2LTAzLTA0LDAuMDEyLDAuMDEyLDguNiwxOC45LDgzLjAsNjUuMCw1MSxEcml6emxlDQoyMDI2LTAzLTA1LDAuMDAwLDAuMDAwLDkuMiwyMC44LDgxLjcsNjYuNCwzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wMy0wNiwwLjE3MywwLjE3MywxMi4wLDI5LjcsODAuMyw2Ni4zLDYzLFJhaW4NCjIwMjYtMDMtMDcsMS4wODMsMS4wODMsMTAuMSwyOC4yLDgwLjEsNjMuMyw2NSxSYWluDQoyMDI2LTAzLTA4LDAuNjEwLDAuNjEwLDUuNSwxMy40LDcyLjAsNjMuMyw2MyxSYWluDQoyMDI2LTAzLTA5LDAuNTkxLDAuNTkxLDkuOSwyMC40LDc1LjEsNjUuOCw2MyxSYWluDQoyMDI2LTAzLTEwLDAuMDM1LDAuMDM1LDExLjksMjUuMSw4Mi4yLDcwLjEsNTEsRHJpenpsZQ0KMjAyNi0wMy0xMSwwLjc5OSwwLjc5OSwxMS44LDI3LjYsODAuNyw1Ny4wLDY1LFJhaW4NCjIwMjYtMDMtMTIsMC4wMDgsMC4wMDgsMTMuMiwyOS45LDYyLjUsNDUuMCw1MSxEcml6emxlDQoyMDI2LTAzLTEzLDAuMDAwLDAuMDAwLDYuNywxNC40LDcyLjIsNDEuNiwwLENsZWFyIFNreQ0KMjAyNi0wMy0xNCwwLjAwMCwwLjAwMCw5LjQsMjAuNCw3NS4wLDUxLjEsMyxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDMtMTUsMC4zMjcsMC4zMjcsMTYuNywzNS4yLDgwLjMsNTUuMiw2MyxSYWluDQoyMDI2LTAzLTE2LDAuMDAwLDAuMDAwLDE1LjMsMzIuNSw1NS4yLDM2LjgsMyxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDMtMTcsMC4wMDAsMC4wMDAsNi4yLDE0LjQsNTUuNywzMC43LDMsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTAzLTE4LDAuMDAwLDAuMDAwLDguMiwxNi43LDY3LjksMzkuNCwzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wMy0xOSwwLjAwMCwwLjAwMCw4LjIsMTYuMSw3Ni45LDQ2LjgsMyxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDMtMjAsMC4wMDAsMC4wMDAsOC44LDE4LjcsNzkuMyw1NC40LDMsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTAzLTIxLDAuMDAwLDAuMDAwLDkuNiwyMS4wLDgxLjYsNTguNSwzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wMy0yMiwwLjAwMCwwLjAwMCwxMS4xLDI0LjEsODIuMSw2MS4yLDMsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTAzLTIzLDAuMDAwLDAuMDAwLDcuMSwxNS43LDgyLjAsNTkuMywzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wMy0yNCwwLjAwMCwwLjAwMCw1LjQsMTEuMSw4MC4xLDU1LjIsMyxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDMtMjUsMC4wMDAsMC4wMDAsNy40LDE1LjQsODEuNCw1OC4wLDMsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTAzLTI2LDAuMDAwLDAuMDAwLDkuMywyMC42LDgwLjQsNTguNiwzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wMy0yNywwLjAwNCwwLjAwNCwxMy44LDI5LjQsODMuOSw2MC41LDUxLERyaXp6bGUNCjIwMjYtMDMtMjgsMC4wMDAsMC4wMDAsMTEuNiwyNS4zLDcwLjMsNTIuNywyLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wMy0yOSwwLjAwMCwwLjAwMCw2LjksMTUuOSw3OS45LDUwLjQsMSxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDMtMzAsMC4wMTIsMC4wMTIsOC42LDE5LjIsODMuMiw2MS4yLDUxLERyaXp6bGUNCjIwMjYtMDMtMzEsMC4wMzksMC4wMzksMTAuNCwyNC4xLDgxLjYsNjMuNSw1MyxEcml6emxlDQoyMDI2LTA0LTAxLDAuMDQzLDAuMDQzLDExLjcsMjUuMSw4My4wLDY2LjIsNTMsRHJpenpsZQ0KMjAyNi0wNC0wMiwwLjAzMSwwLjAzMSwxMS4zLDI2LjYsODEuMCw2OC40LDUxLERyaXp6bGUNCjIwMjYtMDQtMDMsMC4xMDYsMC4xMDYsMTEuNiwyNy4wLDgyLjksNjkuMiw2MSxSYWluDQoyMDI2LTA0LTA0LDAuNjY1LDAuNjY1LDkuNCwyMy41LDgzLjUsNjMuMCw2MyxSYWluDQoyMDI2LTA0LTA1LDAuMDIwLDAuMDIwLDExLjAsMjMuNyw2OS4wLDU2LjYsNTEsRHJpenpsZQ0KMjAyNi0wNC0wNiwwLjAwMCwwLjAwMCwxMC4zLDIzLjcsNzEuMSw1MS40LDMsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTA0LTA3LDAuMDAwLDAuMDAwLDcuOSwxOS4wLDc1LjQsNDcuNiwzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wNC0wOCwwLjAwMCwwLjAwMCw3LjEsMTcuNSw4MS4xLDUyLjUsMyxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDQtMDksMC4wMjAsMC4wMjAsOC4wLDIwLjQsODAuOSw1Ny42LDUxLERyaXp6bGUNCjIwMjYtMDQtMTAsMC4wNTEsMC4wNTEsOC4wLDE4LjUsODIuMyw1OC42LDUzLERyaXp6bGUNCjIwMjYtMDQtMTEsMC4wMDAsMC4wMDAsOC4xLDE4LjUsODQuNSw2Mi41LDMsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTA0LTEyLDAuMDU1LDAuMDU1LDExLjAsMjIuNSw4MS41LDYyLjcsNTEsRHJpenpsZQ0KMjAyNi0wNC0xMywwLjAwNCwwLjAwNCwxMC43LDIyLjcsODIuNyw2Ni4yLDUxLERyaXp6bGUNCjIwMjYtMDQtMTQsMC4wMDAsMC4wMDAsOS45LDIyLjQsODIuNyw2NC43LDMsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTA0LTE1LDAuMDA4LDAuMDA4LDEwLjAsMjIuNyw4My45LDYzLjMsNTEsRHJpenpsZQ0KMjAyNi0wNC0xNiwwLjAwOCwwLjAwOCw5LjEsMjAuMiw4NC4zLDY1LjMsNTEsRHJpenpsZQ0KMjAyNi0wNC0xNywwLjAwMCwwLjAwMCwxMS4yLDI0LjUsODMuMiw2Mi42LDMsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTA0LTE4LDAuNDUzLDAuNDUzLDExLjUsMjMuNyw4My4wLDUyLjgsNjEsUmFpbg0KMjAyNi0wNC0xOSwwLjExMCwwLjExMCwxMS42LDIzLjUsNzAuMiw0OS44LDYzLFJhaW4NCjIwMjYtMDQtMjAsMC4wMDAsMC4wMDAsNy43LDE3LjksNzMuNiw0OC45LDMsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTA0LTIxLDAuMDQ3LDAuMDQ3LDUuNCwxMi44LDcwLjMsNTUuMSw1MyxEcml6emxlDQoyMDI2LTA0LTIyLDAuMzk0LDAuMzk0LDEwLjEsMjEuMCw4MC42LDU5LjcsNjMsUmFpbg0KMjAyNi0wNC0yMywwLjA0NywwLjA0Nyw5LjUsMjIuOSw4MS4yLDYzLjMsNTMsRHJpenpsZQ0KMjAyNi0wNC0yNCwwLjA2NywwLjA2NywxMS4xLDIzLjksODMuNCw2Ny41LDUxLERyaXp6bGUNCjIwMjYtMDQtMjUsMC4wNDcsMC4wNDcsOC4zLDE2LjksODcuNiw2Ni41LDUxLERyaXp6bGUNCjIwMjYtMDQtMjYsMC4xMjIsMC4xMjIsOS44LDIyLjIsODcuNCw3MS4wLDYxLFJhaW4NCjIwMjYtMDQtMjcsMC4wMTIsMC4wMTIsMTMuNiwzMC41LDg4LjUsNzMuNSw1MSxEcml6emxlDQoyMDI2LTA0LTI4LDAuMDEyLDAuMDEyLDEzLjQsMjkuMCw4OS4xLDcyLjgsNTEsRHJpenpsZQ0KMjAyNi0wNC0yOSwxLjExMCwxLjExMCwxMS40LDIyLjksODQuOCw2OS4wLDY1LFJhaW4NCjIwMjYtMDQtMzAsMS4wNDMsMS4wNDMsOC41LDE3LjMsNjkuMSw2MS40LDY1LFJhaW4NCjIwMjYtMDUtMDEsMS45NjUsMS45NjUsMTEuMCwyMy45LDYxLjUsNTEuNSw2MyxSYWluDQoyMDI2LTA1LTAyLDAuMDEyLDAuMDEyLDkuMSwyMS4wLDcyLjEsNTEuMSw1MSxEcml6emxlDQoyMDI2LTA1LTAzLDAuMDAwLDAuMDAwLDYuMywxMS4xLDc3LjksNTEuMiwzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wNS0wNCwwLjAwMCwwLjAwMCwxMC40LDI1LjUsODAuNSw1NC40LDMsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTA1LTA1LDAuMDIwLDAuMDIwLDEzLjQsMjcuNiw3OC4xLDY0LjEsNTEsRHJpenpsZQ0KMjAyNi0wNS0wNiwwLjIzNiwwLjIzNiw5LjUsMjAuOCw4NC4wLDYwLjYsNjEsUmFpbg0KMjAyNi0wNS0wNywwLjAwMCwwLjAwMCw3LjksMTkuNCw3NS45LDU3LjAsMyxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDUtMDgsMi40NzIsMi40NzIsNy4xLDE1LjksNzMuMSw2MS4zLDY1LFJhaW4NCjIwMjYtMDUtMDksMC45NzYsMC45NzYsNy4xLDE1LjYsNzcuNiw2NS41LDY1LFJhaW4NCjIwMjYtMDUtMTAsMC4xNDYsMC4xNDYsNS41LDEzLjQsODQuMCw2NS4xLDYzLFJhaW4NCjIwMjYtMDUtMTEsMC4xMTgsMC4xMTgsOS40LDIwLjgsNzYuNSw2NC4wLDU1LERyaXp6bGUNCjIwMjYtMDUtMTIsMC4wMDAsMC4wMDAsNi43LDE0LjAsODIuNiw2MC4yLDAsQ2xlYXIgU2t5DQoyMDI2LTA1LTEzLDAuMDAwLDAuMDAwLDUuMywxMy42LDg2LjAsNTkuMywwLENsZWFyIFNreQ0KMjAyNi0wNS0xNCwwLjAwMCwwLjAwMCw3LjEsMTIuNiw4OC42LDYyLjgsMyxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDUtMTUsMC4wMDAsMC4wMDAsMTAuMywyMi40LDg3LjEsNjYuNiwzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wNS0xNiwwLjAwNCwwLjAwNCw5LjUsMjEuMCw4NC40LDY4LjAsNTEsRHJpenpsZQ0KMjAyNi0wNS0xNywwLjAzNSwwLjAzNSwxMi41LDI3LjIsODYuMyw3MS42LDUxLERyaXp6bGUNCjIwMjYtMDUtMTgsMC4wNzksMC4wNzksMTIuNSwyNi44LDg2LjMsNzQuMSw1NSxEcml6emxlDQoyMDI2LTA1LTE5LDAuMjMyLDAuMjMyLDExLjgsMjUuMyw4Ni41LDY1LjIsNjEsUmFpbg0KMjAyNi0wNS0yMCwwLjA0MywwLjA0Myw2LjgsMTMuMCw4MC4zLDY1LjEsNTEsRHJpenpsZQ0KMjAyNi0wNS0yMSwwLjMyMywwLjMyMyw0LjUsMTEuOSw4MS4yLDY2LjMsNjMsUmFpbg0KMjAyNi0wNS0yMiwwLjEzOCwwLjEzOCw2LjksMTguNyw4NC43LDY4LjQsNTMsRHJpenpsZQ0KMjAyNi0wNS0yMywwLjA3NSwwLjA3NSw3LjgsMjAuMCw4My4zLDY4LjAsNTMsRHJpenpsZQ0KMjAyNi0wNS0yNCwwLjAzOSwwLjAzOSw0LjIsMTAuMSw4NC44LDY2LjYsNTEsRHJpenpsZQ0KMjAyNi0wNS0yNSwwLjA3NSwwLjA3NSw0LjYsMTEuOSw4Ny40LDY2LjMsNTUsRHJpenpsZQ0KMjAyNi0wNS0yNiwwLjEwMiwwLjEwMiw2LjgsMTcuOSw4NC41LDY3LjcsNTUsRHJpenpsZQ0KMjAyNi0wNS0yNywwLjQ2OSwwLjQ2OSw4LjQsMjAuOCw4Mi42LDY5LjQsNjMsUmFpbg0KMjAyNi0wNS0yOCwxLjAyMCwxLjAyMCw3LjMsMTcuMyw4NC44LDY4LjIsNjMsUmFpbg0KMjAyNi0wNS0yOSwwLjQxNywwLjQxNyw1LjUsMTQuNCw4OC44LDY5LjUsNjUsUmFpbg0KMjAyNi0wNS0zMCwwLjAxNiwwLjAxNiw1LjAsMTAuNSw5MC42LDcwLjgsNTEsRHJpenpsZQ0KMjAyNi0wNS0zMSwwLjAwOCwwLjAwOCw0LjQsMTMuMiw5MS45LDcxLjYsNTEsRHJpenpsZQ0KMjAyNi0wNi0wMSwwLjE2OSwwLjE2OSw1LjgsMTcuMSw5MC44LDcyLjcsNjEsUmFpbg0KMjAyNi0wNi0wMiwwLjQ2MSwwLjQ2MSw3LjMsMTQuMiw5MS4xLDcwLjIsNjMsUmFpbg0KMjAyNi0wNi0wMywwLjI1MiwwLjI1Miw2LjIsMTMuOCw4Ni45LDY5LjUsNjMsUmFpbg0KMjAyNi0wNi0wNCwwLjU3MSwwLjU3MSwxMS41LDI2LjAsODMuMyw3MS4zLDYzLFJhaW4NCjIwMjYtMDYtMDUsMC40ODQsMC40ODQsNy4yLDE4LjcsODcuNSw2Ny4yLDYzLFJhaW4NCjIwMjYtMDYtMDYsMC4xOTcsMC4xOTcsNy4wLDEzLjQsODYuMCw3My4wLDYxLFJhaW4NCjIwMjYtMDYtMDcsMC4wMjQsMC4wMjQsMTAuMSwyMi45LDg3LjAsNzQuMiw1MSxEcml6emxlDQoyMDI2LTA2LTA4LDAuNDgwLDAuNDgwLDguMCwxNy45LDg3LjcsNzEuOSw2MyxSYWluDQoyMDI2LTA2LTA5LDAuMTMwLDAuMTMwLDYuMSwxNS4wLDg5LjAsNzIuOSw2MSxSYWluDQoyMDI2LTA2LTEwLDAuMTI2LDAuMTI2LDguNiwyMC40LDkwLjQsNzMuNyw1NSxEcml6emxlDQoyMDI2LTA2LTExLDAuMDM1LDAuMDM1LDguOSwxOS4wLDkxLjMsNzQuMSw1MSxEcml6emxlDQoyMDI2LTA2LTEyLDAuMDMxLDAuMDMxLDcuNSwxNC4yLDkzLjQsNzQuNiw1MSxEcml6emxlDQoyMDI2LTA2LTEzLDAuMDIwLDAuMDIwLDkuMSwxOS42LDkyLjAsNzMuNSw1MSxEcml6emxlDQoyMDI2LTA2LTE0LDAuNDI1LDAuNDI1LDguMCwxNi45LDg5LjgsNzQuNiw2MyxSYWluDQoyMDI2LTA2LTE1LDEuMzk4LDEuMzk4LDUuNiwxOC45LDg3LjMsNzIuMyw2NSxSYWluDQoyMDI2LTA2LTE2LDAuOTg4LDAuOTg4LDYuNCwxNy4xLDc5LjksNzIuNyw2MyxSYWluDQoyMDI2LTA2LTE3LDAuMDkxLDAuMDkxLDEyLjMsMjcuOCw4Ny44LDc0LjAsNTMsRHJpenpsZQ0KMjAyNi0wNi0xOCwwLjIwOSwwLjIwOSw3LjksMTcuNSw5Mi40LDc2LjMsNjEsUmFpbg0KMjAyNi0wNi0xOSwwLjExOCwwLjExOCwxMC42LDIyLjIsOTAuOCw3NC42LDYxLFJhaW4NCjIwMjYtMDYtMjAsMC41NzEsMC41NzEsNy4yLDIyLjksODMuMiw3MS40LDYzLFJhaW4NCjIwMjYtMDYtMjEsMC4yMjgsMC4yMjgsMTEuMCwyNS4xLDg4LjUsNzMuMiw2MyxSYWluDQoyMDI2LTA2LTIyLDAuMDYzLDAuMDYzLDkuOCwyMS40LDkxLjUsNzcuMSw1MSxEcml6emxlDQoyMDI2LTA2LTIzLDAuMDIwLDAuMDIwLDguMiwxNi43LDkzLjcsNzUuNyw1MSxEcml6emxlDQoyMDI2LTA2LTI0LDAuMDA4LDAuMDA4LDYuOCwxNS42LDkzLjcsNzUuNyw1MSxEcml6emxlDQoyMDI2LTA2LTI1LDAuMDAwLDAuMDAwLDcuMiwxNi4xLDkyLjUsNzMuNiwyLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wNi0yNiwwLjAwMCwwLjAwMCwxMC4wLDIyLjcsOTIuOSw3My40LDMsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTA2LTI3LDAuMDIwLDAuMDIwLDkuNSwyMC44LDkyLjUsNzYuNyw1MSxEcml6emxlDQoyMDI2LTA2LTI4LDAuMDEyLDAuMDEyLDguOCwxOS42LDkzLjksNzYuOSw1MSxEcml6emxlDQoyMDI2LTA2LTI5LDAuMDgzLDAuMDgzLDYuNSwxNS4yLDkzLjMsNzQuNyw1MyxEcml6emxlDQoyMDI2LTA2LTMwLDAuMDI4LDAuMDI4LDYuMiwxNC40LDk0LjMsNzMuNyw1MSxEcml6emxlDQoyMDI2LTA3LTAxLDAuMTE4LDAuMTE4LDcuOSwyMC40LDk1LjEsNzMuMiw1NSxEcml6emxlDQoyMDI2LTA3LTAyLDAuMDk4LDAuMDk4LDUuOSwxMi4xLDkyLjIsNzIuMCw2MSxSYWluDQoyMDI2LTA3LTAzLDAuMDc1LDAuMDc1LDUuNiwxMS43LDkzLjEsNzMuMiw1MyxEcml6emxlDQoyMDI2LTA3LTA0LDAuMDM1LDAuMDM1LDYuMiwxMi44LDk1LjIsNzUuMyw1MSxEcml6emxlDQoyMDI2LTA3LTA1LDAuMDkxLDAuMDkxLDcuMiwxNi4zLDkyLjAsNzQuNiw2MSxSYWluDQoyMDI2LTA3LTA2LDAuODU4LDAuODU4LDExLjAsMzMuNiw5NS4yLDcxLjIsNjMsUmFpbg0KMjAyNi0wNy0wNywwLjM3NCwwLjM3NCw3LjUsMTcuMyw4OS40LDcwLjYsNjMsUmFpbg0KMjAyNi0wNy0wOCwwLjA1NSwwLjA1NSw3LjgsMTUuMCw5MS4zLDcwLjksNTMsRHJpenpsZQ0KMjAyNi0wNy0wOSwwLjA1NSwwLjA1NSw4LjgsMTkuNiw5NC4xLDczLjcsNTMsRHJpenpsZQ0KMjAyNi0wNy0xMCwwLjEyNiwwLjEyNiw4LjcsMTkuNCw5My4xLDczLjcsNTUsRHJpenpsZQ0KMjAyNi0wNy0xMSwwLjcwNSwwLjcwNSw0LjUsMTAuNSw4MS4yLDczLjgsNjMsUmFpbg0KMjAyNi0wNy0xMiwwLjE1NCwwLjE1NCw3LjUsMTUuNyw4OS42LDczLjgsNjEsUmFpbg0KMjAyNi0wNy0xMywwLjgzOSwwLjgzOSw2LjIsMTYuMyw4MS42LDcyLjgsNjMsUmFpbg0KMjAyNi0wNy0xNCwwLjM5OCwwLjM5OCw3LjMsMTkuNCw4Mi4zLDcwLjAsNjMsUmFpbg0KMjAyNi0wNy0xNSwwLjI0MCwwLjI0MCw1LjUsMTcuNyw4OC42LDcyLjcsNjMsUmFpbg0KMjAyNi0wNy0xNiwwLjAyNCwwLjAyNCw1LjEsMTIuNiw5My40LDczLjEsNTEsRHJpenpsZQ0KMjAyNi0wNy0xNywwLjA4NywwLjA4Nyw1LjgsMTkuNiw5My45LDc0LjEsNjEsUmFpbg0KMjAyNi0wNy0xOCwwLjAwMCwwLjAwMCw1LjcsMTQuMCw5MC4yLDc1LjcsMyxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDctMTksMC4wMDAsMC4wMDAsNS4zLDEyLjIsOTUuNiw3NS4wLDMsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTA3LTIwLDAuMDAwLDAuMDAwLDUuNCwxMi44LDk2LjgsNzUuOCwyLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wNy0yMSwwLjAyNCwwLjAyNCw2LjgsMTYuMyw5Ni42LDc1LjQsNTEsRHJpenpsZQ0KMjAyNi0wNy0yMiwwLjAzOSwwLjAzOSwxMC42LDIwLjYsOTkuMCw3OC40LDUxLERyaXp6bGUNCjIwMjYtMDctMjMsMC4wODMsMC4wODMsMTIuOSwyOC40LDkwLjcsNzYuOSw1MyxEcml6emxlDQoyMDI2LTA3LTI0LDAuMDQzLDAuMDQzLDcuNSwxNy45LDk0LjYsNzUuNyw1MSxEcml6emxlDQoyMDI2LTA3LTI1LDAuMDAwLDAuMDAwLDUuNywxMi40LDkzLjgsNzUuMCwzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wNy0yNiwwLjAwMCwwLjAwMCw4LjIsMTUuNiw5Ni4yLDczLjksMSxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDctMjcsMC4wMDAsMC4wMDAsNi42LDEyLjQsOTUuNSw3NS45LDMsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTA3LTI4LDAuMDAwLDAuMDAwLDYuNSwxNC4yLDk1LjcsNzUuNywzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wNy0yOSwwLjA1MSwwLjA1MSw1LjksMTIuOCw5NC4yLDc1LjUsNTEsRHJpenpsZQ0KMjAyNi0wNy0zMCwwLjAxMiwwLjAxMiw2LjcsMTUuMiw5NS43LDc3LjMsNTEsRHJpenpsZQ0KMjAyNi0wNy0zMSwwLjAwMCwwLjAwMCw4LjUsMTYuNyw5Ni42LDc1LjgsMyxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDgtMDEsMC4wMzEsMC4wMzEsMTAuMywyNC41LDk0LjksNzYuNyw1MyxEcml6emxlDQoyMDI2LTA4LTAyLDAuMDAwLDAuMDAwLDcuMSwxNi4zLDkxLjYsNzMuMiwzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wOC0wMywwLjAwMCwwLjAwMCw2LjYsMTIuOCw5NC42LDcxLjgsMixQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDgtMDQsMC4wMjAsMC4wMjAsNi4zLDEyLjIsOTMuOCw3NC41LDUxLERyaXp6bGUNCjIwMjYtMDgtMDUsMC4wNDMsMC4wNDMsNy4wLDE5LjIsOTIuMiw3NC42LDUzLERyaXp6bGUNCjIwMjYtMDgtMDYsMC4wOTQsMC4wOTQsNS42LDE2LjUsOTIuOSw3NC44LDU1LERyaXp6bGUNCjIwMjYtMDgtMDcsMC4wNTEsMC4wNTEsNi4wLDEzLjgsODkuOCw3My4zLDUzLERyaXp6bGUNCjIwMjYtMDgtMDgsMC4wNTUsMC4wNTUsNS4wLDE1LjAsOTAuMSw3Mi41LDUzLERyaXp6bGUNCjIwMjYtMDgtMDksMC4wNzksMC4wNzksNy4wLDE3LjUsODkuNyw3Mi40LDUzLERyaXp6bGUNCjIwMjYtMDgtMTAsMC4xNDYsMC4xNDYsNy44LDE2LjksODYuMyw3My4xLDYxLFJhaW4NCjIwMjYtMDgtMTEsMC4wNDMsMC4wNDMsNi40LDE0LjQsOTQuMCw3Mi44LDUxLERyaXp6bGUNCjIwMjYtMDgtMTIsMC4wMTIsMC4wMTIsOS4yLDIwLjAsOTUuNyw3My42LDUxLERyaXp6bGUNCjIwMjYtMDgtMTMsMC4wMDQsMC4wMDQsNy40LDE3LjEsOTUuOSw3Ni4yLDUxLERyaXp6bGUNCjIwMjYtMDgtMTQsMC4wMDgsMC4wMDgsOC42LDIwLjgsOTYuMSw3My42LDUxLERyaXp6bGUNCjIwMjYtMDgtMTUsMC4wMDAsMC4wMDAsNi40LDExLjksOTcuMyw3NC44LDAsQ2xlYXIgU2t5DQoyMDI2LTA4LTE2LDAuMDAwLDAuMDAwLDYuMSwxMS45LDk2LjQsNzUuMSwwLENsZWFyIFNreQ0KMjAyNi0wOC0xNywwLjAwMCwwLjAwMCw3LjYsMTUuMiw5Ny4zLDczLjcsMSxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDgtMTgsMC4wMDAsMC4wMDAsNy4wLDEzLjQsOTcuMyw3NC41LDMsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTA4LTE5LDAuMDAwLDAuMDAwLDguMCwxNS43LDk2LjIsNzUuOSwzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wOC0yMCwwLjAwMCwwLjAwMCw3LjEsMTMuOCw5Ny43LDc0LjcsMSxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDgtMjEsMC4wNTEsMC4wNTEsOC40LDIxLjgsOTcuNiw3Ni4zLDUzLERyaXp6bGUNCjIwMjYtMDgtMjIsMC4wMDQsMC4wMDQsOS4zLDE4LjcsMTAxLjMsNzYuNSw1MSxEcml6emxlDQoyMDI2LTA4LTIzLDAuMDIwLDAuMDIwLDYuMCwxMS41LDk4LjgsNzcuNiw1MSxEcml6emxlDQoyMDI2LTA4LTI0LDAuMTE0LDAuMTE0LDguNCwyMC42LDk2LjMsNzYuNCw2MSxSYWluDQoyMDI2LTA4LTI1LDAuMDIwLDAuMDIwLDcuMiwxMi42LDk0LjYsNzUuNCw1MSxEcml6emxlDQoyMDI2LTA4LTI2LDAuMDA0LDAuMDA0LDcuNSwxMy42LDk4LjYsNzUuNCw1MSxEcml6emxlDQoyMDI2LTA4LTI3LDAuNjg5LDAuNjg5LDcuNCwxNy4xLDg5LjksNzMuMSw2MyxSYWluDQoyMDI2LTA4LTI4LDAuMDAwLDAuMDAwLDUuMiwxMy4wLDk1LjksNzMuOCwzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wOC0yOSwwLjAyMCwwLjAyMCw1LjEsMTIuNCw5NC44LDczLjksNTEsRHJpenpsZQ0KMjAyNi0wOC0zMCwwLjAwMCwwLjAwMCw3LjgsMTQuNCw5Ni41LDczLjUsMixQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDgtMzEsMC4wMjAsMC4wMjAsNy4wLDE1LjksOTUuMiw3Mi44LDUzLERyaXp6bGUNCjIwMjYtMDktMDEsMC4zMTUsMC4zMTUsMTAuMywyNS41LDg5LjUsNzQuNiw2MyxSYWluDQoyMDI2LTA5LTAyLDAuMDY3LDAuMDY3LDcuOSwxNi43LDg1LjQsNzYuMCw1MyxEcml6emxlDQoyMDI2LTA5LTAzLDAuMTE0LDAuMTE0LDUuMCwxMi44LDg5LjcsNzQuOCw1MyxEcml6emxlDQoyMDI2LTA5LTA0LDAuMTE4LDAuMTE4LDUuMywxMC45LDk1LjAsNzIuMiw2MSxSYWluDQoyMDI2LTA5LTA1LDAuNTM5LDAuNTM5LDYuMywxNS45LDkwLjcsNzQuNCw2MyxSYWluDQoyMDI2LTA5LTA2LDAuMDI0LDAuMDI0LDUuOSwxMC41LDkzLjIsNzEuMyw1MSxEcml6emxlDQoyMDI2LTA5LTA3LDAuMDk0LDAuMDk0LDQuNywxNi41LDk0LjUsNzMuOCw2MSxSYWluDQoyMDI2LTA5LTA4LDAuMDg3LDAuMDg3LDUuMywxMi44LDkyLjksNzMuMSw2MSxSYWluDQoyMDI2LTA5LTA5LDAuMDA4LDAuMDA4LDYuMiwxNC40LDkzLjYsNzMuNCw1MSxEcml6emxlDQoyMDI2LTA5LTEwLDAuMDc5LDAuMDc5LDguMCwxNC44LDkzLjAsNzIuNCw1NSxEcml6emxlDQoyMDI2LTA5LTExLDAuMDgzLDAuMDgzLDYuNywxMy42LDkyLjUsNzIuNiw1MyxEcml6emxlDQoyMDI2LTA5LTEyLDAuMDY3LDAuMDY3LDguMSwxOC41LDk0LjUsNzMuOSw1MyxEcml6emxlDQoyMDI2LTA5LTEzLDAuMDIwLDAuMDIwLDcuNywxNS4wLDkxLjIsNzQuNiw1MSxEcml6emxlDQoyMDI2LTA5LTE0LDAuMDYzLDAuMDYzLDcuMCwxNS40LDkzLjUsNzIuOCw1MyxEcml6emxlDQoyMDI2LTA5LTE1LDAuMDE2LDAuMDE2LDcuMSwxNS4yLDk1LjEsNzMuMiw1MSxEcml6emxlDQoyMDI2LTA5LTE2LDAuMDI0LDAuMDI0LDcuNCwxNi43LDk2LjEsNzQuNSw1MSxEcml6emxlDQoyMDI2LTA5LTE3LDAuMDM5LDAuMDM5LDcuNCwxNy4zLDkyLjcsNzMuNSw1MSxEcml6emxlDQoyMDI2LTA5LTE4LDAuMDAwLDAuMDAwLDUuMSwxMS43LDkyLjYsNjguMywwLENsZWFyIFNreQ0KMjAyNi0wOS0xOSwwLjAwMCwwLjAwMCw2LjMsMTUuMiw5NC43LDY4LjMsMCxDbGVhciBTa3kNCjIwMjYtMDktMjAsMC4wMDAsMC4wMDAsNi4yLDEyLjgsOTMuOSw3MS4wLDEsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTA5LTIxLDAuNDI1LDAuNDI1LDcuNSwxMy4wLDk1LjAsNzEuNyw2NSxSYWluDQoyMDI2LTA5LTIyLDAuMDc5LDAuMDc5LDUuNiwxNC42LDk0LjYsNzEuNiw1NSxEcml6emxlDQoyMDI2LTA5LTIzLDAuMDMxLDAuMDMxLDYuOSwxNS40LDk0LjQsNzEuMiw1MyxEcml6emxlDQoyMDI2LTA5LTI0LDAuMDAwLDAuMDAwLDcuMywxNS43LDg4LjksNjguMiwzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wOS0yNSwwLjAwMCwwLjAwMCw2LjAsMTQuMiw4OC44LDYzLjYsMyxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDktMjYsMC4wMDAsMC4wMDAsNS40LDEwLjksODguOSw2NS41LDMsUGFydGx5IENsb3VkeSAvIE92ZXJjYXN0DQoyMDI2LTA5LTI3LDAuMDAwLDAuMDAwLDUuOSwxMC4xLDkxLjEsNjUuNSwzLFBhcnRseSBDbG91ZHkgLyBPdmVyY2FzdA0KMjAyNi0wOS0yOCwwLjAwMCwwLjAwMCw1LjksMTAuMyw5Mi4xLDY4LjUsMyxQYXJ0bHkgQ2xvdWR5IC8gT3ZlcmNhc3QNCjIwMjYtMDktMjksMC4wNDMsMC4wNDMsNi4yLDEyLjYsOTEuNSw2OC40LDUzLERyaXp6bGUNCjIwMjYtMDktMzAsMC4wNzUsMC4wNzUsOS44LDIxLjIsOTEuNSw3MC40LDU1LERyaXp6bGUNCg==", BinaryEncoding.Base64),
+			        [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]
+			    ),
+			    Promoted = Table.PromoteHeaders(RawCsv, [PromoteAllScalars=true]),
+			    Typed = Table.TransformColumnTypes(
+			        Promoted,
+			        {
+			            {"Weather_Date", type date},
+			            {"Precip_In", type number},
+			            {"Rain_In", type number},
+			            {"Wind_Max_kt", type number},
+			            {"Wind_Gust_kt", type number},
+			            {"Temp_Max_F", type number},
+			            {"Temp_Min_F", type number},
+			            {"WMO_Code", Int64.Type},
+			            {"Weather_Desc", type text}
+			        }
+			    ),
+			    WithSource = Table.AddColumn(Typed, "Weather_Source", each "Embedded FY26 Baseline (Fort Polk)", type text)
+			in
+			    WithSource
+		lineageTag: a8fe2599-125f-5ba4-8e82-d5a51d970264
 
 		annotation PBI_NavigationStepName = Navigation
 
@@ -2151,7 +2191,7 @@ createOrReplace
 
 		annotation PBI_ResultType = Table
 
-	/// Centralized DAX measures for BLUEFOR/OPFOR sorties, flight hours, altitude bands, 38-block keypad saturation, and system range.
+	/// Centralized DAX measures for BLUEFOR/OPFOR sorties, flight hours, altitude bands, 38-block keypad saturation, system range, and Fort Polk weather impact.
 	table _Measures
 		lineageTag: a116cc6e-0948-59a1-9168-0b1240a50605
 
@@ -2160,6 +2200,12 @@ createOrReplace
 			formatString: #,##0
 			displayFolder: 01 Core Metrics
 			lineageTag: a8cd1cae-f820-5189-ba6c-c5da8e32974c
+
+		/// Blank-preserving Total Flights for daily weather and rotation charts so non-flying dates hide automatically.
+		measure 'Total Flights (Series)' = IF(COUNTROWS(Fact_Missions) > 0, SUM(Fact_Missions[Total_Flights]))
+			formatString: #,##0
+			displayFolder: 01 Core Metrics
+			lineageTag: 6fc47dc7-fe4a-5495-9a18-b93cb6ff2735
 
 		/// Sum of valid reported Total Flight Minutes divided by 60.
 		measure 'Flight Hours' = COALESCE(DIVIDE(SUM(Fact_Missions[Total_Flight_Minutes]), 60), 0)
@@ -2425,6 +2471,141 @@ createOrReplace
 			displayFolder: 05 Metadata
 			lineageTag: 5a243b31-1c50-5303-a9fe-daee6e1b985a
 
+		/// Count of distinct dates with at least one logged UAS mission.
+		measure 'Active Flight Days' = DISTINCTCOUNT(Fact_Missions[Report_Date])
+			formatString: #,##0
+			displayFolder: 06 Weather & Impact
+			lineageTag: 4a454996-4d9b-5157-ac2d-95300d9dbd36
+
+		/// Average daily flights across active flight dates under current filters.
+		measure 'Avg Flights per Flight Day' = DIVIDE([Total Flights], [Active Flight Days])
+			formatString: 0.0
+			displayFolder: 06 Weather & Impact
+			lineageTag: 07948765-48a0-520b-914a-8b2a0de5f5c3
+
+		/// Average daily flight hours across active flight dates under current filters.
+		measure 'Avg Flight Hours per Day' = DIVIDE([Flight Hours], [Active Flight Days])
+			formatString: 0.0
+			displayFolder: 06 Weather & Impact
+			lineageTag: ceddcb95-60c7-58d0-a63d-0db23c6f55c2
+
+		/// Total flights executed on Clear / Favorable weather days (Precip < 0.10 in, Wind < 15 kt, Gust < 20 kt).
+		measure 'Clear Day Flights' = COALESCE(CALCULATE([Total Flights], Dim_Weather_Daily[Is_Weather_Impacted] = "No"), 0)
+			formatString: #,##0
+			displayFolder: 06 Weather & Impact
+			lineageTag: 4ac0c078-1ae7-565f-a7bb-2dfe6a6244f7
+
+		/// Total flights executed on High Wind days (Sustained >= 15 kt or Gust >= 20 kt).
+		measure 'High Wind Flights' = COALESCE(CALCULATE([Total Flights], Dim_Weather_Daily[Is_High_Wind_Day] = "Yes"), 0)
+			formatString: #,##0
+			displayFolder: 06 Weather & Impact
+			lineageTag: 003ce25f-3bc3-598a-9f04-5ff6c441eeae
+
+		/// Total flights executed on Rain days (Daily Precip >= 0.10 in).
+		measure 'Rain Day Flights' = COALESCE(CALCULATE([Total Flights], Dim_Weather_Daily[Is_Rain_Day] = "Yes"), 0)
+			formatString: #,##0
+			displayFolder: 06 Weather & Impact
+			lineageTag: 87460445-f47c-5fa5-8ced-ac869199cdf7
+
+		/// Total flights executed on High Wind or Rain days.
+		measure 'Weather-Impacted Flights' = COALESCE(CALCULATE([Total Flights], Dim_Weather_Daily[Is_Weather_Impacted] = "Yes"), 0)
+			formatString: #,##0
+			displayFolder: 06 Weather & Impact
+			lineageTag: 08a9ad3b-cf67-50d2-a2ef-d5704adebab5
+
+		/// Percentage of total flights flown during weather-impacted days (High Wind or Rain).
+		measure 'Weather-Impacted Flight Share %' = DIVIDE([Weather-Impacted Flights], [Total Flights], 0)
+			formatString: 0.0%
+			displayFolder: 06 Weather & Impact
+			lineageTag: 5e0e760b-4192-5cca-ac11-05b0c186fd03
+
+		/// Average daily flights on Clear / Favorable days.
+		measure 'Avg Flights (Clear Days)' =
+				CALCULATE(
+				    DIVIDE(SUM(Fact_Missions[Total_Flights]), DISTINCTCOUNT(Fact_Missions[Report_Date])),
+				    Dim_Weather_Daily[Is_Weather_Impacted] = "No"
+				)
+			formatString: 0.0
+			displayFolder: 06 Weather & Impact
+			lineageTag: f299e582-644b-543b-8f06-885e3894d90f
+
+		/// Average daily flights on Weather-Impacted days (High Wind >=15kt/Gust >=20kt or Rain >=0.10in).
+		measure 'Avg Flights (Wx-Impacted)' =
+				CALCULATE(
+				    DIVIDE(SUM(Fact_Missions[Total_Flights]), DISTINCTCOUNT(Fact_Missions[Report_Date])),
+				    Dim_Weather_Daily[Is_Weather_Impacted] = "Yes"
+				)
+			formatString: 0.0
+			displayFolder: 06 Weather & Impact
+			lineageTag: 1356d873-9a6d-58ea-a2c8-ec2cc7fc988c
+
+		/// Percentage change in average daily flights on Weather-Impacted days relative to Clear / Favorable days.
+		measure 'Weather Sortie Impact %' =
+				VAR _Clr = [Avg Flights (Clear Days)]
+				VAR _Wx = [Avg Flights (Wx-Impacted)]
+				RETURN
+				    IF(NOT ISBLANK(_Clr) && NOT ISBLANK(_Wx) && _Clr > 0, DIVIDE(_Wx - _Clr, _Clr))
+			formatString: +0.0%;-0.0%;0.0%
+			displayFolder: 06 Weather & Impact
+			lineageTag: 78ede289-2226-5760-86cc-b751692a7e0e
+
+		/// Fort Polk daily precipitation (inches) on active flight dates; blank on non-flying dates for clean daily charts.
+		measure 'Daily Precip (Active Days, in)' =
+				IF(
+				    COUNTROWS(Fact_Missions) > 0,
+				    CALCULATE(
+				        MAX(Dim_Weather_Daily[Precip_In]),
+				        TREATAS(VALUES(Fact_Missions[Report_Date]), Dim_Weather_Daily[Weather_Date])
+				    )
+				)
+			formatString: 0.00
+			displayFolder: 06 Weather & Impact
+			lineageTag: af98ea73-7d41-5833-b521-3b83bfede3f7
+
+		/// Fort Polk daily max sustained 10m wind (knots) on active flight dates.
+		measure 'Max Sustained Wind (Active Days, kt)' =
+				IF(
+				    COUNTROWS(Fact_Missions) > 0,
+				    CALCULATE(
+				        MAX(Dim_Weather_Daily[Wind_Max_kt]),
+				        TREATAS(VALUES(Fact_Missions[Report_Date]), Dim_Weather_Daily[Weather_Date])
+				    )
+				)
+			formatString: 0.0
+			displayFolder: 06 Weather & Impact
+			lineageTag: 243064c6-8c5a-5d3b-9b56-ba98f86a5bcc
+
+		/// Maximum Fort Polk daily wind gust (knots) observed on dates flown under current filters.
+		measure 'Peak Wind Gust Flown (kt)' =
+				IF(
+				    COUNTROWS(Fact_Missions) > 0,
+				    CALCULATE(
+				        MAX(Dim_Weather_Daily[Wind_Gust_kt]),
+				        TREATAS(VALUES(Fact_Missions[Report_Date]), Dim_Weather_Daily[Weather_Date])
+				    )
+				)
+			formatString: 0.0
+			displayFolder: 06 Weather & Impact
+			lineageTag: 8d7885a1-0b0e-519b-b213-a681edf925aa
+
+		/// Maximum Fort Polk daily precipitation (inches) observed on dates flown under current filters.
+		measure 'Peak Precip Flown (in)' =
+				IF(
+				    COUNTROWS(Fact_Missions) > 0,
+				    CALCULATE(
+				        MAX(Dim_Weather_Daily[Precip_In]),
+				        TREATAS(VALUES(Fact_Missions[Report_Date]), Dim_Weather_Daily[Weather_Date])
+				    )
+				)
+			formatString: 0.00
+			displayFolder: 06 Weather & Impact
+			lineageTag: a7b2b0e7-7572-59ea-9003-a0353024f272
+
+		/// Displays whether Fort Polk weather is pulling live Open-Meteo data or the embedded FY26 offline baseline.
+		measure 'Weather Source Status' = MAX(Dim_Weather_Daily[Weather_Source])
+			displayFolder: 06 Weather & Impact
+			lineageTag: 50486932-9f9c-595d-a29a-b77180aeb4b7
+
 		column _Dummy
 			dataType: int64
 			isHidden
@@ -2455,6 +2636,10 @@ createOrReplace
 	relationship 5e624a5a-3eac-599b-b291-15d2338e66b6
 		fromColumn: Fact_Missions.Altitude_Band
 		toColumn: Dim_Altitude_Band.Altitude_Band
+
+	relationship 4cc38f23-e116-55e4-92a8-dc36143e5273
+		fromColumn: Fact_Missions.Report_Date
+		toColumn: Dim_Weather_Daily.Weather_Date
 
 	relationship a39e015b-021c-586b-91f9-e25ad3179b55
 		fromColumn: Bridge_Mission_Keypads.Mission_Key

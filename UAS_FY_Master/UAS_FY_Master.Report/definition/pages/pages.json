@@ -6,7 +6,8 @@
     "p3_system_range",
     "p4_fy_trends",
     "p5_mission_log",
-    "p6_add_rotation"
+    "p6_add_rotation",
+    "p7_weather_impact"
   ],
   "activePageName": "p1_overview"
 }

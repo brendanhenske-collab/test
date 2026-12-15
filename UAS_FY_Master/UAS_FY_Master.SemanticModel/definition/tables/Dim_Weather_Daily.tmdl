@@ -1,0 +1,364 @@
+/// Daily Fort Polk (31.045N, -93.192W / near KPOE Polk AAF) public weather table (precipitation in inches, sustained wind & gusts in knots) with automatic live Open-Meteo refresh and offline FY26 fallback.
+table Dim_Weather_Daily
+	lineageTag: d98d81cc-f0a2-5c99-8669-65738ea5faa7
+
+	column Weather_Date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 1340254a-7197-5787-aeec-6a5d597d9faa
+		summarizeBy: none
+		sourceColumn: Weather_Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column Precip_In
+		dataType: double
+		formatString: 0.00
+		lineageTag: 645c48d7-23c5-53fb-8adc-d169d488e6ac
+		summarizeBy: none
+		sourceColumn: Precip_In
+
+		annotation SummarizationSetBy = Automatic
+
+	column Rain_In
+		dataType: double
+		formatString: 0.00
+		lineageTag: ec3c3e3f-5fdb-53d7-962d-ca8bb5c6ee1e
+		summarizeBy: none
+		sourceColumn: Rain_In
+
+		annotation SummarizationSetBy = Automatic
+
+	column Wind_Max_kt
+		dataType: double
+		formatString: 0.0
+		lineageTag: 28688889-873a-5691-8c83-07084d070e3d
+		summarizeBy: none
+		sourceColumn: Wind_Max_kt
+
+		annotation SummarizationSetBy = Automatic
+
+	column Wind_Gust_kt
+		dataType: double
+		formatString: 0.0
+		lineageTag: 011a1ef6-fef9-5fbf-a7d0-322fea04777e
+		summarizeBy: none
+		sourceColumn: Wind_Gust_kt
+
+		annotation SummarizationSetBy = Automatic
+
+	column Temp_Max_F
+		dataType: double
+		formatString: 0.0
+		lineageTag: 47d0a292-29c6-5c3f-8d1c-e5fdca4a2b25
+		summarizeBy: none
+		sourceColumn: Temp_Max_F
+
+		annotation SummarizationSetBy = Automatic
+
+	column Temp_Min_F
+		dataType: double
+		formatString: 0.0
+		lineageTag: 67eb3c21-8c3d-5dec-a44d-ef344268a150
+		summarizeBy: none
+		sourceColumn: Temp_Min_F
+
+		annotation SummarizationSetBy = Automatic
+
+	column WMO_Code
+		dataType: int64
+		lineageTag: a36a6909-e99b-5d24-b790-224670cbb497
+		summarizeBy: none
+		sourceColumn: WMO_Code
+
+		annotation SummarizationSetBy = Automatic
+
+	column Weather_Desc
+		dataType: string
+		lineageTag: 7d2b5b05-40c8-5e72-a280-2e50e74b05d9
+		summarizeBy: none
+		sourceColumn: Weather_Desc
+
+		annotation SummarizationSetBy = Automatic
+
+	column Weather_Source
+		dataType: string
+		lineageTag: 8da73103-5ea2-5763-a233-249a46bbe748
+		summarizeBy: none
+		sourceColumn: Weather_Source
+
+		annotation SummarizationSetBy = Automatic
+
+	column Is_High_Wind_Day
+		dataType: string
+		lineageTag: cea6c287-6151-53aa-a2ba-6e0de326784b
+		summarizeBy: none
+		sourceColumn: Is_High_Wind_Day
+
+		annotation SummarizationSetBy = Automatic
+
+	column Is_Rain_Day
+		dataType: string
+		lineageTag: 9b7742f1-1f64-5118-9144-005942cf656f
+		summarizeBy: none
+		sourceColumn: Is_Rain_Day
+
+		annotation SummarizationSetBy = Automatic
+
+	column Is_Heavy_Rain_Day
+		dataType: string
+		lineageTag: 856be984-aabd-54b5-9cdc-e7fe6df07333
+		summarizeBy: none
+		sourceColumn: Is_Heavy_Rain_Day
+
+		annotation SummarizationSetBy = Automatic
+
+	column Is_Weather_Impacted
+		dataType: string
+		lineageTag: 4f9d3008-05e1-5c7e-b641-331921e8a80d
+		summarizeBy: none
+		sourceColumn: Is_Weather_Impacted
+
+		annotation SummarizationSetBy = Automatic
+
+	column Precip_Band
+		dataType: string
+		lineageTag: 2b829e1e-946d-53a6-bedb-94739ddc9e29
+		summarizeBy: none
+		sourceColumn: Precip_Band
+		sortByColumn: Precip_Band_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column Precip_Band_Sort
+		dataType: int64
+		isHidden
+		lineageTag: e288041b-2be4-5818-8d3c-2ad16227b63c
+		summarizeBy: none
+		sourceColumn: Precip_Band_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column Wind_Band
+		dataType: string
+		lineageTag: 0f8bf107-21e4-50be-a860-84c0aeb59f4f
+		summarizeBy: none
+		sourceColumn: Wind_Band
+		sortByColumn: Wind_Band_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column Wind_Band_Sort
+		dataType: int64
+		isHidden
+		lineageTag: 5fe4fd23-0090-5855-aaa9-5cce1b159e5c
+		summarizeBy: none
+		sourceColumn: Wind_Band_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column Weather_Category
+		dataType: string
+		lineageTag: 9bf25582-f41f-5cef-9806-8c537d569eef
+		summarizeBy: none
+		sourceColumn: Weather_Category
+		sortByColumn: Weather_Cat_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column Weather_Cat_Sort
+		dataType: int64
+		isHidden
+		lineageTag: 8a80a4cf-1dc0-50af-b856-31723faa9ca6
+		summarizeBy: none
+		sourceColumn: Weather_Cat_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Dim_Weather_Daily = m
+		mode: import
+		source =
+				let
+				    Mode = Text.Upper(Text.Trim(if p_Weather_Source_Mode = null then "AUTO" else p_Weather_Source_Mode)),
+				    WmoLabel = (code as nullable number) as text =>
+				        if code = null then "Unknown"
+				        else if code = 0 then "Clear Sky"
+				        else if code = 1 or code = 2 or code = 3 then "Partly Cloudy / Overcast"
+				        else if code = 45 or code = 48 then "Fog / Mist"
+				        else if code >= 51 and code <= 57 then "Drizzle"
+				        else if code >= 61 and code <= 67 then "Rain"
+				        else if code >= 80 and code <= 82 then "Rain Showers"
+				        else if code >= 95 and code <= 99 then "Thunderstorm"
+				        else "WMO " & Text.From(code),
+				    ParseOpenMeteo = (jsonDoc as record, srcLabel as text) as table =>
+				        let
+				            d = jsonDoc[daily],
+				            times = d[time],
+				            n = List.Count(times),
+				            precips = d[precipitation_sum],
+				            rains = d[rain_sum],
+				            winds = d[wind_speed_10m_max],
+				            gusts = d[wind_gusts_10m_max],
+				            tmaxs = d[temperature_2m_max],
+				            tmins = d[temperature_2m_min],
+				            wmos = d[weather_code],
+				            rows =
+				                if n = 0 then {}
+				                else List.Transform(
+				                    {0..n - 1},
+				                    (i) =>
+				                        let
+				                            wc = if wmos{i} = null then null else Int64.From(wmos{i})
+				                        in
+				                            {
+				                                Date.FromText(times{i}),
+				                                if precips{i} = null then 0 else Number.From(precips{i}),
+				                                if rains{i} = null then 0 else Number.From(rains{i}),
+				                                if winds{i} = null then 0 else Number.From(winds{i}),
+				                                if gusts{i} = null then 0 else Number.From(gusts{i}),
+				                                if tmaxs{i} = null then null else Number.From(tmaxs{i}),
+				                                if tmins{i} = null then null else Number.From(tmins{i}),
+				                                wc,
+				                                WmoLabel(wc),
+				                                srcLabel
+				                            }
+				                ),
+				            tbl = #table(
+				                type table [
+				                    Weather_Date = date,
+				                    Precip_In = number,
+				                    Rain_In = number,
+				                    Wind_Max_kt = number,
+				                    Wind_Gust_kt = number,
+				                    Temp_Max_F = nullable number,
+				                    Temp_Min_F = nullable number,
+				                    WMO_Code = nullable Int64.Type,
+				                    Weather_Desc = text,
+				                    Weather_Source = text
+				                ],
+				                rows
+				            )
+				        in
+				            tbl,
+				    EndArchiveDate = Date.AddDays(Date.From(DateTimeZone.UtcNow()), -2),
+				    EndArchiveStr = Date.ToText(if EndArchiveDate < #date(2026, 3, 2) then #date(2026, 3, 2) else EndArchiveDate, "yyyy-MM-dd"),
+				    FetchArchive = () as table =>
+				        let
+				            RawArch = Json.Document(
+				                Web.Contents(
+				                    "https://archive-api.open-meteo.com",
+				                    [
+				                        RelativePath = "v1/archive",
+				                        Query = [
+				                            latitude = "31.045",
+				                            longitude = "-93.192",
+				                            start_date = "2026-03-01",
+				                            end_date = EndArchiveStr,
+				                            daily = "precipitation_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,temperature_2m_max,temperature_2m_min,weather_code",
+				                            wind_speed_unit = "kn",
+				                            precipitation_unit = "inch",
+				                            temperature_unit = "fahrenheit",
+				                            timezone = "America/Chicago"
+				                        ]
+				                    ]
+				                )
+				            )
+				        in
+				            ParseOpenMeteo(RawArch, "Live Open-Meteo (Fort Polk)"),
+				    FetchRecent = () as table =>
+				        let
+				            RawRec = Json.Document(
+				                Web.Contents(
+				                    "https://api.open-meteo.com",
+				                    [
+				                        RelativePath = "v1/forecast",
+				                        Query = [
+				                            latitude = "31.045",
+				                            longitude = "-93.192",
+				                            past_days = "5",
+				                            forecast_days = "1",
+				                            daily = "precipitation_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,temperature_2m_max,temperature_2m_min,weather_code",
+				                            wind_speed_unit = "kn",
+				                            precipitation_unit = "inch",
+				                            temperature_unit = "fahrenheit",
+				                            timezone = "America/Chicago"
+				                        ]
+				                    ]
+				                )
+				            )
+				        in
+				            ParseOpenMeteo(RawRec, "Live Open-Meteo (Fort Polk)"),
+				    BaseWeather =
+				        if Mode = "OFFLINE_EMBEDDED" then
+				            SRC_Weather_Embedded_FY26
+				        else if Mode = "LIVE_OPENMETEO" then
+				            Table.Distinct(Table.Combine({FetchArchive(), try FetchRecent() otherwise #table({}, {})}), {"Weather_Date"})
+				        else
+				            let
+				                TryLive = try Table.Combine({FetchArchive(), try FetchRecent() otherwise #table({}, {})}) otherwise null,
+				                Merged =
+				                    if TryLive <> null and Table.RowCount(TryLive) > 0 then
+				                        Table.Distinct(Table.Combine({TryLive, SRC_Weather_Embedded_FY26}), {"Weather_Date"})
+				                    else
+				                        SRC_Weather_Embedded_FY26
+				            in
+				                Merged,
+				    AddHighWind = Table.AddColumn(BaseWeather, "Is_High_Wind_Day", each if [Wind_Max_kt] >= 15 or [Wind_Gust_kt] >= 20 then "Yes" else "No", type text),
+				    AddRain = Table.AddColumn(AddHighWind, "Is_Rain_Day", each if [Precip_In] >= 0.10 then "Yes" else "No", type text),
+				    AddHeavyRain = Table.AddColumn(AddRain, "Is_Heavy_Rain_Day", each if [Precip_In] >= 0.50 then "Yes" else "No", type text),
+				    AddImpacted = Table.AddColumn(AddHeavyRain, "Is_Weather_Impacted", each if [Is_High_Wind_Day] = "Yes" or [Is_Rain_Day] = "Yes" then "Yes" else "No", type text),
+				    AddPrecipBand = Table.AddColumn(
+				        AddImpacted,
+				        "Precip_Band",
+				        each if [Precip_In] >= 0.50 then "Heavy Rain (>=0.50 in)"
+				             else if [Precip_In] >= 0.10 then "Rain (0.10-0.49 in)"
+				             else "Dry (<0.10 in)",
+				        type text
+				    ),
+				    AddPrecipSort = Table.AddColumn(
+				        AddPrecipBand,
+				        "Precip_Band_Sort",
+				        each if [Precip_In] >= 0.50 then 3 else if [Precip_In] >= 0.10 then 2 else 1,
+				        Int64.Type
+				    ),
+				    AddWindBand = Table.AddColumn(
+				        AddPrecipSort,
+				        "Wind_Band",
+				        each if [Wind_Max_kt] >= 20 or [Wind_Gust_kt] >= 30 then "Severe (>=20kt / Gust >=30kt)"
+				             else if [Wind_Max_kt] >= 15 or [Wind_Gust_kt] >= 20 then "High Wind (15-19kt / Gust 20-29kt)"
+				             else "Favorable (<15kt / Gust <20kt)",
+				        type text
+				    ),
+				    AddWindSort = Table.AddColumn(
+				        AddWindBand,
+				        "Wind_Band_Sort",
+				        each if [Wind_Max_kt] >= 20 or [Wind_Gust_kt] >= 30 then 3
+				             else if [Wind_Max_kt] >= 15 or [Wind_Gust_kt] >= 20 then 2
+				             else 1,
+				        Int64.Type
+				    ),
+				    AddWxCat = Table.AddColumn(
+				        AddWindSort,
+				        "Weather_Category",
+				        each if [Precip_In] >= 0.50 then "Heavy Rain (>=0.50 in)"
+				             else if [Precip_In] >= 0.10 and [Is_High_Wind_Day] = "Yes" then "Rain + High Wind"
+				             else if [Precip_In] >= 0.10 then "Rain (0.10-0.49 in)"
+				             else if [Is_High_Wind_Day] = "Yes" then "High Wind Only"
+				             else "Clear / Favorable",
+				        type text
+				    ),
+				    AddWxCatSort = Table.AddColumn(
+				        AddWxCat,
+				        "Weather_Cat_Sort",
+				        each if [Precip_In] >= 0.50 then 5
+				             else if [Precip_In] >= 0.10 and [Is_High_Wind_Day] = "Yes" then 4
+				             else if [Precip_In] >= 0.10 then 3
+				             else if [Is_High_Wind_Day] = "Yes" then 2
+				             else 1,
+				        Int64.Type
+				    ),
+				    Sorted = Table.Sort(AddWxCatSort, {{"Weather_Date", Order.Ascending}})
+				in
+				    Sorted
+
+	annotation PBI_ResultType = Table

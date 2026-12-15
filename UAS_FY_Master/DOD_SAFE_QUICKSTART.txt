@@ -5,8 +5,8 @@
 WHAT IS IN THIS PACKAGE:
   1. UAS_FY_Master.pbip            -> Open directly in Power BI Desktop!
   2. UAS_FY_Master.SemanticModel/  -> Plain-text TMDL data model, M queries & DAX
-  3. UAS_FY_Master.Report/         -> 6-page PBIR Tactical Dark Ops interactive report
-  4. HistoricalData/               -> Scrubbed FY26 historical CSVs (26-05, 26-06, 26-07, 26-10)
+  3. UAS_FY_Master.Report/         -> 7-page PBIR Tactical Dark Ops interactive report
+  4. HistoricalData/               -> Scrubbed FY26 historical CSVs (26-05, 26-06, 26-07, 26-10) + Fort Polk weather baseline
   5. Docs/MONTHLY_ROLLOVER_SOP.md  -> Step-by-step monthly rotation setup SOP
   6. Docs/ARCHITECTURE_AND_IMPROVEMENTS.md -> Gov M365 refresh fix & MSS/Teams analysis
   7. Backup_Scripts/               -> Standalone Power Query M, DAX, and SharePoint List schema
@@ -29,15 +29,16 @@ SECURITY NOTE:
 
   3. Click "Refresh" on the Home ribbon.
      -> All 4 FY26 historical rotations (26-05, 26-06, 26-07, 26-10; 1,105 missions /
-        2,884 flights / 1,606.6 hrs) load immediately with zero SharePoint setup!
+        2,884 flights / 1,606.6 hrs) + Fort Polk weather load immediately!
 
-  4. Click through all 6 pages:
+  4. Click through all 7 pages:
        Page 1: UAS Flight Operations (BLUEFOR vs OPFOR 1-509th, R/T/RD tempo, + ADD ROTATION)
        Page 2: Keypad Saturation Map (Offline 38-block / 312-cell Fort Polk satellite map)
        Page 3: System Range & Altitude (Ranging vs Footprint + Altitude Bands)
        Page 4: FY Rotation Trends (Multi-rotation FY comparisons & tempo overlay)
        Page 5: Mission Log (CUI / restricted personnel view separated from Page 1)
        Page 6: + Add Rotation (Zero-code Edit Parameters onboarding + Loaded Registry)
+       Page 7: Weather & UAS Impact (Fort Polk live Open-Meteo + offline fallback; precip & wind gusts vs. sorties)
 
   5. Save a standard .pbix copy anytime via:
        File -> Save As -> Power BI file (*.pbix)

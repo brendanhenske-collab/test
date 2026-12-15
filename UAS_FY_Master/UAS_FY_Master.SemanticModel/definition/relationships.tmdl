@@ -10,6 +10,10 @@ relationship 5e624a5a-3eac-599b-b291-15d2338e66b6
 	fromColumn: Fact_Missions.Altitude_Band
 	toColumn: Dim_Altitude_Band.Altitude_Band
 
+relationship 4cc38f23-e116-55e4-92a8-dc36143e5273
+	fromColumn: Fact_Missions.Report_Date
+	toColumn: Dim_Weather_Daily.Weather_Date
+
 relationship a39e015b-021c-586b-91f9-e25ad3179b55
 	fromColumn: Bridge_Mission_Keypads.Mission_Key
 	toColumn: Fact_Missions.Mission_Key

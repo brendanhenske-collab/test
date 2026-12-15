@@ -1,4 +1,4 @@
-/// Centralized DAX measures for BLUEFOR/OPFOR sorties, flight hours, altitude bands, 38-block keypad saturation, and system range.
+/// Centralized DAX measures for BLUEFOR/OPFOR sorties, flight hours, altitude bands, 38-block keypad saturation, system range, and Fort Polk weather impact.
 table _Measures
 	lineageTag: a116cc6e-0948-59a1-9168-0b1240a50605
 
@@ -7,6 +7,12 @@ table _Measures
 		formatString: #,##0
 		displayFolder: 01 Core Metrics
 		lineageTag: a8cd1cae-f820-5189-ba6c-c5da8e32974c
+
+	/// Blank-preserving Total Flights for daily weather and rotation charts so non-flying dates hide automatically.
+	measure 'Total Flights (Series)' = IF(COUNTROWS(Fact_Missions) > 0, SUM(Fact_Missions[Total_Flights]))
+		formatString: #,##0
+		displayFolder: 01 Core Metrics
+		lineageTag: 6fc47dc7-fe4a-5495-9a18-b93cb6ff2735
 
 	/// Sum of valid reported Total Flight Minutes divided by 60.
 	measure 'Flight Hours' = COALESCE(DIVIDE(SUM(Fact_Missions[Total_Flight_Minutes]), 60), 0)
@@ -271,6 +277,141 @@ table _Measures
 			    )
 		displayFolder: 05 Metadata
 		lineageTag: 5a243b31-1c50-5303-a9fe-daee6e1b985a
+
+	/// Count of distinct dates with at least one logged UAS mission.
+	measure 'Active Flight Days' = DISTINCTCOUNT(Fact_Missions[Report_Date])
+		formatString: #,##0
+		displayFolder: 06 Weather & Impact
+		lineageTag: 4a454996-4d9b-5157-ac2d-95300d9dbd36
+
+	/// Average daily flights across active flight dates under current filters.
+	measure 'Avg Flights per Flight Day' = DIVIDE([Total Flights], [Active Flight Days])
+		formatString: 0.0
+		displayFolder: 06 Weather & Impact
+		lineageTag: 07948765-48a0-520b-914a-8b2a0de5f5c3
+
+	/// Average daily flight hours across active flight dates under current filters.
+	measure 'Avg Flight Hours per Day' = DIVIDE([Flight Hours], [Active Flight Days])
+		formatString: 0.0
+		displayFolder: 06 Weather & Impact
+		lineageTag: ceddcb95-60c7-58d0-a63d-0db23c6f55c2
+
+	/// Total flights executed on Clear / Favorable weather days (Precip < 0.10 in, Wind < 15 kt, Gust < 20 kt).
+	measure 'Clear Day Flights' = COALESCE(CALCULATE([Total Flights], Dim_Weather_Daily[Is_Weather_Impacted] = "No"), 0)
+		formatString: #,##0
+		displayFolder: 06 Weather & Impact
+		lineageTag: 4ac0c078-1ae7-565f-a7bb-2dfe6a6244f7
+
+	/// Total flights executed on High Wind days (Sustained >= 15 kt or Gust >= 20 kt).
+	measure 'High Wind Flights' = COALESCE(CALCULATE([Total Flights], Dim_Weather_Daily[Is_High_Wind_Day] = "Yes"), 0)
+		formatString: #,##0
+		displayFolder: 06 Weather & Impact
+		lineageTag: 003ce25f-3bc3-598a-9f04-5ff6c441eeae
+
+	/// Total flights executed on Rain days (Daily Precip >= 0.10 in).
+	measure 'Rain Day Flights' = COALESCE(CALCULATE([Total Flights], Dim_Weather_Daily[Is_Rain_Day] = "Yes"), 0)
+		formatString: #,##0
+		displayFolder: 06 Weather & Impact
+		lineageTag: 87460445-f47c-5fa5-8ced-ac869199cdf7
+
+	/// Total flights executed on High Wind or Rain days.
+	measure 'Weather-Impacted Flights' = COALESCE(CALCULATE([Total Flights], Dim_Weather_Daily[Is_Weather_Impacted] = "Yes"), 0)
+		formatString: #,##0
+		displayFolder: 06 Weather & Impact
+		lineageTag: 08a9ad3b-cf67-50d2-a2ef-d5704adebab5
+
+	/// Percentage of total flights flown during weather-impacted days (High Wind or Rain).
+	measure 'Weather-Impacted Flight Share %' = DIVIDE([Weather-Impacted Flights], [Total Flights], 0)
+		formatString: 0.0%
+		displayFolder: 06 Weather & Impact
+		lineageTag: 5e0e760b-4192-5cca-ac11-05b0c186fd03
+
+	/// Average daily flights on Clear / Favorable days.
+	measure 'Avg Flights (Clear Days)' =
+			CALCULATE(
+			    DIVIDE(SUM(Fact_Missions[Total_Flights]), DISTINCTCOUNT(Fact_Missions[Report_Date])),
+			    Dim_Weather_Daily[Is_Weather_Impacted] = "No"
+			)
+		formatString: 0.0
+		displayFolder: 06 Weather & Impact
+		lineageTag: f299e582-644b-543b-8f06-885e3894d90f
+
+	/// Average daily flights on Weather-Impacted days (High Wind >=15kt/Gust >=20kt or Rain >=0.10in).
+	measure 'Avg Flights (Wx-Impacted)' =
+			CALCULATE(
+			    DIVIDE(SUM(Fact_Missions[Total_Flights]), DISTINCTCOUNT(Fact_Missions[Report_Date])),
+			    Dim_Weather_Daily[Is_Weather_Impacted] = "Yes"
+			)
+		formatString: 0.0
+		displayFolder: 06 Weather & Impact
+		lineageTag: 1356d873-9a6d-58ea-a2c8-ec2cc7fc988c
+
+	/// Percentage change in average daily flights on Weather-Impacted days relative to Clear / Favorable days.
+	measure 'Weather Sortie Impact %' =
+			VAR _Clr = [Avg Flights (Clear Days)]
+			VAR _Wx = [Avg Flights (Wx-Impacted)]
+			RETURN
+			    IF(NOT ISBLANK(_Clr) && NOT ISBLANK(_Wx) && _Clr > 0, DIVIDE(_Wx - _Clr, _Clr))
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 06 Weather & Impact
+		lineageTag: 78ede289-2226-5760-86cc-b751692a7e0e
+
+	/// Fort Polk daily precipitation (inches) on active flight dates; blank on non-flying dates for clean daily charts.
+	measure 'Daily Precip (Active Days, in)' =
+			IF(
+			    COUNTROWS(Fact_Missions) > 0,
+			    CALCULATE(
+			        MAX(Dim_Weather_Daily[Precip_In]),
+			        TREATAS(VALUES(Fact_Missions[Report_Date]), Dim_Weather_Daily[Weather_Date])
+			    )
+			)
+		formatString: 0.00
+		displayFolder: 06 Weather & Impact
+		lineageTag: af98ea73-7d41-5833-b521-3b83bfede3f7
+
+	/// Fort Polk daily max sustained 10m wind (knots) on active flight dates.
+	measure 'Max Sustained Wind (Active Days, kt)' =
+			IF(
+			    COUNTROWS(Fact_Missions) > 0,
+			    CALCULATE(
+			        MAX(Dim_Weather_Daily[Wind_Max_kt]),
+			        TREATAS(VALUES(Fact_Missions[Report_Date]), Dim_Weather_Daily[Weather_Date])
+			    )
+			)
+		formatString: 0.0
+		displayFolder: 06 Weather & Impact
+		lineageTag: 243064c6-8c5a-5d3b-9b56-ba98f86a5bcc
+
+	/// Maximum Fort Polk daily wind gust (knots) observed on dates flown under current filters.
+	measure 'Peak Wind Gust Flown (kt)' =
+			IF(
+			    COUNTROWS(Fact_Missions) > 0,
+			    CALCULATE(
+			        MAX(Dim_Weather_Daily[Wind_Gust_kt]),
+			        TREATAS(VALUES(Fact_Missions[Report_Date]), Dim_Weather_Daily[Weather_Date])
+			    )
+			)
+		formatString: 0.0
+		displayFolder: 06 Weather & Impact
+		lineageTag: 8d7885a1-0b0e-519b-b213-a681edf925aa
+
+	/// Maximum Fort Polk daily precipitation (inches) observed on dates flown under current filters.
+	measure 'Peak Precip Flown (in)' =
+			IF(
+			    COUNTROWS(Fact_Missions) > 0,
+			    CALCULATE(
+			        MAX(Dim_Weather_Daily[Precip_In]),
+			        TREATAS(VALUES(Fact_Missions[Report_Date]), Dim_Weather_Daily[Weather_Date])
+			    )
+			)
+		formatString: 0.00
+		displayFolder: 06 Weather & Impact
+		lineageTag: a7b2b0e7-7572-59ea-9003-a0353024f272
+
+	/// Displays whether Fort Polk weather is pulling live Open-Meteo data or the embedded FY26 offline baseline.
+	measure 'Weather Source Status' = MAX(Dim_Weather_Daily[Weather_Source])
+		displayFolder: 06 Weather & Impact
+		lineageTag: 50486932-9f9c-595d-a29a-b77180aeb4b7
 
 	column _Dummy
 		dataType: int64
