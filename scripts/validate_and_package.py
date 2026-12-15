@@ -193,8 +193,18 @@ def validate_pbip(tables, expressions):
     if not pjson.get("activePageName") or pjson["activePageName"] not in pjson.get("pageOrder", []):
         errors.append("pages.json missing valid activePageName in pageOrder")
 
-    # 7. Registered resources check
+    # 7. Registered resources & themeCollection schema consistency check
     rjson = json.load(open(os.path.join(RPT_DEF, "report.json"), encoding="utf-8"))
+    rschema = rjson.get("$schema", "")
+    is_v3_report = "/report/3." in rschema
+    for tk in ("baseTheme", "customTheme"):
+        tcfg = rjson.get("themeCollection", {}).get(tk)
+        if tcfg and "reportVersionAtImport" in tcfg:
+            rv = tcfg["reportVersionAtImport"]
+            if is_v3_report and not isinstance(rv, dict):
+                errors.append(f"report.json {tk}.reportVersionAtImport must be an object for report 3.x schema")
+            if (not is_v3_report) and not isinstance(rv, str):
+                errors.append(f"report.json {tk}.reportVersionAtImport must be a string for report 2.x schema")
     for pkg in rjson.get("resourcePackages", []):
         base = "SharedResources" if pkg["type"] == "SharedResources" else "RegisteredResources"
         for item in pkg.get("items", []):
