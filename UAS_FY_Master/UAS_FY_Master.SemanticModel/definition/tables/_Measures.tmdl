@@ -1,0 +1,205 @@
+/// Centralized DAX measures for UAS sorties, flight hours, MEDEVAC buffer deconfliction, keypad congestion, and system range.
+table _Measures
+	lineageTag: a116cc6e-0948-59a1-9168-0b1240a50605
+
+	/// Sum of valid reported Total Flights across selected rotations.
+	measure 'Total Flights' = COALESCE(SUM(Fact_Missions[Total_Flights]), 0)
+		formatString: #,##0
+		displayFolder: 01 Core Metrics
+		lineageTag: a8cd1cae-f820-5189-ba6c-c5da8e32974c
+
+	/// Sum of valid reported Total Flight Minutes divided by 60.
+	measure 'Flight Hours' = COALESCE(DIVIDE(SUM(Fact_Missions[Total_Flight_Minutes]), 60), 0)
+		formatString: #,##0.0
+		displayFolder: 01 Core Metrics
+		lineageTag: 8c6b5767-8a05-523c-afea-a13430e94c55
+
+	/// Count of mission entries in the tracker list.
+	measure 'Mission Records' = COUNTROWS(Fact_Missions)
+		formatString: #,##0
+		displayFolder: 01 Core Metrics
+		lineageTag: 117dbbfd-a183-52be-ad5c-17fe043f9703
+
+	/// Count of missions currently in Active status.
+	measure 'Active Missions' = COALESCE(CALCULATE(COUNTROWS(Fact_Missions), Fact_Missions[MSN_Status] = "Active"), 0)
+		formatString: #,##0
+		displayFolder: 01 Core Metrics
+		lineageTag: ad02aa3c-ffc2-5723-9b21-871734714043
+
+	/// Average flight duration in minutes per reported flight.
+	measure 'Avg Flight Min per Sortie' = DIVIDE(SUM(Fact_Missions[Total_Flight_Minutes]), SUM(Fact_Missions[Total_Flights]))
+		formatString: #,##0.0
+		displayFolder: 01 Core Metrics
+		lineageTag: 82cd0226-d81c-529f-98cb-e1937909d4c1
+
+	/// Total flights executed by BLUEFOR units (all non-509th).
+	measure 'BLUEFOR Flights' = COALESCE(CALCULATE([Total Flights], Fact_Missions[Force] = "BLUE"), 0)
+		formatString: #,##0
+		displayFolder: 02 Force Mix
+		lineageTag: e1802b27-a3dd-59ca-bc7c-f9b6fe2d6f75
+
+	/// Total flights executed by OPFOR (509th).
+	measure 'OPFOR Flights' = COALESCE(CALCULATE([Total Flights], Fact_Missions[Force] = "RED"), 0)
+		formatString: #,##0
+		displayFolder: 02 Force Mix
+		lineageTag: 3a3319f8-e7df-5a7f-b750-f67b646b5bdc
+
+	/// Percentage of total flights flown by OPFOR (RED).
+	measure 'OPFOR Share %' = DIVIDE([OPFOR Flights], [Total Flights], 0)
+		formatString: 0.0%
+		displayFolder: 02 Force Mix
+		lineageTag: e26bedfa-3daa-5849-bc7a-98ce9b38e127
+
+	/// Missions operating in or crossing the 701-1299 ft AGL MEDEVAC Admin Buffer around 1000 ft.
+	measure 'MEDEVAC Buffer Flags' = COALESCE(CALCULATE(COUNTROWS(Fact_Missions), Fact_Missions[Crosses_MEDEVAC_Buffer] = "Yes"), 0)
+		formatString: #,##0
+		displayFolder: 03 Airspace & Deconfliction
+		lineageTag: 070c6504-c170-5a5c-8f9d-84a4d82d0a25
+
+	/// Total flights associated with missions entering or crossing the 701-1299 ft MEDEVAC Admin Buffer.
+	measure 'MEDEVAC Buffer Flights' = COALESCE(CALCULATE([Total Flights], Fact_Missions[Crosses_MEDEVAC_Buffer] = "Yes"), 0)
+		formatString: #,##0
+		displayFolder: 03 Airspace & Deconfliction
+		lineageTag: 377c6a59-18ae-582f-8473-27d28834ed2b
+
+	/// Total flights operating strictly within Low Altitude (SFC-700 ft AGL).
+	measure 'Low Alt Flights (SFC-700)' = COALESCE(CALCULATE([Total Flights], Dim_Altitude_Band[Altitude_Band] = "Low (SFC-700)"), 0)
+		formatString: #,##0
+		displayFolder: 03 Airspace & Deconfliction
+		lineageTag: 1cdea70c-23ad-580a-bdef-2bd72d6a330e
+
+	/// Total flights operating strictly within High Altitude (1300-2500 ft AGL).
+	measure 'High Alt Flights (1300-2500)' = COALESCE(CALCULATE([Total Flights], Dim_Altitude_Band[Altitude_Band] = "High (1300-2500)"), 0)
+		formatString: #,##0
+		displayFolder: 03 Airspace & Deconfliction
+		lineageTag: 4d0f158d-7f2d-53e6-b0d1-745e497487b5
+
+	/// Jittered X coordinate across all keypad zones.
+	measure 'Avg Plot X' = AVERAGE(Bridge_Mission_Keypads[Jitter_X])
+		formatString: 0.00
+		displayFolder: 04 Keypad & Range
+		lineageTag: 4cff1d95-5f99-5443-9e6b-be9a550cc88d
+
+	/// Jittered Y coordinate across all keypad zones.
+	measure 'Avg Plot Y' = AVERAGE(Bridge_Mission_Keypads[Jitter_Y])
+		formatString: 0.00
+		displayFolder: 04 Keypad & Range
+		lineageTag: 09c0f6a5-0448-5402-abf3-3167d75c6f69
+
+	/// Jittered X coordinate scoped strictly to Fullerton Main Box (A-R) for pixel-locked satellite map overlay.
+	measure 'Fullerton Plot X' = CALCULATE(AVERAGE(Bridge_Mission_Keypads[Jitter_X]), Dim_Keypad_Coords[Grid_Zone] = "Main Box (Fullerton A-R)")
+		formatString: 0.00
+		displayFolder: 04 Keypad & Range
+		lineageTag: 113a4539-ed7f-5286-a08e-786716528d86
+
+	/// Jittered Y coordinate scoped strictly to Fullerton Main Box (A-R) for pixel-locked satellite map overlay.
+	measure 'Fullerton Plot Y' = CALCULATE(AVERAGE(Bridge_Mission_Keypads[Jitter_Y]), Dim_Keypad_Coords[Grid_Zone] = "Main Box (Fullerton A-R)")
+		formatString: 0.00
+		displayFolder: 04 Keypad & Range
+		lineageTag: 34c6c598-4eb9-5981-913e-f17362d66871
+
+	/// Count of mission touchpoints in each keypad cell (used for congestion heatmap).
+	measure 'Keypad Activity Count' = COUNTROWS(Bridge_Mission_Keypads)
+		formatString: #,##0
+		displayFolder: 04 Keypad & Range
+		lineageTag: 3fbf525b-0e0d-5db7-9f54-918affb31cfe
+
+	/// Distinct missions touching the selected keypad(s).
+	measure 'Keypad Distinct Missions' = DISTINCTCOUNT(Bridge_Mission_Keypads[Mission_Key])
+		formatString: #,##0
+		displayFolder: 04 Keypad & Range
+		lineageTag: e9cc715b-c145-5fbb-b1c2-673367836a86
+
+	/// De-duplicated sum of flights for missions operating in the selected keypad(s).
+	measure 'Keypad Sorties' =
+			SUMX(
+			    SUMMARIZE(
+			        Bridge_Mission_Keypads,
+			        Bridge_Mission_Keypads[Mission_Key],
+			        "_F", MAX(Bridge_Mission_Keypads[Mission_Flights])
+			    ),
+			    [_F]
+			)
+		formatString: #,##0
+		displayFolder: 04 Keypad & Range
+		lineageTag: 6fbddd3a-a0b9-5c18-b3ec-d6a02af23159
+
+	/// Number of distinct UAS platform types congregating in a keypad.
+	measure 'Keypad Distinct Systems' = DISTINCTCOUNT(Bridge_Mission_Keypads[Aircraft_Clean])
+		formatString: #,##0
+		displayFolder: 04 Keypad & Range
+		lineageTag: 1c2d362a-d851-5c23-b964-aef97a3434e2
+
+	/// Flags keypads where both RED and BLUE UAS are active in the current filter context.
+	measure 'Keypad Force Overlap' =
+			VAR _Cnt = DISTINCTCOUNT(Bridge_Mission_Keypads[Force])
+			RETURN
+			    IF(_Cnt > 1, "RED + BLUE", MAX(Bridge_Mission_Keypads[Force]))
+		displayFolder: 04 Keypad & Range
+		lineageTag: 98b87821-6a6b-584b-ad26-3664b278c5ed
+
+	/// Average number of unique keypad cells covered per mission (measures system footprint/spread).
+	measure 'Avg Keypads per Mission' = AVERAGE(Fact_Missions[Keypads_Covered])
+		formatString: 0.0
+		displayFolder: 04 Keypad & Range
+		lineageTag: 7e3a6967-3c2e-5855-879d-b2bccc110d28
+
+	/// Average Euclidean distance in keypad cells from Launch Keypad to farthest Mission Keypad.
+	measure 'Avg Max Range (Cells)' = AVERAGE(Fact_Missions[Max_Range_Cells])
+		formatString: 0.00
+		displayFolder: 04 Keypad & Range
+		lineageTag: 633a7e15-463c-5a72-b8bc-f821de494760
+
+	/// Maximum Launch-to-Mission distance in keypad cells observed under current filters.
+	measure 'Peak Range Observed (Cells)' = MAX(Fact_Missions[Max_Range_Cells])
+		formatString: 0.00
+		displayFolder: 04 Keypad & Range
+		lineageTag: 444044d2-1252-5032-be3e-f5809082341d
+
+	/// Count of keypads where 3 or more distinct aircraft types are congregating.
+	measure 'Congested Keypads (3+ Systems)' =
+			COUNTROWS(
+			    FILTER(
+			        VALUES(Dim_Keypad_Coords[Keypad_ID]),
+			        [Keypad Distinct Systems] >= 3
+			    )
+			)
+		formatString: #,##0
+		displayFolder: 04 Keypad & Range
+		lineageTag: 01b12a57-9e60-5a26-bd80-ac92792bf46f
+
+	/// Formatted timestamp of the last successful data refresh.
+	measure 'Last Refresh Display' = MAX(Refresh_Metadata[Last_Refresh_Text])
+		displayFolder: 05 Metadata
+		lineageTag: 4b2e4a7e-3038-53d1-b0b8-1e1e013ae46d
+
+	/// Displays which rotation(s) are currently selected.
+	measure 'Selected Rotations Label' =
+			VAR _Cnt = DISTINCTCOUNT(Dim_Rotations[Rotation])
+			RETURN
+			    IF(
+			        _Cnt = 1,
+			        "Rotation " & SELECTEDVALUE(Dim_Rotations[Rotation]),
+			        _Cnt & " Rotations Selected"
+			    )
+		displayFolder: 05 Metadata
+		lineageTag: 5a243b31-1c50-5303-a9fe-daee6e1b985a
+
+	column _Dummy
+		dataType: int64
+		isHidden
+		lineageTag: 244f516d-9fb1-5cc7-9b9e-e5a012a74e3a
+		summarizeBy: none
+		sourceColumn: _Dummy
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [_Dummy = Int64.Type], {{1}})
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

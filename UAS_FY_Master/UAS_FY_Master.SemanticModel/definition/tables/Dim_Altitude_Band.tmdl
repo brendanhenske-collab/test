@@ -1,0 +1,56 @@
+/// Airspace altitude bands with explicit 701-1299 ft MEDEVAC Admin Buffer flagging (no Medium band).
+table Dim_Altitude_Band
+	lineageTag: df62ed71-9626-5fc7-911e-d730166b8104
+
+	column Altitude_Band
+		dataType: string
+		lineageTag: 452b3e4d-2107-5800-bdb3-67b90cc53350
+		summarizeBy: none
+		sourceColumn: Altitude_Band
+		sortByColumn: Band_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column Band_Sort
+		dataType: int64
+		isHidden
+		lineageTag: 8da000af-1f1b-5c2a-89ff-b6637e33b67d
+		summarizeBy: none
+		sourceColumn: Band_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column Is_Buffer_Warning
+		dataType: string
+		lineageTag: 64f42798-cae9-53e0-8339-d69d19ee31ba
+		summarizeBy: none
+		sourceColumn: Is_Buffer_Warning
+
+		annotation SummarizationSetBy = Automatic
+
+	column Band_Rule
+		dataType: string
+		lineageTag: 7fcab3c1-ecec-5cb6-8833-6b6c1d574161
+		summarizeBy: none
+		sourceColumn: Band_Rule
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Dim_Altitude_Band = m
+		mode: import
+		source =
+				let
+				    Result = #table(
+				        type table [Altitude_Band = text, Band_Sort = Int64.Type, Is_Buffer_Warning = text, Band_Rule = text],
+				        {
+				            {"Low (SFC-700)", 1, "No", "SFC to 700 ft AGL"},
+				            {"MEDEVAC Buffer (701-1299)", 2, "Yes", "701-1299 ft AGL Admin Buffer around MEDEVAC at 1000 ft (or Admin choice)"},
+				            {"High (1300-2500)", 3, "No", "1300 to 2500 ft AGL"},
+				            {"Above 2500 (>2500)", 4, "No", "Greater than 2500 ft AGL"},
+				            {"Unreported", 5, "No", "Missing or unparseable altitude"}
+				        }
+				    )
+				in
+				    Result
+
+	annotation PBI_ResultType = Table

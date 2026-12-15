@@ -1,0 +1,1835 @@
+#!/usr/bin/env python3
+"""
+Builds the complete, schema-validated Power BI Project (PBIP + TMDL + PBIR)
+for the Master FY UAS Airspace & Rotation Tracking Dashboard.
+
+Calibrated directly against the user's actual Gov PBIX (26-10_2.82_UAS_Dashboard.pbix),
+exact SharePoint ListSchema XML (Keypad_Tracker_26-10.csv), and Fullerton Keypad Map
+(Fullerton_Keypads_Background.jpg, 2174x1093 = exact 18x9 grid):
+- Embeds the exact CY25SU11.json base theme from the user's Gov Power BI Desktop build
+- Embeds the exact 2174x1093 Fullerton A-R satellite map inside Page 2 Scatter Plotter's plotArea
+  (pixel-aligned to X=0..18, Y=0..9 with sub-2px precision!)
+- Maps EVERY exact SharePoint Internal Name (DTG, OC_x002f_TCS, UAS, LaunchKeypad, MSNKeypad,
+  MSNStatus, TotalFlights, Totalflightminutes, SMRank_x002c_NameBR, SMBR, MonitoringNet,
+  MSNAltitude, Notes0, EmergencyContactNumber, MissionClosed, ESTMSNDuration, CO_x002d_BN,
+  UASTracker_x0023_, lost_x002f_crashed) AND Display Name
+- Handles "Admin" altitude choice -> MEDEVAC Buffer (701-1299) + Crosses_MEDEVAC_Buffer = "Yes"
+- Supports Main Box (Fullerton A-R), A-Series (AA-AT), and Fighter Quad (NE/NW/SE/SW)
+- 100% native Power BI visuals (replaces legacy custom visuals & broken Flow button)
+"""
+
+import base64
+import json
+import os
+import shutil
+import uuid
+import zipfile
+
+ROOT = "/home/antigravity/brendanhenske-collab/test/UAS_FY_Master"
+SM_DIR = os.path.join(ROOT, "UAS_FY_Master.SemanticModel")
+SM_DEF = os.path.join(SM_DIR, "definition")
+SM_TABLES = os.path.join(SM_DEF, "tables")
+SM_CULTURES = os.path.join(SM_DEF, "cultures")
+
+RPT_DIR = os.path.join(ROOT, "UAS_FY_Master.Report")
+RPT_DEF = os.path.join(RPT_DIR, "definition")
+RPT_PAGES = os.path.join(RPT_DEF, "pages")
+RPT_BASE_THEMES = os.path.join(RPT_DIR, "StaticResources", "SharedResources", "BaseThemes")
+RPT_REG_RES = os.path.join(RPT_DIR, "StaticResources", "RegisteredResources")
+
+SAMPLE_DIR = os.path.join(ROOT, "SampleData")
+ORIG_PBIX = "/home/antigravity/upload/37ad8df3-af37-4c0a-ab11-d3f90c4bd05b/26-10_2.82_UAS_Dashboard.pbix"
+
+SCHEMA_VIZ = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json"
+SCHEMA_PAGE = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json"
+SCHEMA_PAGES = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json"
+SCHEMA_REPORT = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/2.1.0/schema.json"
+SCHEMA_VERSION = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json"
+SCHEMA_PBIR = "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json"
+SCHEMA_PBISM = "https://developer.microsoft.com/json-schemas/fabric/item/semanticModel/definitionProperties/1.0.0/schema.json"
+SCHEMA_PLATFORM = "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json"
+
+
+def stable_guid(seed: str) -> str:
+    return str(uuid.uuid5(uuid.NAMESPACE_DNS, f"uas.fy.master.{seed}"))
+
+
+def write_utf8(path: str, text: str) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
+def write_json(path: str, obj: dict) -> None:
+    write_utf8(path, json.dumps(obj, indent=2, ensure_ascii=False) + "\n")
+
+
+def read_b64(path: str) -> str:
+    with open(path, "rb") as f:
+        return base64.b64encode(f.read()).decode("ascii")
+
+
+def indent_m(m_code: str, tabs: int) -> str:
+    prefix = "\t" * tabs
+    lines = m_code.strip("\n").split("\n")
+    return "\n".join((prefix + line) if line.strip() != "" else "" for line in lines)
+
+
+def tmdl_quote(name: str) -> str:
+    special = set(" .:=+-*/()[]{}'\"#,")
+    if any(c in special for c in name) or (name and name[0].isdigit()):
+        return "'" + name.replace("'", "''") + "'"
+    return name
+
+
+def clean_old_build():
+    for d in (SM_DIR, RPT_DIR):
+        if os.path.isdir(d):
+            shutil.rmtree(d)
+
+
+# =============================================================================
+# 1. PROJECT SHELL FILES
+# =============================================================================
+def build_shell_files():
+    write_json(
+        os.path.join(ROOT, "UAS_FY_Master.pbip"),
+        {
+            "version": "1.0",
+            "artifacts": [{"report": {"path": "UAS_FY_Master.Report"}}],
+            "settings": {"enableAutoRecovery": True},
+        },
+    )
+    write_utf8(
+        os.path.join(ROOT, ".gitignore"),
+        "**/.pbi/localSettings.json\n**/.pbi/cache.abf\n",
+    )
+    write_json(
+        os.path.join(SM_DIR, ".platform"),
+        {
+            "$schema": SCHEMA_PLATFORM,
+            "metadata": {"type": "SemanticModel", "displayName": "UAS_FY_Master"},
+            "config": {"version": "2.0", "logicalId": stable_guid("platform.semanticmodel")},
+        },
+    )
+    write_json(
+        os.path.join(SM_DIR, "definition.pbism"),
+        {"$schema": SCHEMA_PBISM, "version": "4.2", "settings": {}},
+    )
+    write_json(
+        os.path.join(RPT_DIR, ".platform"),
+        {
+            "$schema": SCHEMA_PLATFORM,
+            "metadata": {"type": "Report", "displayName": "UAS_FY_Master"},
+            "config": {"version": "2.0", "logicalId": stable_guid("platform.report")},
+        },
+    )
+    write_json(
+        os.path.join(RPT_DIR, "definition.pbir"),
+        {
+            "$schema": SCHEMA_PBIR,
+            "version": "4.0",
+            "datasetReference": {"byPath": {"path": "../UAS_FY_Master.SemanticModel"}},
+        },
+    )
+
+
+# =============================================================================
+# 2. SEMANTIC MODEL (TMDL)
+# =============================================================================
+def build_semantic_model():
+    write_utf8(os.path.join(SM_DEF, "database.tmdl"), "database\n\tcompatibilityLevel: 1567\n")
+    write_utf8(os.path.join(SM_CULTURES, "en-US.tmdl"), "cultureInfo en-US\n")
+
+    tables = [
+        "Dim_Rotations",
+        "Dim_Battle_Period",
+        "Dim_Altitude_Band",
+        "Dim_Keypad_Coords",
+        "Fact_Missions",
+        "Bridge_Mission_Keypads",
+        "Refresh_Metadata",
+        "_Measures",
+    ]
+    query_order = [
+        "fn_ExpandKeypads",
+        "fn_ParseAltitude",
+        "fn_NormalizeRotationList",
+        "SRC_Demo_26_09",
+        "SRC_Demo_26_10",
+        "SRC_SharePoint_TEMPLATE",
+        "SRC_CSV_TEMPLATE",
+        "Dim_Rotations",
+        "Dim_Battle_Period",
+        "Dim_Altitude_Band",
+        "Dim_Keypad_Coords",
+        "Fact_Missions",
+        "Bridge_Mission_Keypads",
+        "Refresh_Metadata",
+    ]
+    model_lines = [
+        "model Model",
+        "\tculture: en-US",
+        "\tdefaultPowerBIDataSourceVersion: powerBI_V3",
+        "\tsourceQueryCulture: en-US",
+        "\tdataAccessOptions",
+        "\t\tlegacyRedirects",
+        "\t\treturnErrorValuesAsNull",
+        "",
+        f"\tannotation PBI_QueryOrder = {json.dumps(query_order)}",
+        "\tannotation __PBI_TimeIntelligenceEnabled = 0",
+        "",
+    ]
+    for t in tables:
+        model_lines.append(f"ref table {tmdl_quote(t)}")
+    model_lines.append("")
+    model_lines.append("ref cultureInfo en-US")
+    write_utf8(os.path.join(SM_DEF, "model.tmdl"), "\n".join(model_lines) + "\n")
+
+    rels = [
+        ("rel_missions_rotations", "Fact_Missions", "Rotation", "Dim_Rotations", "Rotation"),
+        ("rel_missions_battleperiod", "Fact_Missions", "Battle_Period", "Dim_Battle_Period", "Battle_Period"),
+        ("rel_missions_altband", "Fact_Missions", "Altitude_Band", "Dim_Altitude_Band", "Altitude_Band"),
+        ("rel_bridge_missions", "Bridge_Mission_Keypads", "Mission_Key", "Fact_Missions", "Mission_Key"),
+        ("rel_bridge_keypads", "Bridge_Mission_Keypads", "Keypad_ID", "Dim_Keypad_Coords", "Keypad_ID"),
+    ]
+    rel_blocks = []
+    for rname, ft, fc, tt, tc in rels:
+        rel_blocks.append(
+            f"relationship {stable_guid(rname)}\n"
+            f"\tfromColumn: {tmdl_quote(ft)}.{tmdl_quote(fc)}\n"
+            f"\ttoColumn: {tmdl_quote(tt)}.{tmdl_quote(tc)}\n"
+        )
+    write_utf8(os.path.join(SM_DEF, "relationships.tmdl"), "\n".join(rel_blocks))
+
+    b64_2609 = read_b64(os.path.join(SAMPLE_DIR, "Rotation_26-09_Synthetic.csv"))
+    b64_2610 = read_b64(os.path.join(SAMPLE_DIR, "Rotation_26-10_Synthetic.csv"))
+
+    # Hardened fn_ExpandKeypads v4: strips JSON MultiChoice ["O5","O6"], fixes 04->O4 typos,
+    # carries forward block letters ("O4, 5, 6"), splits space-separated keypads ("P4 P5"),
+    # expands concatenated digits ("J589", "O5689"), ranges ("AK1-9"), slashes ("AM1/4/5/7/8"),
+    # whole-block letter entries (["I","C","J","K","D","E"]), and Fighter Quad / QUADS!
+    m_expand_keypads = """let
+    fn = (rawText as nullable text) as list =>
+        let
+            ValidBlocks = {
+                "A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R",
+                "AA","AB","AC","AD","AE","AF","AG","AH","AI","AJ","AK","AL","AM","AN","AO","AP","AQ","AR","AS","AT"
+            },
+            Raw0 = if rawText = null then "" else Text.Upper(rawText),
+            StripJson = Text.Remove(Raw0, {"[", "]", Character.FromNumber(34), "'"}),
+            NormSep = Text.Replace(Text.Replace(Text.Replace(StripJson, ";", ","), "#(lf)", ","), "#(cr)", ","),
+            CommaTokens = List.Select(List.Transform(Text.Split(NormSep, ","), each Text.Trim(_)), each _ <> ""),
+            SplitSpaces = List.Combine(
+                List.Transform(
+                    CommaTokens,
+                    (tok) =>
+                        if Text.Contains(tok, "FIGHTER QUAD") or Text.Contains(tok, "FOUR QUAD") or tok = "QUADS" then {tok}
+                        else if Text.Contains(tok, " ") then
+                            let
+                                Parts = List.Select(Text.Split(tok, " "), each _ <> ""),
+                                HasMultipleKps = List.Count(List.Select(Parts, each Text.Select(_, {"A".."Z"}) <> "")) > 1
+                            in
+                                if HasMultipleKps then Parts else {Text.Replace(tok, " ", "")}
+                        else {tok}
+                )
+            ),
+            HasProse = List.AnyTrue(
+                List.Transform(
+                    SplitSpaces,
+                    each Text.Length(Text.Select(_, {"A".."Z"})) >= 4
+                        and not Text.Contains(_, "QUAD")
+                        and not Text.Contains(_, "FIGHTER")
+                        and not Text.Contains(_, "FOUR")
+                )
+            ),
+            FixZeroO = List.Transform(
+                SplitSpaces,
+                (tok) =>
+                    if Text.StartsWith(tok, "0") and Text.Length(tok) >= 2 and List.Contains({"1".."9"}, Text.At(tok, 1))
+                    then "O" & Text.Range(tok, 1)
+                    else tok
+            ),
+            Carried = List.Accumulate(
+                FixZeroO,
+                [LastBlock = "", Items = {}],
+                (state, tok) =>
+                    let
+                        IsFQ = Text.Contains(tok, "FIGHTER QUAD") or Text.Contains(tok, "FOUR QUAD") or tok = "QUADS",
+                        Letters = Text.Select(tok, {"A".."Z"}),
+                        Rest = Text.Remove(tok, {"A".."Z"}),
+                        UseBlock = if Letters <> "" then Letters else state[LastBlock],
+                        Expanded =
+                            if IsFQ then
+                                if Text.Contains(tok, "NE") then {"FQ-NE"}
+                                else if Text.Contains(tok, "NW") then {"FQ-NW"}
+                                else if Text.Contains(tok, "SE") then {"FQ-SE"}
+                                else if Text.Contains(tok, "SW") then {"FQ-SW"}
+                                else {"FQ-NE", "FQ-NW", "FQ-SE", "FQ-SW"}
+                            else if Rest = "" and (not HasProse) and List.Contains(ValidBlocks, Letters) and tok = Letters then
+                                List.Transform({1..9}, each Letters & Text.From(_))
+                            else if UseBlock = "" or Rest = "" then {}
+                            else
+                                List.Combine(
+                                    List.Transform(
+                                        List.Select(Text.Split(Rest, "/"), each _ <> ""),
+                                        (p) =>
+                                            if Text.Contains(p, "-") then
+                                                let
+                                                    B = Text.Split(p, "-"),
+                                                    S = try Number.FromText(B{0}) otherwise null,
+                                                    E = try Number.FromText(B{1}) otherwise null
+                                                in
+                                                    if S <> null and E <> null and S >= 1 and E <= 9 and S <= E
+                                                    then List.Transform({S..E}, each UseBlock & Text.From(_))
+                                                    else {}
+                                            else
+                                                let
+                                                    Digits = Text.Select(p, {"1".."9"}),
+                                                    OnlyDigits = Text.Length(Digits) = Text.Length(p) and Text.Length(Digits) >= 1 and Text.Length(Digits) <= 9
+                                                in
+                                                    if OnlyDigits and Text.Length(Digits) = 1 then {UseBlock & Digits}
+                                                    else if OnlyDigits and Text.Length(Digits) > 1 and Text.Length(Digits) <= 6 then
+                                                        List.Transform(Text.ToList(Digits), each UseBlock & _)
+                                                    else {}
+                                    )
+                                )
+                    in
+                        [
+                            LastBlock = if (not IsFQ) and Letters <> "" then Letters else state[LastBlock],
+                            Items = List.Combine({state[Items], Expanded})
+                        ]
+            ),
+            Combined = List.Distinct(Carried[Items])
+        in
+            Combined
+in
+    fn"""
+
+    # Enhanced fn_ParseAltitude: handles numeric spans, SFC/GND, word-only "Low"/"High", AND SharePoint choice "Admin" / "MEDEVAC"!
+    m_parse_altitude = """let
+    fn = (rawAlt as nullable text) as record =>
+        let
+            Raw = if rawAlt = null then "" else Text.Upper(Text.Trim(rawAlt)),
+            IsAdminText = Text.Contains(Raw, "ADMIN") or Text.Contains(Raw, "MEDEVAC"),
+            SubSfc = Text.Replace(Text.Replace(Text.Replace(Raw, "SURFACE", "0"), "SFC", "0"), "GND", "0"),
+            SubSep = Text.Replace(Text.Replace(SubSfc, "TO", "-"), "/", "-"),
+            DigitsOnly = Text.Select(SubSep, {"0".."9", "-"}),
+            Parts = List.Select(Text.Split(DigitsOnly, "-"), each _ <> ""),
+            Nums = List.RemoveNulls(List.Transform(Parts, each try Number.FromText(_) otherwise null)),
+            IsLowWord = (not IsAdminText) and List.Count(Nums) = 0 and Text.Contains(Raw, "LOW"),
+            IsHighWord = (not IsAdminText) and List.Count(Nums) = 0 and Text.Contains(Raw, "HIGH"),
+            AltMin =
+                if IsAdminText and List.Count(Nums) = 0 then 701
+                else if IsLowWord then 0
+                else if IsHighWord then 1300
+                else if List.Count(Nums) = 0 then null
+                else List.Min(Nums),
+            AltMax =
+                if IsAdminText and List.Count(Nums) = 0 then 1299
+                else if IsLowWord then 700
+                else if IsHighWord then 2500
+                else if List.Count(Nums) = 0 then null
+                else List.Max(Nums),
+            CrossesMedevac =
+                if IsAdminText or (AltMin <> null and AltMax <> null and AltMin < 1300 and AltMax > 700)
+                then "Yes"
+                else "No",
+            Band =
+                if IsAdminText then "MEDEVAC Buffer (701-1299)"
+                else if AltMax = null then "Unreported"
+                else if AltMax <= 700 then "Low (SFC-700)"
+                else if AltMin < 1300 and AltMax > 700 then "MEDEVAC Buffer (701-1299)"
+                else if AltMin >= 1300 and AltMax <= 2500 then "High (1300-2500)"
+                else "Above 2500 (>2500)"
+        in
+            [
+                Alt_Min = AltMin,
+                Alt_Max = AltMax,
+                Altitude_Band = Band,
+                Crosses_MEDEVAC_Buffer = CrossesMedevac
+            ]
+in
+    fn"""
+
+    # Enhanced fn_NormalizeRotationList: maps EVERY exact SharePoint Internal Name + Display Name,
+    # recovers Excel date-mangled unit names (e.g. 4-Feb -> 2-4, Feb-30 -> 2-30), and guards outliers!
+    m_normalize_rotation = """let
+    fn = (rawTable as table, rotationCode as text) as table =>
+        let
+            ColNames = Table.ColumnNames(rawTable),
+            MonthMap = [JAN="1", FEB="2", MAR="3", APR="4", MAY="5", JUN="6", JUL="7", AUG="8", SEP="9", OCT="10", NOV="11", DEC="12"],
+            UnmangleExcelUnit = (u as text) as text =>
+                let
+                    Parts = Text.Split(u, "-")
+                in
+                    if List.Count(Parts) = 2 then
+                        let
+                            P0 = Text.Trim(Parts{0}),
+                            P1 = Text.Trim(Parts{1}),
+                            M0 = Record.FieldOrDefault(MonthMap, P0, null),
+                            M1 = Record.FieldOrDefault(MonthMap, P1, null),
+                            N0 = try Number.FromText(P0) otherwise null,
+                            N1 = try Number.FromText(P1) otherwise null
+                        in
+                            if M0 <> null and N1 <> null then M0 & "-" & Text.From(N1)
+                            else if M1 <> null and N0 <> null then M1 & "-" & Text.From(N0)
+                            else u
+                    else u,
+            ToTextSafe = (val as any) as nullable text =>
+                if val = null then null
+                else if Value.Is(val, type list) then
+                    Text.Combine(
+                        List.Transform(
+                            val,
+                            each if Value.Is(_, type record)
+                                then (try Text.From(Record.Field(_, "Value")) otherwise "")
+                                else (try Text.From(_) otherwise "")
+                        ),
+                        ", "
+                    )
+                else if Value.Is(val, type record) then
+                    (try Text.From(Record.Field(val, "Value"))
+                     otherwise try Text.From(Record.Field(val, "Title"))
+                     otherwise null)
+                else Text.From(val),
+            FindCol = (candidates as list) as nullable text =>
+                let
+                    UpperMap = List.Transform(ColNames, each [Orig = _, Upper = Text.Upper(Text.Trim(_))]),
+                    CandUpper = List.Transform(candidates, each Text.Upper(Text.Trim(_))),
+                    Matches = List.Select(UpperMap, each List.Contains(CandUpper, [Upper]))
+                in
+                    if List.Count(Matches) > 0 then Matches{0}[Orig] else null,
+            GetVal = (row as record, candidates as list) as any =>
+                let
+                    UpperMap = List.Transform(ColNames, each [Orig = _, Upper = Text.Upper(Text.Trim(_))]),
+                    CandUpper = List.Transform(candidates, each Text.Upper(Text.Trim(_))),
+                    OrderedCols = List.RemoveNulls(
+                        List.Transform(
+                            CandUpper,
+                            (cu) =>
+                                let m = List.Select(UpperMap, each [Upper] = cu)
+                                in if List.Count(m) > 0 then m{0}[Orig] else null
+                        )
+                    ),
+                    NonBlankVals = List.Select(
+                        List.Transform(OrderedCols, each Record.FieldOrDefault(row, _, null)),
+                        each _ <> null and Text.Trim(ToTextSafe(_)) <> ""
+                    )
+                in
+                    if List.Count(NonBlankVals) > 0 then NonBlankVals{0} else null,
+            ParseNumSafe = (val as any) as nullable number =>
+                if val = null then null
+                else
+                    let
+                        t = Text.Trim(Text.Replace(Text.From(val), ",", ""))
+                    in
+                        if t = "" then null else try Number.FromText(t, "en-US") otherwise try Number.From(val) otherwise null,
+            HasNotes0 = FindCol({"Notes0"}) <> null,
+            AddedIndex = Table.AddIndexColumn(rawTable, "_RowIdx", 1, 1, Int64.Type),
+            Normalized = Table.AddColumn(
+                AddedIndex,
+                "_Rec",
+                (row) =>
+                    let
+                        IdRaw = ToTextSafe(GetVal(row, {"ID", "Item ID"})),
+                        MissionKey = rotationCode & "-" & (if IdRaw <> null and IdRaw <> "" then IdRaw else Text.From(row[_RowIdx])),
+                        StatusRaw = ToTextSafe(GetVal(row, {"MSN Status", "MSNStatus", "Status"})),
+                        StatusClean = if StatusRaw = null or Text.Trim(StatusRaw) = "" then "Unknown" else Text.Trim(StatusRaw),
+                        FlightStatRaw = ToTextSafe(GetVal(row, if HasNotes0 then {"Flight Status", "Notes"} else {"Flight Status"})),
+                        RepRaw = GetVal(row, {"Report Time", "DTG", "Report_Time", "Created"}),
+                        RepDT = try DateTime.From(RepRaw, "en-US") otherwise try DateTime.FromText(Text.From(RepRaw), "en-US") otherwise null,
+                        RepDate = if RepDT = null then null else Date.From(RepDT),
+                        CloseRaw = GetVal(row, {"Mission Closed", "MissionClosed", "Mission_Closed"}),
+                        CloseDT = try DateTime.From(CloseRaw, "en-US") otherwise try DateTime.FromText(Text.From(CloseRaw), "en-US") otherwise null,
+                        EstDur = ToTextSafe(GetVal(row, {"EST MSN Duration", "ESTMSNDuration", "Est Duration"})),
+                        OctCS = ToTextSafe(GetVal(row, {"OC/T Callsign", "OC_x002f_TCS", "OCT Callsign"})),
+                        UnitRaw0 = ToTextSafe(GetVal(row, {"CO - BN", "CO_x002d_BN", "CO/BN", "Unit"})),
+                        UnitRaw = if UnitRaw0 = null or Text.Trim(UnitRaw0) = "" then "Unspecified" else Text.Trim(UnitRaw0),
+                        UnitUp = UnmangleExcelUnit(Text.Upper(UnitRaw)),
+                        UnitClean =
+                            if Text.Contains(UnitUp, "509") or Text.Contains(UnitUp, "OPFOR") or Text.Contains(UnitUp, "GERONIMO") then "1-509th (OPFOR)"
+                            else if Text.Contains(UnitUp, "1-325") or Text.Contains(UnitUp, "1325") then "1-325"
+                            else if Text.Contains(UnitUp, "2-325") then "2-325"
+                            else if Text.Contains(UnitUp, "2-508") or Text.Contains(UnitUp, "2508") then "2-508"
+                            else if Text.Contains(UnitUp, "1-508") then "1-508"
+                            else if Text.Contains(UnitUp, "1-505") or Text.Contains(UnitUp, "1505") then "1-505"
+                            else if Text.Contains(UnitUp, "2-506") then "2-506"
+                            else if Text.Contains(UnitUp, "1-506") then "1-506"
+                            else if Text.Contains(UnitUp, "1-187") then "1-187"
+                            else if Text.Contains(UnitUp, "3-187") then "3-187"
+                            else if Text.Contains(UnitUp, "1-326") then "1-326"
+                            else if Text.Contains(UnitUp, "1-23") then "1-23"
+                            else if Text.Contains(UnitUp, "2-4") then "2-4 IN"
+                            else if Text.Contains(UnitUp, "2-30") or Text.Contains(UnitUp, "230") then "2-30 IN"
+                            else if Text.Contains(UnitUp, "2-2") or UnitUp = "B CO 22" or UnitUp = "LUS 22 BN" then "2-2 IN"
+                            else if Text.Contains(UnitUp, "5-25") then "5-25 FA"
+                            else if Text.Contains(UnitUp, "1-5 AV") or UnitUp = "1-5" then "1-5 AVN"
+                            else if Text.Contains(UnitUp, "710") or Text.Contains(UnitUp, "7-10") then "710 BSB / LSB"
+                            else if UnitUp = "SF" or UnitUp = "SOF" or Text.Contains(UnitUp, "SPECIAL FORCES") or Text.Contains(UnitUp, "SOFD") then "SOFD / SF"
+                            else if Text.Contains(UnitUp, "MFRC") then "MFRC"
+                            else if Text.Contains(UnitUp, "2F") then "2F UAS"
+                            else if UnitUp <> Text.Upper(UnitRaw) then UnitUp
+                            else UnitRaw,
+                        Force =
+                            if Text.Contains(UnitUp, "509") or Text.Contains(UnitUp, "OPFOR") or Text.Contains(UnitUp, "GERONIMO")
+                            then "RED"
+                            else "BLUE",
+                        AcRaw0 = ToTextSafe(GetVal(row, {"Aircraft Type", "UAS", "System Type", "UAS Type"})),
+                        AcRaw = if AcRaw0 = null or Text.Trim(AcRaw0) = "" then "Unspecified" else Text.Trim(AcRaw0),
+                        AcUp = Text.Upper(AcRaw),
+                        AcClean =
+                            if AcUp = "BUMBELBEE" or AcUp = "BUMBLEBEE" then "Bumblebee"
+                            else if Text.Contains(AcUp, "TEAL 3") or Text.Contains(AcUp, "BLACK WID") then "Teal 3/Black Widow"
+                            else if Text.Contains(AcUp, "MAVIK") or Text.Contains(AcUp, "MAVIC") or Text.Contains(AcUp, "MAVICK") or Text.Contains(AcUp, "MAVRICK") then "DJI Mavic"
+                            else if AcUp = "SKYDIO" then "Skydio"
+                            else if AcUp = "MANNED" then "Manned"
+                            else if AcUp = "VECTOR" then "Vector"
+                            else if AcUp = "C-100" or AcUp = "C100" then "C100"
+                            else if AcUp = "228A" then "RQ-28A"
+                            else if AcUp = "VHA TETHERED" then "VHA Tethered"
+                            else if Text.Contains(AcUp, "GHOST") then "Ghost X"
+                            else if Text.Contains(AcUp, "ARIES") or Text.Contains(AcUp, "AERIES") or Text.Contains(AcUp, "HELIO ARES") or Text.Contains(AcUp, "HELIO AIR") then "Hylio Aries"
+                            else if Text.Contains(AcUp, "SKYLORD") then "SKYLORD"
+                            else AcRaw,
+                        LaunchRaw = ToTextSafe(GetVal(row, {"Launch Keypad", "LaunchKeypad", "Launch_Keypad"})),
+                        LaunchClean =
+                            if LaunchRaw = null then ""
+                            else if Text.Contains(Text.Upper(LaunchRaw), "FIGHTER QUAD") then Text.Trim(LaunchRaw)
+                            else Text.Upper(Text.Trim(Text.Replace(LaunchRaw, " ", ""))),
+                        MsnKpRaw0 = ToTextSafe(GetVal(row, {"MSN Keypad", "MSNKeypad", "MSN_Keypad"})),
+                        MsnKpRaw = if MsnKpRaw0 = null then "" else Text.Trim(MsnKpRaw0),
+                        AltRaw0 = ToTextSafe(GetVal(row, {"MSN Altitude", "MSNAltitude", "Altitude"})),
+                        AltRaw = if AltRaw0 = null then "" else Text.Trim(AltRaw0),
+                        AltRec = fn_ParseAltitude(AltRaw),
+                        FlightsNum = ParseNumSafe(GetVal(row, {"Total Flights", "TotalFlights", "Total_Flights"})),
+                        MinsRawNum = ParseNumSafe(GetVal(row, {"Total flight minutes", "Totalflightminutes", "Total Flight Minutes", "Total_Flight_Minutes"})),
+                        MinsOutlier = if MinsRawNum <> null and MinsRawNum > 14400 then "Yes (>240h)" else "No",
+                        MinsClean = if MinsRawNum = null or MinsRawNum > 14400 then null else MinsRawNum,
+                        FlightHrs = if MinsClean = null then null else MinsClean / 60.0,
+                        MonNet = ToTextSafe(GetVal(row, {"Monitoring Net", "MonitoringNet"})),
+                        TrackerNum = ToTextSafe(GetVal(row, {"UAS Tracker #", "UAS Tracker %23", "UASTracker_x0023_", "UAS_Tracker"})),
+                        SmName = ToTextSafe(GetVal(row, {"SM Rank, Name", "SMRank_x002c_NameBR", "SM Rank Name"})),
+                        SmRoster = ToTextSafe(GetVal(row, {"SM Battle Roster", "SMBR"})),
+                        EmergContact = ToTextSafe(GetVal(row, {"Emergency Contact Number", "EmergencyContactNumber"})),
+                        NotesTxt = ToTextSafe(GetVal(row, if HasNotes0 then {"Notes0"} else {"Notes"})),
+                        LostCrashed = ToTextSafe(GetVal(row, {"lost / crashed", "lost / crashed ", "lost_x002f_crashed"}))
+                    in
+                        [
+                            Mission_Key = MissionKey,
+                            Rotation = rotationCode,
+                            MSN_Status = StatusClean,
+                            Flight_Status = FlightStatRaw,
+                            Report_Time = RepDT,
+                            Report_Date = RepDate,
+                            Mission_Closed = CloseDT,
+                            EST_MSN_Duration = EstDur,
+                            OC_T_Callsign = OctCS,
+                            Unit_Raw = UnitRaw,
+                            Unit_Clean = UnitClean,
+                            Force = Force,
+                            Aircraft_Raw = AcRaw,
+                            Aircraft_Clean = AcClean,
+                            Launch_Keypad = LaunchClean,
+                            MSN_Keypad_Raw = MsnKpRaw,
+                            MSN_Altitude_Raw = AltRaw,
+                            Alt_Min = AltRec[Alt_Min],
+                            Alt_Max = AltRec[Alt_Max],
+                            Altitude_Band = AltRec[Altitude_Band],
+                            Crosses_MEDEVAC_Buffer = AltRec[Crosses_MEDEVAC_Buffer],
+                            Total_Flights = FlightsNum,
+                            Total_Flight_Minutes = MinsClean,
+                            Minutes_Outlier_Flag = MinsOutlier,
+                            Flight_Hours = FlightHrs,
+                            Monitoring_Net = MonNet,
+                            UAS_Tracker_Num = TrackerNum,
+                            SM_Rank_Name = SmName,
+                            SM_Battle_Roster = SmRoster,
+                            Emergency_Contact = EmergContact,
+                            Notes = NotesTxt,
+                            Lost_Crashed = LostCrashed
+                        ]
+            ),
+            Expanded = Table.ExpandRecordColumn(
+                Table.SelectColumns(Normalized, {"_Rec"}),
+                "_Rec",
+                {
+                    "Mission_Key", "Rotation", "MSN_Status", "Flight_Status", "Report_Time", "Report_Date",
+                    "Mission_Closed", "EST_MSN_Duration", "OC_T_Callsign", "Unit_Raw", "Unit_Clean",
+                    "Force", "Aircraft_Raw", "Aircraft_Clean", "Launch_Keypad", "MSN_Keypad_Raw",
+                    "MSN_Altitude_Raw", "Alt_Min", "Alt_Max", "Altitude_Band", "Crosses_MEDEVAC_Buffer",
+                    "Total_Flights", "Total_Flight_Minutes", "Minutes_Outlier_Flag", "Flight_Hours", "Monitoring_Net",
+                    "UAS_Tracker_Num", "SM_Rank_Name", "SM_Battle_Roster", "Emergency_Contact", "Notes", "Lost_Crashed"
+                }
+            )
+        in
+            Expanded
+in
+    fn"""
+
+    m_demo_2609 = f"""let
+    RawCsv = Csv.Document(
+        Binary.FromText("{b64_2609}", BinaryEncoding.Base64),
+        [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]
+    ),
+    Promoted = Table.PromoteHeaders(RawCsv, [PromoteAllScalars=true]),
+    Normalized = fn_NormalizeRotationList(Promoted, "26-09")
+in
+    Normalized"""
+
+    m_demo_2610 = f"""let
+    RawCsv = Csv.Document(
+        Binary.FromText("{b64_2610}", BinaryEncoding.Base64),
+        [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]
+    ),
+    Promoted = Table.PromoteHeaders(RawCsv, [PromoteAllScalars=true]),
+    Normalized = fn_NormalizeRotationList(Promoted, "26-10")
+in
+    Normalized"""
+
+    m_sp_template = """let
+    RotationCode = "26-11",
+    SharePointSiteURL = "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-11",
+    ListName = "Keypad Tracker 26-11",
+    Source = SharePoint.Tables(SharePointSiteURL, [Implementation="2.0", ViewMode="All"]),
+    ListRow = Table.SelectRows(Source, each [Title] = ListName),
+    RawList = ListRow{0}[Items],
+    Normalized = fn_NormalizeRotationList(RawList, RotationCode)
+in
+    Normalized"""
+
+    m_csv_template = """let
+    RotationCode = "26-10",
+    CsvFilePath = "C:\\UAS_BI\\Keypad_Tracker_26-10_redacted.csv",
+    RawCsv = Csv.Document(
+        File.Contents(CsvFilePath),
+        [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]
+    ),
+    Promoted = Table.PromoteHeaders(RawCsv, [PromoteAllScalars=true]),
+    Normalized = fn_NormalizeRotationList(Promoted, RotationCode)
+in
+    Normalized"""
+
+    def expr_block(name: str, m_code: str, result_type: str, desc: str) -> str:
+        return (
+            f"/// {desc}\n"
+            f"expression {tmdl_quote(name)} =\n"
+            f"{indent_m(m_code, 2)}\n"
+            f"\tlineageTag: {stable_guid('expr.' + name)}\n\n"
+            f"\tannotation PBI_NavigationStepName = Navigation\n\n"
+            f"\tannotation PBI_ResultType = {result_type}\n"
+        )
+
+    expr_text = "\n".join([
+        expr_block("fn_ExpandKeypads", m_expand_keypads, "Function", "Expands JSON MultiChoice arrays, single/range/slash/space/concatenated keypads, 0->O typos, and Fighter Quads."),
+        expr_block("fn_ParseAltitude", m_parse_altitude, "Function", "Parses altitude text (including SharePoint Admin choice) into Low (SFC-700), MEDEVAC Buffer (701-1299), High (1300-2500), and Above 2500."),
+        expr_block("fn_NormalizeRotationList", m_normalize_rotation, "Function", "Maps every exact SharePoint Internal Name and Display Name, handles comma-formatted minutes, guards >240h outliers, and tags OPFOR 509th as RED."),
+        expr_block("SRC_Demo_26_09", m_demo_2609, "Table", "Embedded unclassified synthetic data for Rotation 26-09 (works offline immediately; remove once live lists/CSVs are added)."),
+        expr_block("SRC_Demo_26_10", m_demo_2610, "Table", "Embedded unclassified synthetic data for Rotation 26-10 (works offline immediately; remove once live lists/CSVs are added)."),
+        expr_block("SRC_SharePoint_TEMPLATE", m_sp_template, "Table", "Duplicate this query each month, paste the new rotation SharePoint Site URL, List Name, and Rotation Code, then append to Fact_Missions."),
+        expr_block("SRC_CSV_TEMPLATE", m_csv_template, "Table", "Duplicate this query to load archived or redacted local rotation CSV exports (e.g., 26-05, 26-06, 26-10) directly into Fact_Missions."),
+    ])
+    write_utf8(os.path.join(SM_DEF, "expressions.tmdl"), expr_text)
+
+    def write_table_tmdl(table_name: str, desc: str, columns: list, m_source: str, measures: list = None):
+        lines = [
+            f"/// {desc}",
+            f"table {tmdl_quote(table_name)}",
+            f"\tlineageTag: {stable_guid('tbl.' + table_name)}",
+            "",
+        ]
+        if measures:
+            for m in measures:
+                if m.get("desc"):
+                    lines.append(f"\t/// {m['desc']}")
+                dax_lines = m["dax"].strip().split("\n")
+                if len(dax_lines) == 1:
+                    lines.append(f"\tmeasure {tmdl_quote(m['name'])} = {dax_lines[0]}")
+                else:
+                    lines.append(f"\tmeasure {tmdl_quote(m['name'])} =")
+                    for dl in dax_lines:
+                        lines.append(f"\t\t\t{dl}")
+                if m.get("format"):
+                    lines.append(f"\t\tformatString: {m['format']}")
+                if m.get("folder"):
+                    lines.append(f"\t\tdisplayFolder: {m['folder']}")
+                lines.append(f"\t\tlineageTag: {stable_guid('meas.' + table_name + '.' + m['name'])}")
+                lines.append("")
+
+        for col in columns:
+            if col.get("desc"):
+                lines.append(f"\t/// {col['desc']}")
+            cname = col["name"]
+            lines.append(f"\tcolumn {tmdl_quote(cname)}")
+            lines.append(f"\t\tdataType: {col['type']}")
+            if col.get("hidden"):
+                lines.append("\t\tisHidden")
+            if col.get("format"):
+                lines.append(f"\t\tformatString: {col['format']}")
+            lines.append(f"\t\tlineageTag: {stable_guid('col.' + table_name + '.' + cname)}")
+            lines.append(f"\t\tsummarizeBy: {col.get('summarize', 'none')}")
+            lines.append(f"\t\tsourceColumn: {cname}")
+            if col.get("sortBy"):
+                lines.append(f"\t\tsortByColumn: {tmdl_quote(col['sortBy'])}")
+            lines.append("")
+            lines.append("\t\tannotation SummarizationSetBy = Automatic")
+            lines.append("")
+
+        lines.append(f"\tpartition {tmdl_quote(table_name)} = m")
+        lines.append("\t\tmode: import")
+        lines.append("\t\tsource =")
+        lines.append(indent_m(m_source, 4))
+        lines.append("")
+        lines.append("\tannotation PBI_ResultType = Table")
+        lines.append("")
+        write_utf8(os.path.join(SM_TABLES, f"{table_name}.tmdl"), "\n".join(lines))
+
+    # --- Dim_Rotations ---
+    m_dim_rotations = """let
+    Source = #table(
+        type table [
+            Rotation = text,
+            FY = text,
+            T1_Start_Date = date,
+            Rotation_Status = text,
+            SharePoint_Site_URL = text,
+            List_Name = text,
+            Notes = text,
+            Rotation_Sort = Int64.Type
+        ],
+        {
+            {"26-09", "FY26", #date(2026, 7, 19), "Archived (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-09", "Keypad Tracker 26-09", "Synthetic FY26 prior rotation for trend testing", 2609},
+            {"26-10", "FY26", #date(2026, 8, 23), "Active (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-10", "Keypad Tracker 26-10", "Synthetic FY26 current rotation for testing", 2610}
+        }
+    )
+in
+    Source"""
+
+    write_table_tmdl(
+        "Dim_Rotations",
+        "Master FY Rotation Registry. Add one row per monthly rotation with its T-1 Start Date to automatically align R-10 through R-1 and T-1 through T-14.",
+        [
+            {"name": "Rotation", "type": "string", "sortBy": "Rotation_Sort"},
+            {"name": "FY", "type": "string"},
+            {"name": "T1_Start_Date", "type": "dateTime", "format": "Short Date"},
+            {"name": "Rotation_Status", "type": "string"},
+            {"name": "SharePoint_Site_URL", "type": "string"},
+            {"name": "List_Name", "type": "string"},
+            {"name": "Notes", "type": "string"},
+            {"name": "Rotation_Sort", "type": "int64", "hidden": True},
+        ],
+        m_dim_rotations,
+    )
+
+    # --- Dim_Battle_Period ---
+    m_dim_bp = """let
+    PreRow = {{"Pre-Rotation", 0, "Pre-Rotation", -99}},
+    RDays = List.Transform({1..10}, (i) => {"R-" & Text.From(11 - i), i, "RSOI / Reception", -(11 - i)}),
+    TDays = List.Transform({1..14}, (i) => {"T-" & Text.From(i), 10 + i, "Force-on-Force", i - 1}),
+    PostRow = {{"Post-Rotation", 25, "Post-Rotation", 99}},
+    UnkRow = {{"Unassigned", 26, "Unassigned", 999}},
+    AllRows = List.Combine({PreRow, RDays, TDays, PostRow, UnkRow}),
+    Result = #table(
+        type table [Battle_Period = text, Period_Sort = Int64.Type, Phase = text, Day_Offset = Int64.Type],
+        AllRows
+    )
+in
+    Result"""
+
+    write_table_tmdl(
+        "Dim_Battle_Period",
+        "Chronologically sorted Battle Periods: Pre-Rotation, R-10 through R-1, T-1 through T-14, and Post-Rotation.",
+        [
+            {"name": "Battle_Period", "type": "string", "sortBy": "Period_Sort"},
+            {"name": "Period_Sort", "type": "int64", "hidden": True},
+            {"name": "Phase", "type": "string"},
+            {"name": "Day_Offset", "type": "int64"},
+        ],
+        m_dim_bp,
+    )
+
+    # --- Dim_Altitude_Band ---
+    m_dim_alt = """let
+    Result = #table(
+        type table [Altitude_Band = text, Band_Sort = Int64.Type, Is_Buffer_Warning = text, Band_Rule = text],
+        {
+            {"Low (SFC-700)", 1, "No", "SFC to 700 ft AGL"},
+            {"MEDEVAC Buffer (701-1299)", 2, "Yes", "701-1299 ft AGL Admin Buffer around MEDEVAC at 1000 ft (or Admin choice)"},
+            {"High (1300-2500)", 3, "No", "1300 to 2500 ft AGL"},
+            {"Above 2500 (>2500)", 4, "No", "Greater than 2500 ft AGL"},
+            {"Unreported", 5, "No", "Missing or unparseable altitude"}
+        }
+    )
+in
+    Result"""
+
+    write_table_tmdl(
+        "Dim_Altitude_Band",
+        "Airspace altitude bands with explicit 701-1299 ft MEDEVAC Admin Buffer flagging (no Medium band).",
+        [
+            {"name": "Altitude_Band", "type": "string", "sortBy": "Band_Sort"},
+            {"name": "Band_Sort", "type": "int64", "hidden": True},
+            {"name": "Is_Buffer_Warning", "type": "string"},
+            {"name": "Band_Rule", "type": "string"},
+        ],
+        m_dim_alt,
+    )
+
+    # --- Dim_Keypad_Coords ---
+    # Supports Main Box (Fullerton A-R: 6x3), A-Series (AA-AT: 5x4), AND Fighter Quad (NE/NW/SE/SW)
+    m_dim_keypad = """let
+    MainBlocks = {
+        {"A", 0, 0}, {"B", 1, 0}, {"C", 2, 0}, {"D", 3, 0}, {"E", 4, 0}, {"F", 5, 0},
+        {"G", 0, 1}, {"H", 1, 1}, {"I", 2, 1}, {"J", 3, 1}, {"K", 4, 1}, {"L", 5, 1},
+        {"M", 0, 2}, {"N", 1, 2}, {"O", 2, 2}, {"P", 3, 2}, {"Q", 4, 2}, {"R", 5, 2}
+    },
+    ASeriesBlocks = {
+        {"AA", 0, 0}, {"AB", 1, 0}, {"AC", 2, 0}, {"AD", 3, 0}, {"AE", 4, 0},
+        {"AF", 0, 1}, {"AG", 1, 1}, {"AH", 2, 1}, {"AI", 3, 1}, {"AJ", 4, 1},
+        {"AK", 0, 2}, {"AL", 1, 2}, {"AM", 2, 2}, {"AN", 3, 2}, {"AO", 4, 2},
+        {"AP", 0, 3}, {"AQ", 1, 3}, {"AR", 2, 3}, {"AS", 3, 3}, {"AT", 4, 3}
+    },
+    BuildZone = (blocks as list, zoneName as text, maxRows as number) as list =>
+        List.Combine(
+            List.Transform(
+                blocks,
+                (b) =>
+                    let
+                        blk = b{0},
+                        bCol = b{1},
+                        bRow = b{2}
+                    in
+                        List.Transform(
+                            {1..9},
+                            (cell) =>
+                                let
+                                    subCol = Number.Mod(cell - 1, 3),
+                                    subRowFromBottom = 2 - Number.IntegerDivide(cell - 1, 3),
+                                    gridCol = bCol * 3 + subCol + 1,
+                                    gridRow = bRow * 3 + subRowFromBottom + 1,
+                                    plotX = Number.From(gridCol) - 0.5,
+                                    plotY = Number.From(gridRow) - 0.5,
+                                    matrixRowSort = (maxRows + 1) - gridRow,
+                                    colLabel = "C" & Text.PadStart(Text.From(gridCol), 2, "0"),
+                                    rowLabel = "R" & Text.PadStart(Text.From(gridRow), 2, "0")
+                                in
+                                    {
+                                        blk & Text.From(cell),
+                                        blk,
+                                        cell,
+                                        zoneName,
+                                        gridCol,
+                                        gridRow,
+                                        plotX,
+                                        plotY,
+                                        colLabel,
+                                        rowLabel,
+                                        matrixRowSort
+                                    }
+                        )
+            )
+        ),
+    FighterQuadRows = {
+        {"FQ-NW", "FQ", 1, "Fighter Quad", 1, 2, 0.5, 1.5, "C01", "R02", 1},
+        {"FQ-NE", "FQ", 2, "Fighter Quad", 2, 2, 1.5, 1.5, "C02", "R02", 1},
+        {"FQ-SW", "FQ", 3, "Fighter Quad", 1, 1, 0.5, 0.5, "C01", "R01", 2},
+        {"FQ-SE", "FQ", 4, "Fighter Quad", 2, 1, 1.5, 0.5, "C02", "R01", 2}
+    },
+    AllRows = List.Combine({
+        BuildZone(MainBlocks, "Main Box (Fullerton A-R)", 9),
+        BuildZone(ASeriesBlocks, "A-Series (AA-AT)", 12),
+        FighterQuadRows
+    }),
+    Result = #table(
+        type table [
+            Keypad_ID = text,
+            Block_ID = text,
+            Cell_Num = Int64.Type,
+            Grid_Zone = text,
+            Grid_Col = Int64.Type,
+            Grid_Row = Int64.Type,
+            Plot_X = number,
+            Plot_Y = number,
+            Matrix_Col = text,
+            Matrix_Row = text,
+            Matrix_Row_Sort = Int64.Type
+        ],
+        AllRows
+    )
+in
+    Result"""
+
+    write_table_tmdl(
+        "Dim_Keypad_Coords",
+        "Multi-zone keypad coordinate lookup pixel-aligned to Fullerton Main Box (A-R: 18x9), A-Series (AA-AT: 15x12), and Fighter Quads (NE/NW/SE/SW).",
+        [
+            {"name": "Keypad_ID", "type": "string"},
+            {"name": "Block_ID", "type": "string"},
+            {"name": "Cell_Num", "type": "int64"},
+            {"name": "Grid_Zone", "type": "string"},
+            {"name": "Grid_Col", "type": "int64"},
+            {"name": "Grid_Row", "type": "int64"},
+            {"name": "Plot_X", "type": "double", "format": "0.00"},
+            {"name": "Plot_Y", "type": "double", "format": "0.00"},
+            {"name": "Matrix_Col", "type": "string", "sortBy": "Grid_Col"},
+            {"name": "Matrix_Row", "type": "string", "sortBy": "Matrix_Row_Sort"},
+            {"name": "Matrix_Row_Sort", "type": "int64", "hidden": True},
+        ],
+        m_dim_keypad,
+    )
+
+    # --- Fact_Missions ---
+    m_fact_missions = """let
+    Combined = Table.Combine({
+        SRC_Demo_26_09,
+        SRC_Demo_26_10
+    }),
+    JoinedRot = Table.NestedJoin(Combined, {"Rotation"}, Dim_Rotations, {"Rotation"}, "_Rot", JoinKind.LeftOuter),
+    ExpandedRot = Table.ExpandTableColumn(JoinedRot, "_Rot", {"FY", "T1_Start_Date"}, {"FY", "T1_Start_Date"}),
+    AddedOffset = Table.AddColumn(
+        ExpandedRot,
+        "Day_Offset",
+        each if [Report_Date] = null or [T1_Start_Date] = null then null
+             else Duration.Days([Report_Date] - [T1_Start_Date]),
+        Int64.Type
+    ),
+    AddedBP = Table.AddColumn(
+        AddedOffset,
+        "Battle_Period",
+        each
+            if [Day_Offset] = null then "Unassigned"
+            else if [Day_Offset] < -10 then "Pre-Rotation"
+            else if [Day_Offset] <= -1 then "R-" & Text.From(-[Day_Offset])
+            else if [Day_Offset] <= 13 then "T-" & Text.From([Day_Offset] + 1)
+            else "Post-Rotation",
+        type text
+    ),
+    CoordLookup = Table.Buffer(Table.SelectColumns(Dim_Keypad_Coords, {"Keypad_ID", "Grid_Zone", "Plot_X", "Plot_Y"})),
+    CoordRec = Record.FromList(
+        Table.ToRecords(CoordLookup),
+        CoordLookup[Keypad_ID]
+    ),
+    AddedSpatial = Table.AddColumn(
+        AddedBP,
+        "_Spatial",
+        (row) =>
+            let
+                LaunchList = fn_ExpandKeypads(row[Launch_Keypad]),
+                MsnList = fn_ExpandKeypads(row[MSN_Keypad_Raw]),
+                AllKps = List.Distinct(List.Combine({LaunchList, MsnList})),
+                ValidAll = List.Select(AllKps, each Record.HasFields(CoordRec, _)),
+                KpCount = List.Count(ValidAll),
+                LaunchId = if List.Count(LaunchList) > 0 and Record.HasFields(CoordRec, LaunchList{0}) then LaunchList{0} else null,
+                LaunchCoord = if LaunchId <> null then Record.Field(CoordRec, LaunchId) else null,
+                PrimaryZone =
+                    if LaunchCoord <> null then LaunchCoord[Grid_Zone]
+                    else if List.Count(ValidAll) > 0 then Record.Field(CoordRec, ValidAll{0})[Grid_Zone]
+                    else "Unmapped",
+                Dists =
+                    if LaunchCoord = null then {}
+                    else List.RemoveNulls(
+                        List.Transform(
+                            ValidAll,
+                            (kp) =>
+                                let c = Record.Field(CoordRec, kp)
+                                in
+                                    if c[Grid_Zone] = LaunchCoord[Grid_Zone] then
+                                        Number.Round(
+                                            Number.Sqrt(
+                                                Number.Power(c[Plot_X] - LaunchCoord[Plot_X], 2) +
+                                                Number.Power(c[Plot_Y] - LaunchCoord[Plot_Y], 2)
+                                            ),
+                                            2
+                                        )
+                                    else null
+                        )
+                    ),
+                MaxRange = if List.Count(Dists) = 0 then null else List.Max(Dists)
+            in
+                [
+                    Keypads_Covered = KpCount,
+                    Max_Range_Cells = MaxRange,
+                    Primary_Grid_Zone = PrimaryZone
+                ]
+    ),
+    ExpandedSpatial = Table.ExpandRecordColumn(
+        AddedSpatial,
+        "_Spatial",
+        {"Keypads_Covered", "Max_Range_Cells", "Primary_Grid_Zone"}
+    ),
+    Typed = Table.TransformColumnTypes(
+        ExpandedSpatial,
+        {
+            {"Mission_Key", type text},
+            {"Rotation", type text},
+            {"FY", type text},
+            {"T1_Start_Date", type date},
+            {"MSN_Status", type text},
+            {"Flight_Status", type text},
+            {"Report_Time", type datetime},
+            {"Report_Date", type date},
+            {"Mission_Closed", type datetime},
+            {"EST_MSN_Duration", type text},
+            {"OC_T_Callsign", type text},
+            {"Unit_Raw", type text},
+            {"Unit_Clean", type text},
+            {"Force", type text},
+            {"Aircraft_Raw", type text},
+            {"Aircraft_Clean", type text},
+            {"Launch_Keypad", type text},
+            {"MSN_Keypad_Raw", type text},
+            {"MSN_Altitude_Raw", type text},
+            {"Alt_Min", Int64.Type},
+            {"Alt_Max", Int64.Type},
+            {"Altitude_Band", type text},
+            {"Crosses_MEDEVAC_Buffer", type text},
+            {"Total_Flights", Int64.Type},
+            {"Total_Flight_Minutes", type number},
+            {"Minutes_Outlier_Flag", type text},
+            {"Flight_Hours", type number},
+            {"Monitoring_Net", type text},
+            {"UAS_Tracker_Num", type text},
+            {"SM_Rank_Name", type text},
+            {"SM_Battle_Roster", type text},
+            {"Emergency_Contact", type text},
+            {"Notes", type text},
+            {"Lost_Crashed", type text},
+            {"Day_Offset", Int64.Type},
+            {"Battle_Period", type text},
+            {"Keypads_Covered", Int64.Type},
+            {"Max_Range_Cells", type number},
+            {"Primary_Grid_Zone", type text}
+        }
+    ),
+    RemovedHelper = Table.RemoveColumns(Typed, {"T1_Start_Date"})
+in
+    RemovedHelper"""
+
+    write_table_tmdl(
+        "Fact_Missions",
+        "Normalized UAS mission records combined across all CTC rotations in the Fiscal Year.",
+        [
+            {"name": "Mission_Key", "type": "string"},
+            {"name": "Rotation", "type": "string"},
+            {"name": "FY", "type": "string"},
+            {"name": "MSN_Status", "type": "string"},
+            {"name": "Flight_Status", "type": "string"},
+            {"name": "Report_Time", "type": "dateTime", "format": "General Date"},
+            {"name": "Report_Date", "type": "dateTime", "format": "Short Date"},
+            {"name": "Mission_Closed", "type": "dateTime", "format": "General Date"},
+            {"name": "EST_MSN_Duration", "type": "string"},
+            {"name": "OC_T_Callsign", "type": "string"},
+            {"name": "Unit_Raw", "type": "string"},
+            {"name": "Unit_Clean", "type": "string"},
+            {"name": "Force", "type": "string"},
+            {"name": "Aircraft_Raw", "type": "string"},
+            {"name": "Aircraft_Clean", "type": "string"},
+            {"name": "Launch_Keypad", "type": "string"},
+            {"name": "MSN_Keypad_Raw", "type": "string"},
+            {"name": "MSN_Altitude_Raw", "type": "string"},
+            {"name": "Alt_Min", "type": "int64"},
+            {"name": "Alt_Max", "type": "int64"},
+            {"name": "Altitude_Band", "type": "string"},
+            {"name": "Crosses_MEDEVAC_Buffer", "type": "string"},
+            {"name": "Total_Flights", "type": "int64", "summarize": "sum", "format": "#,##0"},
+            {"name": "Total_Flight_Minutes", "type": "double", "summarize": "sum", "format": "#,##0.0"},
+            {"name": "Minutes_Outlier_Flag", "type": "string"},
+            {"name": "Flight_Hours", "type": "double", "summarize": "sum", "format": "#,##0.00"},
+            {"name": "Monitoring_Net", "type": "string"},
+            {"name": "UAS_Tracker_Num", "type": "string"},
+            {"name": "SM_Rank_Name", "type": "string"},
+            {"name": "SM_Battle_Roster", "type": "string"},
+            {"name": "Emergency_Contact", "type": "string"},
+            {"name": "Notes", "type": "string"},
+            {"name": "Lost_Crashed", "type": "string"},
+            {"name": "Day_Offset", "type": "int64"},
+            {"name": "Battle_Period", "type": "string"},
+            {"name": "Keypads_Covered", "type": "int64", "summarize": "average", "format": "#,##0"},
+            {"name": "Max_Range_Cells", "type": "double", "summarize": "average", "format": "0.00"},
+            {"name": "Primary_Grid_Zone", "type": "string"},
+        ],
+        m_fact_missions,
+    )
+
+    # --- Bridge_Mission_Keypads ---
+    m_bridge_kps = """let
+    Base = Table.SelectColumns(
+        Fact_Missions,
+        {"Mission_Key", "Rotation", "Aircraft_Clean", "Force", "Launch_Keypad", "MSN_Keypad_Raw", "Total_Flights", "Flight_Hours"}
+    ),
+    ExpandedList = Table.AddColumn(
+        Base,
+        "_Pairs",
+        (row) =>
+            let
+                L = List.Transform(fn_ExpandKeypads(row[Launch_Keypad]), each [Keypad_ID = _, Location_Role = "Launch"]),
+                M = List.Transform(fn_ExpandKeypads(row[MSN_Keypad_Raw]), each [Keypad_ID = _, Location_Role = "Mission"])
+            in
+                List.Combine({L, M})
+    ),
+    ExpandedRows = Table.ExpandListColumn(ExpandedList, "_Pairs"),
+    NonNullRows = Table.SelectRows(ExpandedRows, each [_Pairs] <> null),
+    ExpandedRec = Table.ExpandRecordColumn(NonNullRows, "_Pairs", {"Keypad_ID", "Location_Role"}),
+    JoinedCoords = Table.NestedJoin(ExpandedRec, {"Keypad_ID"}, Dim_Keypad_Coords, {"Keypad_ID"}, "_C", JoinKind.Inner),
+    WithCoords = Table.ExpandTableColumn(JoinedCoords, "_C", {"Grid_Zone", "Plot_X", "Plot_Y"}),
+    AddedJitter = Table.AddColumn(
+        WithCoords,
+        "_Jit",
+        (row) =>
+            let
+                AcChars = Text.ToList(Text.Upper(if row[Aircraft_Clean] = null then "X" else row[Aircraft_Clean])),
+                Hash = List.Sum(List.Transform(AcChars, each Character.ToNumber(_))),
+                Angle = Number.Mod(Hash * 47, 360) * Number.PI / 180.0,
+                Radius = if row[Location_Role] = "Launch" then 0.14 else 0.28,
+                Jx = Number.Round(row[Plot_X] + Radius * Number.Cos(Angle), 3),
+                Jy = Number.Round(row[Plot_Y] + Radius * Number.Sin(Angle), 3),
+                PtKey = row[Keypad_ID] & " | " & row[Aircraft_Clean] & " (" & row[Location_Role] & ")"
+            in
+                [Jitter_X = Jx, Jitter_Y = Jy, Keypad_Point_Key = PtKey]
+    ),
+    FinalCols = Table.ExpandRecordColumn(AddedJitter, "_Jit", {"Jitter_X", "Jitter_Y", "Keypad_Point_Key"}),
+    Renamed = Table.RenameColumns(FinalCols, {{"Total_Flights", "Mission_Flights"}, {"Flight_Hours", "Mission_Flight_Hours"}}),
+    Selected = Table.SelectColumns(
+        Renamed,
+        {
+            "Mission_Key", "Rotation", "Keypad_ID", "Location_Role", "Grid_Zone",
+            "Aircraft_Clean", "Force", "Keypad_Point_Key",
+            "Plot_X", "Plot_Y", "Jitter_X", "Jitter_Y",
+            "Mission_Flights", "Mission_Flight_Hours"
+        }
+    ),
+    Typed = Table.TransformColumnTypes(
+        Selected,
+        {
+            {"Mission_Key", type text},
+            {"Rotation", type text},
+            {"Keypad_ID", type text},
+            {"Location_Role", type text},
+            {"Grid_Zone", type text},
+            {"Aircraft_Clean", type text},
+            {"Force", type text},
+            {"Keypad_Point_Key", type text},
+            {"Plot_X", type number},
+            {"Plot_Y", type number},
+            {"Jitter_X", type number},
+            {"Jitter_Y", type number},
+            {"Mission_Flights", Int64.Type},
+            {"Mission_Flight_Hours", type number}
+        }
+    )
+in
+    Typed"""
+
+    write_table_tmdl(
+        "Bridge_Mission_Keypads",
+        "Exploded mission-to-keypad bridge parsing both Launch and Mission keypads with deterministic jitter coordinates for non-overlapping plotting.",
+        [
+            {"name": "Mission_Key", "type": "string"},
+            {"name": "Rotation", "type": "string"},
+            {"name": "Keypad_ID", "type": "string"},
+            {"name": "Location_Role", "type": "string"},
+            {"name": "Grid_Zone", "type": "string"},
+            {"name": "Aircraft_Clean", "type": "string"},
+            {"name": "Force", "type": "string"},
+            {"name": "Keypad_Point_Key", "type": "string"},
+            {"name": "Plot_X", "type": "double", "format": "0.00"},
+            {"name": "Plot_Y", "type": "double", "format": "0.00"},
+            {"name": "Jitter_X", "type": "double", "format": "0.000"},
+            {"name": "Jitter_Y", "type": "double", "format": "0.000"},
+            {"name": "Mission_Flights", "type": "int64"},
+            {"name": "Mission_Flight_Hours", "type": "double"},
+        ],
+        m_bridge_kps,
+    )
+
+    # --- Refresh_Metadata ---
+    m_refresh_meta = """let
+    NowUtc = DateTimeZone.UtcNow(),
+    NowLocal = DateTimeZone.LocalNow(),
+    Result = #table(
+        type table [Last_Refresh_UTC = datetimezone, Last_Refresh_Local = datetimezone, Last_Refresh_Text = text],
+        {{NowUtc, NowLocal, DateTimeZone.ToText(NowLocal, "yyyy-MM-dd HH:mm") & " Local"}}
+    )
+in
+    Result"""
+
+    write_table_tmdl(
+        "Refresh_Metadata",
+        "Captures the exact timestamp of the most recent successful Power BI data refresh.",
+        [
+            {"name": "Last_Refresh_UTC", "type": "dateTime", "format": "General Date"},
+            {"name": "Last_Refresh_Local", "type": "dateTime", "format": "General Date"},
+            {"name": "Last_Refresh_Text", "type": "string"},
+        ],
+        m_refresh_meta,
+    )
+
+    # --- _Measures ---
+    measures = [
+        {"name": "Total Flights", "folder": "01 Core Metrics", "format": "#,##0", "desc": "Sum of valid reported Total Flights across selected rotations.", "dax": "COALESCE(SUM(Fact_Missions[Total_Flights]), 0)"},
+        {"name": "Flight Hours", "folder": "01 Core Metrics", "format": "#,##0.0", "desc": "Sum of valid reported Total Flight Minutes divided by 60.", "dax": "COALESCE(DIVIDE(SUM(Fact_Missions[Total_Flight_Minutes]), 60), 0)"},
+        {"name": "Mission Records", "folder": "01 Core Metrics", "format": "#,##0", "desc": "Count of mission entries in the tracker list.", "dax": "COUNTROWS(Fact_Missions)"},
+        {"name": "Active Missions", "folder": "01 Core Metrics", "format": "#,##0", "desc": "Count of missions currently in Active status.", "dax": "COALESCE(CALCULATE(COUNTROWS(Fact_Missions), Fact_Missions[MSN_Status] = \"Active\"), 0)"},
+        {"name": "Avg Flight Min per Sortie", "folder": "01 Core Metrics", "format": "#,##0.0", "desc": "Average flight duration in minutes per reported flight.", "dax": "DIVIDE(SUM(Fact_Missions[Total_Flight_Minutes]), SUM(Fact_Missions[Total_Flights]))"},
+        {"name": "BLUEFOR Flights", "folder": "02 Force Mix", "format": "#,##0", "desc": "Total flights executed by BLUEFOR units (all non-509th).", "dax": "COALESCE(CALCULATE([Total Flights], Fact_Missions[Force] = \"BLUE\"), 0)"},
+        {"name": "OPFOR Flights", "folder": "02 Force Mix", "format": "#,##0", "desc": "Total flights executed by OPFOR (509th).", "dax": "COALESCE(CALCULATE([Total Flights], Fact_Missions[Force] = \"RED\"), 0)"},
+        {"name": "OPFOR Share %", "folder": "02 Force Mix", "format": "0.0%", "desc": "Percentage of total flights flown by OPFOR (RED).", "dax": "DIVIDE([OPFOR Flights], [Total Flights], 0)"},
+        {"name": "MEDEVAC Buffer Flags", "folder": "03 Airspace & Deconfliction", "format": "#,##0", "desc": "Missions operating in or crossing the 701-1299 ft AGL MEDEVAC Admin Buffer around 1000 ft.", "dax": "COALESCE(CALCULATE(COUNTROWS(Fact_Missions), Fact_Missions[Crosses_MEDEVAC_Buffer] = \"Yes\"), 0)"},
+        {"name": "MEDEVAC Buffer Flights", "folder": "03 Airspace & Deconfliction", "format": "#,##0", "desc": "Total flights associated with missions entering or crossing the 701-1299 ft MEDEVAC Admin Buffer.", "dax": "COALESCE(CALCULATE([Total Flights], Fact_Missions[Crosses_MEDEVAC_Buffer] = \"Yes\"), 0)"},
+        {"name": "Low Alt Flights (SFC-700)", "folder": "03 Airspace & Deconfliction", "format": "#,##0", "desc": "Total flights operating strictly within Low Altitude (SFC-700 ft AGL).", "dax": "COALESCE(CALCULATE([Total Flights], Dim_Altitude_Band[Altitude_Band] = \"Low (SFC-700)\"), 0)"},
+        {"name": "High Alt Flights (1300-2500)", "folder": "03 Airspace & Deconfliction", "format": "#,##0", "desc": "Total flights operating strictly within High Altitude (1300-2500 ft AGL).", "dax": "COALESCE(CALCULATE([Total Flights], Dim_Altitude_Band[Altitude_Band] = \"High (1300-2500)\"), 0)"},
+        {"name": "Avg Plot X", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Jittered X coordinate across all keypad zones.", "dax": "AVERAGE(Bridge_Mission_Keypads[Jitter_X])"},
+        {"name": "Avg Plot Y", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Jittered Y coordinate across all keypad zones.", "dax": "AVERAGE(Bridge_Mission_Keypads[Jitter_Y])"},
+        {"name": "Fullerton Plot X", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Jittered X coordinate scoped strictly to Fullerton Main Box (A-R) for pixel-locked satellite map overlay.", "dax": "CALCULATE(AVERAGE(Bridge_Mission_Keypads[Jitter_X]), Dim_Keypad_Coords[Grid_Zone] = \"Main Box (Fullerton A-R)\")"},
+        {"name": "Fullerton Plot Y", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Jittered Y coordinate scoped strictly to Fullerton Main Box (A-R) for pixel-locked satellite map overlay.", "dax": "CALCULATE(AVERAGE(Bridge_Mission_Keypads[Jitter_Y]), Dim_Keypad_Coords[Grid_Zone] = \"Main Box (Fullerton A-R)\")"},
+        {"name": "Keypad Activity Count", "folder": "04 Keypad & Range", "format": "#,##0", "desc": "Count of mission touchpoints in each keypad cell (used for congestion heatmap).", "dax": "COUNTROWS(Bridge_Mission_Keypads)"},
+        {"name": "Keypad Distinct Missions", "folder": "04 Keypad & Range", "format": "#,##0", "desc": "Distinct missions touching the selected keypad(s).", "dax": "DISTINCTCOUNT(Bridge_Mission_Keypads[Mission_Key])"},
+        {"name": "Keypad Sorties", "folder": "04 Keypad & Range", "format": "#,##0", "desc": "De-duplicated sum of flights for missions operating in the selected keypad(s).", "dax": "SUMX(\n    SUMMARIZE(\n        Bridge_Mission_Keypads,\n        Bridge_Mission_Keypads[Mission_Key],\n        \"_F\", MAX(Bridge_Mission_Keypads[Mission_Flights])\n    ),\n    [_F]\n)"},
+        {"name": "Keypad Distinct Systems", "folder": "04 Keypad & Range", "format": "#,##0", "desc": "Number of distinct UAS platform types congregating in a keypad.", "dax": "DISTINCTCOUNT(Bridge_Mission_Keypads[Aircraft_Clean])"},
+        {"name": "Keypad Force Overlap", "folder": "04 Keypad & Range", "desc": "Flags keypads where both RED and BLUE UAS are active in the current filter context.", "dax": "VAR _Cnt = DISTINCTCOUNT(Bridge_Mission_Keypads[Force])\nRETURN\n    IF(_Cnt > 1, \"RED + BLUE\", MAX(Bridge_Mission_Keypads[Force]))"},
+        {"name": "Avg Keypads per Mission", "folder": "04 Keypad & Range", "format": "0.0", "desc": "Average number of unique keypad cells covered per mission (measures system footprint/spread).", "dax": "AVERAGE(Fact_Missions[Keypads_Covered])"},
+        {"name": "Avg Max Range (Cells)", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Average Euclidean distance in keypad cells from Launch Keypad to farthest Mission Keypad.", "dax": "AVERAGE(Fact_Missions[Max_Range_Cells])"},
+        {"name": "Peak Range Observed (Cells)", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Maximum Launch-to-Mission distance in keypad cells observed under current filters.", "dax": "MAX(Fact_Missions[Max_Range_Cells])"},
+        {"name": "Congested Keypads (3+ Systems)", "folder": "04 Keypad & Range", "format": "#,##0", "desc": "Count of keypads where 3 or more distinct aircraft types are congregating.", "dax": "COUNTROWS(\n    FILTER(\n        VALUES(Dim_Keypad_Coords[Keypad_ID]),\n        [Keypad Distinct Systems] >= 3\n    )\n)"},
+        {"name": "Last Refresh Display", "folder": "05 Metadata", "desc": "Formatted timestamp of the last successful data refresh.", "dax": "MAX(Refresh_Metadata[Last_Refresh_Text])"},
+        {"name": "Selected Rotations Label", "folder": "05 Metadata", "desc": "Displays which rotation(s) are currently selected.", "dax": "VAR _Cnt = DISTINCTCOUNT(Dim_Rotations[Rotation])\nRETURN\n    IF(\n        _Cnt = 1,\n        \"Rotation \" & SELECTEDVALUE(Dim_Rotations[Rotation]),\n        _Cnt & \" Rotations Selected\"\n    )"},
+    ]
+
+    write_table_tmdl(
+        "_Measures",
+        "Centralized DAX measures for UAS sorties, flight hours, MEDEVAC buffer deconfliction, keypad congestion, and system range.",
+        [{"name": "_Dummy", "type": "int64", "hidden": True}],
+        "let\n    Source = #table(type table [_Dummy = Int64.Type], {{1}})\nin\n    Source",
+        measures=measures,
+    )
+
+
+# =============================================================================
+# 3. REPORT LAYER (PBIR — 5 PAGES + EMBEDDED FULLERTON MAP + CY25SU11 THEME)
+# =============================================================================
+def col_ref(entity: str, prop: str) -> dict:
+    return {"Column": {"Expression": {"SourceRef": {"Entity": entity}}, "Property": prop}}
+
+
+def meas_ref(entity: str, prop: str) -> dict:
+    return {"Measure": {"Expression": {"SourceRef": {"Entity": entity}}, "Property": prop}}
+
+
+def proj_col(entity: str, prop: str, active: bool = False, display_name: str = None) -> dict:
+    p = {"field": col_ref(entity, prop), "queryRef": f"{entity}.{prop}", "nativeQueryRef": prop}
+    if active:
+        p["active"] = True
+    if display_name:
+        p["displayName"] = display_name
+    return p
+
+
+def proj_meas(entity: str, prop: str, display_name: str = None) -> dict:
+    p = {"field": meas_ref(entity, prop), "queryRef": f"{entity}.{prop}", "nativeQueryRef": prop}
+    if display_name:
+        p["displayName"] = display_name
+    return p
+
+
+def lit(val: str) -> dict:
+    return {"expr": {"Literal": {"Value": val}}}
+
+
+def solid_color(hex_color: str) -> dict:
+    return {"solid": {"color": lit(f"'{hex_color}'")}}
+
+
+def base_vco(title: str = None, subtitle: str = None, show_border: bool = True, bg_color: str = "#FFFFFF") -> dict:
+    vco = {
+        "background": [{"properties": {"show": lit("true"), "color": solid_color(bg_color)}}],
+        "border": [{"properties": {"show": lit("true" if show_border else "false"), "color": solid_color("#D8DEE9"), "radius": lit("6D")}}],
+        "dropShadow": [{"properties": {"show": lit("false")}}],
+    }
+    if title:
+        vco["title"] = [{"properties": {"show": lit("true"), "text": lit(f"'{title}'"), "fontSize": lit("11D"), "bold": lit("true"), "fontColor": solid_color("#1B2A4A")}}]
+    else:
+        vco["title"] = [{"properties": {"show": lit("false")}}]
+    if subtitle:
+        vco["subTitle"] = [{"properties": {"show": lit("true"), "text": lit(f"'{subtitle}'"), "fontSize": lit("9D"), "fontColor": solid_color("#5A677D")}}]
+    return vco
+
+
+def make_visual(name: str, vtype: str, pos: tuple, query_state: dict = None, objects: dict = None, vco: dict = None, sort_def: dict = None) -> dict:
+    x, y, w, h, z = pos
+    viz = {"visualType": vtype, "drillFilterOtherVisuals": True}
+    if query_state is not None:
+        q = {"queryState": query_state}
+        if sort_def:
+            q["sortDefinition"] = sort_def
+        viz["query"] = q
+    if objects:
+        viz["objects"] = objects
+    if vco:
+        viz["visualContainerObjects"] = vco
+    return {
+        "$schema": SCHEMA_VIZ,
+        "name": name,
+        "position": {"x": x, "y": y, "z": z, "width": w, "height": h, "tabOrder": z},
+        "visual": viz,
+    }
+
+
+def make_header_banner(name: str, title: str, subtitle: str, z: int = 100) -> dict:
+    return {
+        "$schema": SCHEMA_VIZ,
+        "name": name,
+        "position": {"x": 16, "y": 10, "z": z, "width": 1248, "height": 46, "tabOrder": z},
+        "visual": {
+            "visualType": "textbox",
+            "objects": {
+                "general": [
+                    {
+                        "properties": {
+                            "paragraphs": [
+                                {
+                                    "textRuns": [
+                                        {"value": title, "textStyle": {"fontWeight": "bold", "fontSize": "15pt", "color": "#FFFFFF"}},
+                                        {"value": f"   |   {subtitle}", "textStyle": {"fontSize": "9.5pt", "color": "#CBD5E1"}},
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            "visualContainerObjects": {
+                "background": [{"properties": {"show": lit("true"), "color": solid_color("#1B2A4A")}}],
+                "border": [{"properties": {"show": lit("false"), "radius": lit("6D")}}],
+                "dropShadow": [{"properties": {"show": lit("false")}}],
+                "title": [{"properties": {"show": lit("false")}}],
+            },
+        },
+    }
+
+
+def make_card(name: str, pos: tuple, measure_name: str, label_override: str = None, value_color: str = "#1B2A4A") -> dict:
+    return make_visual(
+        name=name,
+        vtype="card",
+        pos=pos,
+        query_state={"Values": {"projections": [proj_meas("_Measures", measure_name, display_name=label_override)]}},
+        objects={
+            "labels": [{"properties": {"color": solid_color(value_color), "fontSize": lit("20D"), "bold": lit("true"), "labelDisplayUnits": lit("1D")}}],
+            "categoryLabels": [{"properties": {"show": lit("true"), "color": solid_color("#475569"), "fontSize": lit("9D")}}],
+        },
+        vco=base_vco(title=None, show_border=True, bg_color="#FFFFFF"),
+    )
+
+
+def make_slicer(name: str, pos: tuple, entity: str, prop: str, header_text: str, mode: str = "Dropdown") -> dict:
+    return make_visual(
+        name=name,
+        vtype="slicer",
+        pos=pos,
+        query_state={"Values": {"projections": [proj_col(entity, prop, active=True)]}},
+        objects={
+            "data": [{"properties": {"mode": lit(f"'{mode}'")}}],
+            "header": [{"properties": {"show": lit("true"), "text": lit(f"'{header_text}'"), "textSize": lit("9D"), "fontColor": solid_color("#1B2A4A")}}],
+            "items": [{"properties": {"textSize": lit("9D"), "fontColor": solid_color("#1E293B")}}],
+        },
+        vco=base_vco(title=None, show_border=True, bg_color="#FFFFFF"),
+    )
+
+
+def build_resources():
+    os.makedirs(RPT_BASE_THEMES, exist_ok=True)
+    os.makedirs(RPT_REG_RES, exist_ok=True)
+
+    # Extract exact CY25SU11.json base theme AND exact 2174x1093 Fullerton map straight from user's Gov PBIX!
+    with zipfile.ZipFile(ORIG_PBIX, "r") as z:
+        with open(os.path.join(RPT_BASE_THEMES, "CY25SU11.json"), "wb") as f:
+            f.write(z.read("Report/StaticResources/SharedResources/BaseThemes/CY25SU11.json"))
+        with open(os.path.join(RPT_REG_RES, "Fullerton_Keypads_Background.jpg"), "wb") as f:
+            f.write(z.read("Report/StaticResources/RegisteredResources/Fullerton_Keypads_Background7896137954554369.jpg"))
+
+    custom_theme = {
+        "name": "UAS_Ops_Theme",
+        "dataColors": [
+            "#1D6FD8", "#C82829", "#D97706", "#0D9488", "#7C3AED",
+            "#2563EB", "#EA580C", "#059669", "#475569", "#DB2777",
+        ],
+        "background": "#F4F6F9",
+        "foreground": "#1E293B",
+        "tableAccent": "#1B2A4A",
+        "maximum": "#C82829",
+        "minimum": "#EFF6FF",
+        "null": "#CBD5E1",
+        "textClasses": {
+            "label": {"color": "#334155", "fontSize": 10, "fontFace": "Segoe UI"},
+            "callout": {"color": "#1B2A4A", "fontSize": 22, "fontFace": "Segoe UI", "fontWeight": "bold"},
+            "title": {"color": "#1B2A4A", "fontSize": 12, "fontFace": "Segoe UI", "fontWeight": "bold"},
+            "header": {"color": "#1B2A4A", "fontSize": 11, "fontFace": "Segoe UI", "fontWeight": "semibold"},
+            "largeTitle": {"color": "#1B2A4A", "fontSize": 16, "fontFace": "Segoe UI", "fontWeight": "bold"},
+        },
+        "visualStyles": {"*": {"*": {"fontFamily": [{"value": "Segoe UI"}]}}},
+    }
+    write_json(os.path.join(RPT_REG_RES, "UAS_Ops_Theme.json"), custom_theme)
+
+
+def build_report():
+    build_resources()
+
+    write_json(os.path.join(RPT_DEF, "version.json"), {"$schema": SCHEMA_VERSION, "version": "2.0.0"})
+
+    write_json(
+        os.path.join(RPT_DEF, "report.json"),
+        {
+            "$schema": SCHEMA_REPORT,
+            "themeCollection": {
+                "baseTheme": {
+                    "name": "CY25SU11",
+                    "reportVersionAtImport": {"visual": "2.4.0", "report": "2.1.0", "page": "2.0.0"},
+                    "type": "SharedResources",
+                },
+                "customTheme": {
+                    "name": "UAS_Ops_Theme",
+                    "reportVersionAtImport": {"visual": "2.4.0", "report": "2.1.0", "page": "2.0.0"},
+                    "type": "RegisteredResources",
+                },
+            },
+            "resourcePackages": [
+                {
+                    "name": "SharedResources",
+                    "type": "SharedResources",
+                    "items": [{"name": "CY25SU11", "path": "BaseThemes/CY25SU11.json", "type": "BaseTheme"}],
+                },
+                {
+                    "name": "RegisteredResources",
+                    "type": "RegisteredResources",
+                    "items": [
+                        {"name": "UAS_Ops_Theme", "path": "UAS_Ops_Theme.json", "type": "CustomTheme"},
+                        {"name": "Fullerton_Keypads_Background.jpg", "path": "Fullerton_Keypads_Background.jpg", "type": "Image"},
+                    ],
+                },
+            ],
+            "settings": {
+                "useStylableVisualContainerHeader": True,
+                "useEnhancedTooltips": True,
+                "defaultDrillFilterOtherVisuals": True,
+                "exportDataMode": "AllowSummarized",
+                "allowChangeFilterTypes": True,
+                "useDefaultAggregateDisplayName": True,
+            },
+            "annotations": [{"name": "PBI_ProTooling", "value": "[\"DevMode\"]"}],
+        },
+    )
+
+    pages_spec = [
+        ("p1_overview", "1. Rotation Overview"),
+        ("p2_keypad_map", "2. Fullerton Keypad Plotter"),
+        ("p3_system_range", "3. System Range & MEDEVAC"),
+        ("p4_fy_trends", "4. FY Multi-Rotation Trends"),
+        ("p5_mission_log", "5. Mission Log (CUI)"),
+    ]
+    write_json(
+        os.path.join(RPT_PAGES, "pages.json"),
+        {"$schema": SCHEMA_PAGES, "pageOrder": [p[0] for p in pages_spec], "activePageName": "p1_overview"},
+    )
+
+    def write_page(page_id: str, display_name: str, visuals: list):
+        pdir = os.path.join(RPT_PAGES, page_id)
+        write_json(
+            os.path.join(pdir, "page.json"),
+            {
+                "$schema": SCHEMA_PAGE,
+                "name": page_id,
+                "displayName": display_name,
+                "displayOption": "FitToPage",
+                "width": 1280,
+                "height": 720,
+                "objects": {"background": [{"properties": {"color": solid_color("#F4F6F9"), "transparency": lit("0D")}}]},
+            },
+        )
+        for v in visuals:
+            write_json(os.path.join(pdir, "visuals", v["name"], "visual.json"), v)
+
+    # --- PAGE 1 ---
+    p1_visuals = [
+        make_header_banner("p1_banner", "UAS ROTATION & FY AIRSPACE TRACKER", "Zulu Air Management  |  R-10 to T-14 Auto-Aligned  |  OPFOR (509th) vs. BLUEFOR"),
+        make_slicer("p1_sl_fy", (16, 64, 130, 58, 200), "Dim_Rotations", "FY", "Fiscal Year", "Dropdown"),
+        make_slicer("p1_sl_rot", (154, 64, 170, 58, 210), "Dim_Rotations", "Rotation", "Rotation", "Dropdown"),
+        make_slicer("p1_sl_force", (332, 64, 150, 58, 220), "Fact_Missions", "Force", "Force (RED/BLUE)", "Dropdown"),
+        make_slicer("p1_sl_alt", (490, 64, 210, 58, 230), "Dim_Altitude_Band", "Altitude_Band", "Altitude Band", "Dropdown"),
+        make_card("p1_kpi_flights", (710, 64, 130, 58, 300), "Total Flights", "Total Flights", "#1D6FD8"),
+        make_card("p1_kpi_hours", (848, 64, 130, 58, 310), "Flight Hours", "Flight Hours", "#0D9488"),
+        make_card("p1_kpi_medevac", (986, 64, 134, 58, 320), "MEDEVAC Buffer Flags", "MEDEVAC Flags", "#C82829"),
+        make_card("p1_kpi_refresh", (1128, 64, 136, 58, 330), "Last Refresh Display", "Last Refresh", "#475569"),
+        make_visual(
+            name="p1_combo_tempo",
+            vtype="lineClusteredColumnComboChart",
+            pos=(16, 132, 1248, 266, 400),
+            query_state={
+                "Category": {"projections": [proj_col("Dim_Battle_Period", "Battle_Period", active=True)]},
+                "Y": {"projections": [proj_meas("_Measures", "Flight Hours")]},
+                "Y2": {"projections": [proj_meas("_Measures", "Total Flights")]},
+            },
+            objects={
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'")}}],
+                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("8D")}}],
+                "categoryAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false"), "fontSize": lit("9D")}}],
+                "valueAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("true"), "secShow": lit("true"), "secShowAxisTitle": lit("true")}}],
+                "lineStyles": [{"properties": {"strokeWidth": lit("2D"), "showMarker": lit("true"), "markerSize": lit("4D")}}],
+            },
+            vco=base_vco("Daily Flight Hours & Total Flights by Battle Period (R-10 through T-14)", "Auto-aligned from T-1 Start Date in Dim_Rotations — replaces legacy custom visual"),
+        ),
+        make_visual(
+            name="p1_col_aircraft",
+            vtype="columnChart",
+            pos=(16, 408, 616, 300, 500),
+            query_state={
+                "Category": {"projections": [proj_col("Fact_Missions", "Aircraft_Clean", active=True)]},
+                "Series": {"projections": [proj_col("Fact_Missions", "Force")]},
+                "Y": {"projections": [proj_meas("_Measures", "Total Flights")]},
+            },
+            sort_def={"sort": [{"field": meas_ref("_Measures", "Total Flights"), "direction": "Descending"}]},
+            objects={
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'")}}],
+                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("8D")}}],
+                "categoryAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false"), "fontSize": lit("9D")}}],
+                "valueAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false")}}],
+            },
+            vco=base_vco("Total Flights by System Type & Force (BLUE vs. RED)", "RED = 509th OPFOR  |  BLUE = All Other Units"),
+        ),
+        make_visual(
+            name="p1_tbl_units",
+            vtype="tableEx",
+            pos=(644, 408, 434, 300, 510),
+            query_state={
+                "Values": {
+                    "projections": [
+                        proj_col("Fact_Missions", "Unit_Clean", display_name="Unit"),
+                        proj_col("Fact_Missions", "Force", display_name="Force"),
+                        proj_meas("_Measures", "Mission Records", display_name="Missions"),
+                        proj_meas("_Measures", "Total Flights", display_name="Flights"),
+                        proj_meas("_Measures", "Flight Hours", display_name="Hours"),
+                        proj_meas("_Measures", "MEDEVAC Buffer Flags", display_name="MEDEVAC"),
+                    ]
+                }
+            },
+            sort_def={"sort": [{"field": meas_ref("_Measures", "Total Flights"), "direction": "Descending"}]},
+            objects={
+                "columnHeaders": [{"properties": {"fontColor": solid_color("#FFFFFF"), "backColor": solid_color("#1B2A4A"), "fontSize": lit("9D")}}],
+                "values": [{"properties": {"fontSize": lit("9D")}}],
+            },
+            vco=base_vco("Activity by Standardized Unit", "PII / SM Battle Roster separated onto Page 5"),
+        ),
+        make_slicer("p1_sl_unit", (1088, 408, 176, 300, 520), "Fact_Missions", "Unit_Clean", "Filter by Unit", "Basic"),
+    ]
+    write_page("p1_overview", "1. Rotation Overview", p1_visuals)
+
+    # --- PAGE 2: FULLERTON PIXEL-LOCKED MAP PLOTTER + ALL-ZONES CONGREGATION MATRIX ---
+    p2_visuals = [
+        make_header_banner(
+            "p2_banner",
+            "FULLERTON AIRSPACE KEYPAD PLOTTER & CONGREGATION HEATMAP",
+            "Embedded 2174x1093 Fullerton A-R satellite grid (pixel-locked 18x9)  |  Congestion Matrix covers Fullerton A-R, A-Series AA-AT & Fighter Quads",
+        ),
+        make_slicer("p2_sl_rot", (16, 62, 128, 54, 200), "Dim_Rotations", "Rotation", "Rotation", "Dropdown"),
+        make_slicer("p2_sl_zone", (152, 62, 186, 54, 210), "Dim_Keypad_Coords", "Grid_Zone", "Matrix Grid Zone", "Dropdown"),
+        make_slicer("p2_sl_role", (346, 62, 146, 54, 220), "Bridge_Mission_Keypads", "Location_Role", "Launch / Mission", "Dropdown"),
+        make_slicer("p2_sl_force", (500, 62, 122, 54, 230), "Fact_Missions", "Force", "Force", "Dropdown"),
+        make_slicer("p2_sl_bp", (630, 62, 154, 54, 240), "Dim_Battle_Period", "Battle_Period", "Battle Period", "Dropdown"),
+        make_slicer("p2_sl_ac", (792, 62, 204, 54, 250), "Fact_Missions", "Aircraft_Clean", "Aircraft Type", "Dropdown"),
+        make_slicer("p2_sl_alt", (1004, 62, 260, 54, 260), "Dim_Altitude_Band", "Altitude_Band", "Altitude Band (No Medium)", "Dropdown"),
+        # Left-Top: Pixel-Locked Fullerton A-R Scatter Plotter with embedded satellite map in plotArea!
+        make_visual(
+            name="p2_scatter_plotter",
+            vtype="scatterChart",
+            pos=(16, 124, 764, 430, 300),
+            query_state={
+                "Category": {"projections": [proj_col("Bridge_Mission_Keypads", "Keypad_Point_Key", active=True)]},
+                "Series": {"projections": [proj_col("Bridge_Mission_Keypads", "Aircraft_Clean")]},
+                "X": {"projections": [proj_meas("_Measures", "Fullerton Plot X")]},
+                "Y": {"projections": [proj_meas("_Measures", "Fullerton Plot Y")]},
+                "Size": {"projections": [proj_meas("_Measures", "Keypad Sorties")]},
+                "Tooltips": {
+                    "projections": [
+                        proj_meas("_Measures", "Keypad Distinct Missions"),
+                        proj_meas("_Measures", "Keypad Activity Count"),
+                        proj_meas("_Measures", "Keypad Force Overlap"),
+                    ]
+                },
+            },
+            objects={
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Bottom'"), "fontSize": lit("8.5D")}}],
+                "categoryAxis": [{"properties": {"show": lit("false"), "showAxisTitle": lit("false"), "start": lit("0D"), "end": lit("18D")}}],
+                "valueAxis": [{"properties": {"show": lit("false"), "showAxisTitle": lit("false"), "start": lit("0D"), "end": lit("9D")}}],
+                "plotArea": [
+                    {
+                        "properties": {
+                            "transparency": lit("5D"),
+                            "image": {
+                                "image": {
+                                    "name": lit("'Fullerton_Keypads_Background.jpg'"),
+                                    "url": {
+                                        "expr": {
+                                            "ResourcePackageItem": {
+                                                "PackageName": "RegisteredResources",
+                                                "PackageType": 1,
+                                                "ItemName": "Fullerton_Keypads_Background.jpg",
+                                            }
+                                        }
+                                    },
+                                    "scaling": lit("'Fill'"),
+                                }
+                            },
+                        }
+                    }
+                ],
+                "markers": [{"properties": {"transparency": lit("15D")}}],
+                "categoryLabels": [{"properties": {"show": lit("false")}}],
+            },
+            vco=base_vco(
+                "Fullerton Main Box (A-R) UAS Plotter — Color = System, Size = Sorties",
+                "Auto-jittered inside each keypad cell so co-located aircraft never hide each other",
+            ),
+        ),
+        # Left-Bottom: Top Congested Keypads & RED/BLUE Deconfliction Table (All Zones)
+        make_visual(
+            name="p2_tbl_hotspots",
+            vtype="tableEx",
+            pos=(16, 562, 764, 148, 310),
+            query_state={
+                "Values": {
+                    "projections": [
+                        proj_col("Dim_Keypad_Coords", "Keypad_ID", display_name="Keypad"),
+                        proj_col("Dim_Keypad_Coords", "Grid_Zone", display_name="Zone"),
+                        proj_meas("_Measures", "Keypad Distinct Missions", display_name="Missions"),
+                        proj_meas("_Measures", "Keypad Sorties", display_name="Sorties"),
+                        proj_meas("_Measures", "Keypad Distinct Systems", display_name="Systems"),
+                        proj_meas("_Measures", "Keypad Force Overlap", display_name="Force Mix"),
+                    ]
+                }
+            },
+            sort_def={"sort": [{"field": meas_ref("_Measures", "Keypad Sorties"), "direction": "Descending"}]},
+            objects={
+                "columnHeaders": [{"properties": {"fontColor": solid_color("#FFFFFF"), "backColor": solid_color("#1B2A4A"), "fontSize": lit("9D")}}],
+                "values": [{"properties": {"fontSize": lit("9D")}}],
+            },
+            vco=base_vco("Top Congested Keypads & RED/BLUE Overlap (All Zones)", "Click any row to highlight on map & matrix"),
+        ),
+        # Right Full-Height: North-Up Airspace Congregation Matrix (All Zones: Fullerton A-R, A-Series AA-AT, Fighter Quad)
+        make_visual(
+            name="p2_matrix_heatmap",
+            vtype="pivotTable",
+            pos=(790, 124, 474, 586, 400),
+            query_state={
+                "Rows": {"projections": [proj_col("Dim_Keypad_Coords", "Matrix_Row", active=True)]},
+                "Columns": {"projections": [proj_col("Dim_Keypad_Coords", "Matrix_Col", active=True)]},
+                "Values": {"projections": [proj_meas("_Measures", "Keypad Activity Count", display_name="Hits")]},
+            },
+            objects={
+                "columnHeaders": [{"properties": {"fontColor": solid_color("#FFFFFF"), "backColor": solid_color("#1B2A4A"), "fontSize": lit("8D")}}],
+                "rowHeaders": [{"properties": {"fontSize": lit("8D")}}],
+                "values": [{"properties": {"fontSize": lit("8D")}}],
+                "total": [{"properties": {"totals": lit("false")}}],
+            },
+            vco=base_vco(
+                "Airspace Density Grid (North-Up Matrix)",
+                "Filter Matrix Grid Zone slicer above to switch Fullerton A-R vs. A-Series AA-AT",
+            ),
+        ),
+    ]
+    write_page("p2_keypad_map", "2. Fullerton Keypad Plotter", p2_visuals)
+
+    # --- PAGE 3: SYSTEM RANGE & MEDEVAC ---
+    p3_visuals = [
+        make_header_banner("p3_banner", "SYSTEM RANGE, FOOTPRINT & MEDEVAC BUFFER DECONFLICTION", "Separates local congregators from wide-area ranging systems  |  701-1299 ft AGL flagged as MEDEVAC Admin Buffer (1000 ft)"),
+        make_slicer("p3_sl_rot", (16, 64, 150, 58, 200), "Dim_Rotations", "Rotation", "Rotation", "Dropdown"),
+        make_slicer("p3_sl_force", (174, 64, 140, 58, 210), "Fact_Missions", "Force", "Force", "Dropdown"),
+        make_slicer("p3_sl_bp", (322, 64, 150, 58, 220), "Dim_Battle_Period", "Battle_Period", "Battle Period", "Dropdown"),
+        make_card("p3_kpi_kps", (482, 64, 186, 58, 300), "Avg Keypads per Mission", "Avg Keypads / Msn", "#1D6FD8"),
+        make_card("p3_kpi_rng", (676, 64, 186, 58, 310), "Avg Max Range (Cells)", "Avg Range (Cells)", "#0D9488"),
+        make_card("p3_kpi_cong", (870, 64, 190, 58, 320), "Congested Keypads (3+ Systems)", "3+ System Keypads", "#D97706"),
+        make_card("p3_kpi_med", (1068, 64, 196, 58, 330), "MEDEVAC Buffer Flags", "MEDEVAC Buffer Flags", "#C82829"),
+        make_visual(
+            name="p3_scatter_range",
+            vtype="scatterChart",
+            pos=(16, 132, 616, 576, 400),
+            query_state={
+                "Category": {"projections": [proj_col("Fact_Missions", "Aircraft_Clean", active=True)]},
+                "Series": {"projections": [proj_col("Fact_Missions", "Force")]},
+                "X": {"projections": [proj_meas("_Measures", "Avg Max Range (Cells)")]},
+                "Y": {"projections": [proj_meas("_Measures", "Avg Keypads per Mission")]},
+                "Size": {"projections": [proj_meas("_Measures", "Total Flights")]},
+                "Tooltips": {"projections": [proj_meas("_Measures", "Flight Hours"), proj_meas("_Measures", "Peak Range Observed (Cells)"), proj_meas("_Measures", "MEDEVAC Buffer Flags")]},
+            },
+            objects={
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'")}}],
+                "categoryLabels": [{"properties": {"show": lit("true"), "fontSize": lit("9D")}}],
+                "categoryAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("true")}}],
+                "valueAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("true")}}],
+            },
+            vco=base_vco("System Ranging vs. Footprint Profile", "Bottom-Left = Local Congregators  |  Top-Right = Wide-Area Ranging Systems"),
+        ),
+        make_visual(
+            name="p3_bar_altitude",
+            vtype="clusteredBarChart",
+            pos=(644, 132, 620, 252, 410),
+            query_state={
+                "Category": {"projections": [proj_col("Dim_Altitude_Band", "Altitude_Band", active=True)]},
+                "Series": {"projections": [proj_col("Fact_Missions", "Force")]},
+                "Y": {"projections": [proj_meas("_Measures", "Total Flights")]},
+            },
+            objects={
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'")}}],
+                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("9D")}}],
+                "categoryAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false"), "fontSize": lit("9D")}}],
+                "valueAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false")}}],
+            },
+            vco=base_vco("Flights by Airspace Altitude Band (No Medium Band)", "Low: SFC-700  |  MEDEVAC Buffer: 701-1299 (around 1000 ft)  |  High: 1300-2500"),
+        ),
+        make_visual(
+            name="p3_tbl_medevac",
+            vtype="tableEx",
+            pos=(644, 394, 620, 314, 420),
+            query_state={
+                "Values": {
+                    "projections": [
+                        proj_col("Fact_Missions", "Rotation", display_name="Rot"),
+                        proj_col("Dim_Battle_Period", "Battle_Period", display_name="Day"),
+                        proj_col("Fact_Missions", "Aircraft_Clean", display_name="System"),
+                        proj_col("Fact_Missions", "Unit_Clean", display_name="Unit"),
+                        proj_col("Fact_Missions", "Launch_Keypad", display_name="Launch"),
+                        proj_col("Fact_Missions", "MSN_Altitude_Raw", display_name="Reported Alt"),
+                        proj_col("Fact_Missions", "Crosses_MEDEVAC_Buffer", display_name="MEDEVAC Flag"),
+                        proj_meas("_Measures", "Total Flights", display_name="Flights"),
+                    ]
+                }
+            },
+            sort_def={"sort": [{"field": col_ref("Fact_Missions", "Crosses_MEDEVAC_Buffer"), "direction": "Descending"}]},
+            objects={
+                "columnHeaders": [{"properties": {"fontColor": solid_color("#FFFFFF"), "backColor": solid_color("#991B1B"), "fontSize": lit("9D")}}],
+                "values": [{"properties": {"fontSize": lit("9D")}}],
+            },
+            vco=base_vco("Airspace Altitude & MEDEVAC Buffer Audit Table", "Sorted with MEDEVAC Buffer crossings (Yes) at the top"),
+        ),
+    ]
+    write_page("p3_system_range", "3. System Range & MEDEVAC", p3_visuals)
+
+    # --- PAGE 4: FY MULTI-ROTATION TRENDS ---
+    p4_visuals = [
+        make_header_banner("p4_banner", "FISCAL YEAR MULTI-ROTATION TRENDS & COMPARISON", "Grows automatically as each monthly rotation is added  |  Compare sortie volume, RED/BLUE mix, and Battle Day tempo across the FY"),
+        make_slicer("p4_sl_fy", (16, 64, 150, 58, 200), "Dim_Rotations", "FY", "Fiscal Year", "Dropdown"),
+        make_slicer("p4_sl_force", (174, 64, 150, 58, 210), "Fact_Missions", "Force", "Force", "Dropdown"),
+        make_slicer("p4_sl_ac", (332, 64, 210, 58, 220), "Fact_Missions", "Aircraft_Clean", "Aircraft Type", "Dropdown"),
+        make_slicer("p4_sl_alt", (550, 64, 220, 58, 230), "Dim_Altitude_Band", "Altitude_Band", "Altitude Band", "Dropdown"),
+        make_card("p4_kpi_tot", (780, 64, 154, 58, 300), "Total Flights", "FY Total Flights", "#1D6FD8"),
+        make_card("p4_kpi_hrs", (942, 64, 154, 58, 310), "Flight Hours", "FY Flight Hours", "#0D9488"),
+        make_card("p4_kpi_redpct", (1104, 64, 160, 58, 320), "OPFOR Share %", "OPFOR Share", "#C82829"),
+        make_visual(
+            name="p4_combo_by_rot",
+            vtype="lineClusteredColumnComboChart",
+            pos=(16, 132, 616, 272, 400),
+            query_state={
+                "Category": {"projections": [proj_col("Dim_Rotations", "Rotation", active=True)]},
+                "Y": {"projections": [proj_meas("_Measures", "Flight Hours")]},
+                "Y2": {"projections": [proj_meas("_Measures", "Total Flights")]},
+            },
+            objects={
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'")}}],
+                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("9D")}}],
+                "categoryAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false")}}],
+                "valueAxis": [{"properties": {"show": lit("true"), "secShow": lit("true")}}],
+            },
+            vco=base_vco("Total Flight Hours & Sorties by Rotation", "Full-FY cumulative growth as rotations are added"),
+        ),
+        make_visual(
+            name="p4_col_force_rot",
+            vtype="columnChart",
+            pos=(644, 132, 620, 272, 410),
+            query_state={
+                "Category": {"projections": [proj_col("Dim_Rotations", "Rotation", active=True)]},
+                "Series": {"projections": [proj_col("Fact_Missions", "Force")]},
+                "Y": {"projections": [proj_meas("_Measures", "Total Flights")]},
+            },
+            objects={
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'")}}],
+                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("9D")}}],
+                "categoryAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false")}}],
+                "valueAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false")}}],
+            },
+            vco=base_vco("BLUEFOR vs. OPFOR Sorties by Rotation", "Compare force sortie balance across rotations"),
+        ),
+        make_visual(
+            name="p4_line_overlay",
+            vtype="lineChart",
+            pos=(16, 414, 1248, 294, 420),
+            query_state={
+                "Category": {"projections": [proj_col("Dim_Battle_Period", "Battle_Period", active=True)]},
+                "Series": {"projections": [proj_col("Dim_Rotations", "Rotation")]},
+                "Y": {"projections": [proj_meas("_Measures", "Total Flights")]},
+            },
+            objects={
+                "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'")}}],
+                "lineStyles": [{"properties": {"strokeWidth": lit("2D"), "showMarker": lit("true"), "markerSize": lit("3D")}}],
+                "categoryAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("false"), "fontSize": lit("9D")}}],
+                "valueAxis": [{"properties": {"show": lit("true"), "showAxisTitle": lit("true")}}],
+            },
+            vco=base_vco("Rotation-over-Rotation Battle Day Tempo Overlay (R-10 through T-14)", "Directly compare sortie surges across past and current rotations"),
+        ),
+    ]
+    write_page("p4_fy_trends", "4. FY Multi-Rotation Trends", p4_visuals)
+
+    # --- PAGE 5: MISSION LOG (CUI) ---
+    p5_visuals = [
+        make_header_banner("p5_banner", "MISSION RECORD LOG & RESTRICTED PERSONNEL VIEW (CUI)", "Authoritative records originate in Teams Lists — make corrections in the List, not Power BI  |  Restrict PII exports as required"),
+        make_slicer("p5_sl_rot", (16, 64, 150, 58, 200), "Dim_Rotations", "Rotation", "Rotation", "Dropdown"),
+        make_slicer("p5_sl_stat", (174, 64, 150, 58, 210), "Fact_Missions", "MSN_Status", "MSN Status", "Dropdown"),
+        make_slicer("p5_sl_unit", (332, 64, 180, 58, 220), "Fact_Missions", "Unit_Clean", "Unit", "Dropdown"),
+        make_slicer("p5_sl_ac", (520, 64, 200, 58, 230), "Fact_Missions", "Aircraft_Clean", "Aircraft Type", "Dropdown"),
+        make_slicer("p5_sl_med", (728, 64, 190, 58, 240), "Fact_Missions", "Crosses_MEDEVAC_Buffer", "MEDEVAC Buffer Flag", "Dropdown"),
+        make_card("p5_kpi_recs", (928, 64, 160, 58, 300), "Mission Records", "Records Shown", "#1B2A4A"),
+        make_card("p5_kpi_act", (1096, 64, 168, 58, 310), "Active Missions", "Active Missions", "#0D9488"),
+        make_visual(
+            name="p5_tbl_log",
+            vtype="tableEx",
+            pos=(16, 132, 1248, 576, 400),
+            query_state={
+                "Values": {
+                    "projections": [
+                        proj_col("Fact_Missions", "Rotation", display_name="Rot"),
+                        proj_col("Dim_Battle_Period", "Battle_Period", display_name="Day"),
+                        proj_col("Fact_Missions", "Report_Time", display_name="Report Time"),
+                        proj_col("Fact_Missions", "MSN_Status", display_name="Status"),
+                        proj_col("Fact_Missions", "OC_T_Callsign", display_name="OC/T"),
+                        proj_col("Fact_Missions", "Unit_Clean", display_name="Unit"),
+                        proj_col("Fact_Missions", "Force", display_name="Force"),
+                        proj_col("Fact_Missions", "Aircraft_Clean", display_name="System"),
+                        proj_col("Fact_Missions", "Launch_Keypad", display_name="Launch"),
+                        proj_col("Fact_Missions", "MSN_Keypad_Raw", display_name="MSN Keypads"),
+                        proj_col("Fact_Missions", "MSN_Altitude_Raw", display_name="Altitude"),
+                        proj_col("Fact_Missions", "Altitude_Band", display_name="Band"),
+                        proj_col("Fact_Missions", "Total_Flights", display_name="Flights"),
+                        proj_col("Fact_Missions", "Flight_Hours", display_name="Hours"),
+                        proj_col("Fact_Missions", "SM_Rank_Name", display_name="SM Rank, Name"),
+                        proj_col("Fact_Missions", "SM_Battle_Roster", display_name="Roster"),
+                    ]
+                }
+            },
+            sort_def={"sort": [{"field": col_ref("Fact_Missions", "Report_Time"), "direction": "Descending"}]},
+            objects={
+                "columnHeaders": [{"properties": {"fontColor": solid_color("#FFFFFF"), "backColor": solid_color("#1B2A4A"), "fontSize": lit("9D")}}],
+                "values": [{"properties": {"fontSize": lit("9D")}}],
+            },
+            vco=base_vco("Full Mission Tracker Log", "Sorted newest first. Hide or delete this page if sharing a non-PII leadership view."),
+        ),
+    ]
+    write_page("p5_mission_log", "5. Mission Log (CUI)", p5_visuals)
+
+
+def main():
+    clean_old_build()
+    build_shell_files()
+    build_semantic_model()
+    build_report()
+    print(f"Successfully rebuilt upgraded Power BI Project (with Fullerton map & exact SharePoint schema) at: {ROOT}")
+
+
+if __name__ == "__main__":
+    main()

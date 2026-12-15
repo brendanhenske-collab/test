@@ -1,0 +1,183 @@
+/// Multi-zone keypad coordinate lookup pixel-aligned to Fullerton Main Box (A-R: 18x9), A-Series (AA-AT: 15x12), and Fighter Quads (NE/NW/SE/SW).
+table Dim_Keypad_Coords
+	lineageTag: efc19610-ac75-55ba-ac73-d7b600aff6e5
+
+	column Keypad_ID
+		dataType: string
+		lineageTag: 7be0afaf-e1e0-5b19-bacb-89cd7aaaa49a
+		summarizeBy: none
+		sourceColumn: Keypad_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Block_ID
+		dataType: string
+		lineageTag: 1982f534-f435-54be-9dfc-858fa1329b01
+		summarizeBy: none
+		sourceColumn: Block_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Cell_Num
+		dataType: int64
+		lineageTag: 2fd05ef3-3932-5105-90f0-bbb9c823cf77
+		summarizeBy: none
+		sourceColumn: Cell_Num
+
+		annotation SummarizationSetBy = Automatic
+
+	column Grid_Zone
+		dataType: string
+		lineageTag: 181e328f-a137-532d-a800-40448951ba2c
+		summarizeBy: none
+		sourceColumn: Grid_Zone
+
+		annotation SummarizationSetBy = Automatic
+
+	column Grid_Col
+		dataType: int64
+		lineageTag: f9de794b-ef76-5b02-8c21-1ec4093731cc
+		summarizeBy: none
+		sourceColumn: Grid_Col
+
+		annotation SummarizationSetBy = Automatic
+
+	column Grid_Row
+		dataType: int64
+		lineageTag: 3f66cf87-0c77-5af1-a0e9-f5aab0271021
+		summarizeBy: none
+		sourceColumn: Grid_Row
+
+		annotation SummarizationSetBy = Automatic
+
+	column Plot_X
+		dataType: double
+		formatString: 0.00
+		lineageTag: 038d239e-f1c2-5d15-aecc-14e223558a45
+		summarizeBy: none
+		sourceColumn: Plot_X
+
+		annotation SummarizationSetBy = Automatic
+
+	column Plot_Y
+		dataType: double
+		formatString: 0.00
+		lineageTag: 76164989-9fe3-5c4e-9226-902cbd879cd9
+		summarizeBy: none
+		sourceColumn: Plot_Y
+
+		annotation SummarizationSetBy = Automatic
+
+	column Matrix_Col
+		dataType: string
+		lineageTag: f0b59373-b0f8-5a36-933b-7eceeea7312c
+		summarizeBy: none
+		sourceColumn: Matrix_Col
+		sortByColumn: Grid_Col
+
+		annotation SummarizationSetBy = Automatic
+
+	column Matrix_Row
+		dataType: string
+		lineageTag: 59c117f8-6524-5b8e-88c7-1bb9edb9734c
+		summarizeBy: none
+		sourceColumn: Matrix_Row
+		sortByColumn: Matrix_Row_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column Matrix_Row_Sort
+		dataType: int64
+		isHidden
+		lineageTag: e51c0abd-fe8d-5c3f-91ab-bd4380da3481
+		summarizeBy: none
+		sourceColumn: Matrix_Row_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Dim_Keypad_Coords = m
+		mode: import
+		source =
+				let
+				    MainBlocks = {
+				        {"A", 0, 0}, {"B", 1, 0}, {"C", 2, 0}, {"D", 3, 0}, {"E", 4, 0}, {"F", 5, 0},
+				        {"G", 0, 1}, {"H", 1, 1}, {"I", 2, 1}, {"J", 3, 1}, {"K", 4, 1}, {"L", 5, 1},
+				        {"M", 0, 2}, {"N", 1, 2}, {"O", 2, 2}, {"P", 3, 2}, {"Q", 4, 2}, {"R", 5, 2}
+				    },
+				    ASeriesBlocks = {
+				        {"AA", 0, 0}, {"AB", 1, 0}, {"AC", 2, 0}, {"AD", 3, 0}, {"AE", 4, 0},
+				        {"AF", 0, 1}, {"AG", 1, 1}, {"AH", 2, 1}, {"AI", 3, 1}, {"AJ", 4, 1},
+				        {"AK", 0, 2}, {"AL", 1, 2}, {"AM", 2, 2}, {"AN", 3, 2}, {"AO", 4, 2},
+				        {"AP", 0, 3}, {"AQ", 1, 3}, {"AR", 2, 3}, {"AS", 3, 3}, {"AT", 4, 3}
+				    },
+				    BuildZone = (blocks as list, zoneName as text, maxRows as number) as list =>
+				        List.Combine(
+				            List.Transform(
+				                blocks,
+				                (b) =>
+				                    let
+				                        blk = b{0},
+				                        bCol = b{1},
+				                        bRow = b{2}
+				                    in
+				                        List.Transform(
+				                            {1..9},
+				                            (cell) =>
+				                                let
+				                                    subCol = Number.Mod(cell - 1, 3),
+				                                    subRowFromBottom = 2 - Number.IntegerDivide(cell - 1, 3),
+				                                    gridCol = bCol * 3 + subCol + 1,
+				                                    gridRow = bRow * 3 + subRowFromBottom + 1,
+				                                    plotX = Number.From(gridCol) - 0.5,
+				                                    plotY = Number.From(gridRow) - 0.5,
+				                                    matrixRowSort = (maxRows + 1) - gridRow,
+				                                    colLabel = "C" & Text.PadStart(Text.From(gridCol), 2, "0"),
+				                                    rowLabel = "R" & Text.PadStart(Text.From(gridRow), 2, "0")
+				                                in
+				                                    {
+				                                        blk & Text.From(cell),
+				                                        blk,
+				                                        cell,
+				                                        zoneName,
+				                                        gridCol,
+				                                        gridRow,
+				                                        plotX,
+				                                        plotY,
+				                                        colLabel,
+				                                        rowLabel,
+				                                        matrixRowSort
+				                                    }
+				                        )
+				            )
+				        ),
+				    FighterQuadRows = {
+				        {"FQ-NW", "FQ", 1, "Fighter Quad", 1, 2, 0.5, 1.5, "C01", "R02", 1},
+				        {"FQ-NE", "FQ", 2, "Fighter Quad", 2, 2, 1.5, 1.5, "C02", "R02", 1},
+				        {"FQ-SW", "FQ", 3, "Fighter Quad", 1, 1, 0.5, 0.5, "C01", "R01", 2},
+				        {"FQ-SE", "FQ", 4, "Fighter Quad", 2, 1, 1.5, 0.5, "C02", "R01", 2}
+				    },
+				    AllRows = List.Combine({
+				        BuildZone(MainBlocks, "Main Box (Fullerton A-R)", 9),
+				        BuildZone(ASeriesBlocks, "A-Series (AA-AT)", 12),
+				        FighterQuadRows
+				    }),
+				    Result = #table(
+				        type table [
+				            Keypad_ID = text,
+				            Block_ID = text,
+				            Cell_Num = Int64.Type,
+				            Grid_Zone = text,
+				            Grid_Col = Int64.Type,
+				            Grid_Row = Int64.Type,
+				            Plot_X = number,
+				            Plot_Y = number,
+				            Matrix_Col = text,
+				            Matrix_Row = text,
+				            Matrix_Row_Sort = Int64.Type
+				        ],
+				        AllRows
+				    )
+				in
+				    Result
+
+	annotation PBI_ResultType = Table

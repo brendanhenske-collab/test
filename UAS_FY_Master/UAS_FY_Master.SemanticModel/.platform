@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "UAS_FY_Master"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "dea29a18-30c0-5950-b86d-4034d2c28ca3"
+  }
+}

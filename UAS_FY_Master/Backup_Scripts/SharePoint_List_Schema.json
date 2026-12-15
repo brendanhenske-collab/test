@@ -1,0 +1,146 @@
+{
+  "schema_version": "1.0",
+  "list_name_pattern": "Keypad Tracker <YY-RR> (e.g., Keypad Tracker 26-11)",
+  "notes": "Backward-compatible with existing rotations (26-05 through 26-10). Applying these column types on future blank rotation lists dramatically improves data hygiene while keeping the exact workflow OC/Ts already know.",
+  "columns": [
+    {
+      "display_name": "MSN Status",
+      "type": "Choice",
+      "required": true,
+      "default": "Pending",
+      "choices": ["Pending", "Active", "Closed", "Cancelled / Scrubbed"],
+      "allow_fill_in": false,
+      "description": "Set to Pending or Closed. Only Zulu Air or Live Fire sets MSN to Active."
+    },
+    {
+      "display_name": "Report Time",
+      "type": "DateTime",
+      "required": true,
+      "default": "Today / Now",
+      "description": "Date and time mission is reported. Drives automatic R-10..R-1 and T-1..T-14 alignment."
+    },
+    {
+      "display_name": "EST MSN Duration",
+      "type": "SingleLineText",
+      "required": false,
+      "description": "Estimated keypad occupancy duration (e.g., 2 hrs)."
+    },
+    {
+      "display_name": "Mission Closed",
+      "type": "DateTime",
+      "required": false,
+      "description": "Timestamp when aircraft stopped flying for >60 minutes (not flight duration)."
+    },
+    {
+      "display_name": "OC/T Callsign",
+      "type": "SingleLineText",
+      "required": true,
+      "description": "Reporting OC/T callsign."
+    },
+    {
+      "display_name": "CO - BN",
+      "type": "Choice",
+      "required": true,
+      "allow_fill_in": true,
+      "choices": ["1-509th", "1-325", "2-325", "2-508", "1-326", "1-23", "SOFD", "MFRC", "18 EOD", "2F UAS"],
+      "description": "Update choices before R-10 for the rotating BCT. Anything containing 509 / OPFOR maps to RED; all else maps to BLUE."
+    },
+    {
+      "display_name": "Monitoring Net",
+      "type": "SingleLineText",
+      "required": true,
+      "description": "Team internal net actively monitored."
+    },
+    {
+      "display_name": "Aircraft Type",
+      "type": "Choice",
+      "required": true,
+      "allow_fill_in": true,
+      "choices": [
+        "Teal 3/Black Widow",
+        "RQ-28B",
+        "Ghost X",
+        "DJI Mavic",
+        "C100",
+        "SKYLORD",
+        "FPV 10",
+        "FPV 7",
+        "FPV 5",
+        "FPV 3",
+        "TSTORM",
+        "Archer",
+        "Bumblebee",
+        "HELIOS",
+        "HORNET"
+      ],
+      "description": "Select canonical UAS platform or type in new system."
+    },
+    {
+      "display_name": "Launch Keypad",
+      "type": "SingleLineText",
+      "required": true,
+      "description": "Single launch keypad cell (Main Box A1-R9 or A-Series AA1-AT9, e.g., I5 or AH9)."
+    },
+    {
+      "display_name": "MSN Keypad",
+      "type": "SingleLineText",
+      "required": true,
+      "description": "Mission keypad(s). Supports single cells, comma lists, ranges (AK1-9), and slashes (AM1/4/5/7/8)."
+    },
+    {
+      "display_name": "MSN Altitude",
+      "type": "Choice",
+      "required": true,
+      "allow_fill_in": true,
+      "choices": ["SFC-400", "SFC-500", "SFC-700", "1300-1800", "1300-2500", "1500-2400"],
+      "description": "Solid altitude or span in ft AGL. Low = SFC-700; 701-1299 = MEDEVAC Admin Buffer (1000 ft); High = 1300-2500."
+    },
+    {
+      "display_name": "UAS Tracker #",
+      "type": "SingleLineText",
+      "required": false,
+      "description": "Serial number or N/A."
+    },
+    {
+      "display_name": "Total Flights",
+      "type": "Number",
+      "decimals": 0,
+      "required": false,
+      "description": "Whole number of sorties flown (enter 0 if scrubbed; leave blank while Pending)."
+    },
+    {
+      "display_name": "Total flight minutes",
+      "type": "Number",
+      "decimals": 0,
+      "required": false,
+      "description": "Total flight duration in whole minutes (Power BI converts to hours)."
+    },
+    {
+      "display_name": "SM Rank, Name",
+      "type": "SingleLineText",
+      "required": false,
+      "cui_pii": true,
+      "description": "Restricted personnel field — surfaced only on Page 5 (Mission Log CUI)."
+    },
+    {
+      "display_name": "SM Battle Roster",
+      "type": "SingleLineText",
+      "required": false,
+      "cui_pii": true,
+      "description": "Restricted personnel field — surfaced only on Page 5 (Mission Log CUI)."
+    },
+    {
+      "display_name": "Emergency Contact Number",
+      "type": "SingleLineText",
+      "required": false,
+      "cui_pii": true,
+      "description": "Restricted emergency contact — excluded from summary visuals and leadership exports."
+    },
+    {
+      "display_name": "Notes",
+      "type": "MultiLineText",
+      "required": false,
+      "description": "Coordination notes, deconfliction remarks, or weather scrubs."
+    }
+  ]
+}

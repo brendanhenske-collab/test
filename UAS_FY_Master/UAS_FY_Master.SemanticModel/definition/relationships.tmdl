@@ -1,0 +1,19 @@
+relationship c81da9ec-644e-5fa9-862d-d5b757ac8b66
+	fromColumn: Fact_Missions.Rotation
+	toColumn: Dim_Rotations.Rotation
+
+relationship e26946c5-3547-5ebd-983f-eaa7ac4ab92b
+	fromColumn: Fact_Missions.Battle_Period
+	toColumn: Dim_Battle_Period.Battle_Period
+
+relationship 5e624a5a-3eac-599b-b291-15d2338e66b6
+	fromColumn: Fact_Missions.Altitude_Band
+	toColumn: Dim_Altitude_Band.Altitude_Band
+
+relationship a39e015b-021c-586b-91f9-e25ad3179b55
+	fromColumn: Bridge_Mission_Keypads.Mission_Key
+	toColumn: Fact_Missions.Mission_Key
+
+relationship 0c8fedb2-4ff5-5978-bb7f-3403da12684e
+	fromColumn: Bridge_Mission_Keypads.Keypad_ID
+	toColumn: Dim_Keypad_Coords.Keypad_ID

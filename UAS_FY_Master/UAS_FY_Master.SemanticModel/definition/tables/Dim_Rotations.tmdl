@@ -1,0 +1,95 @@
+/// Master FY Rotation Registry. Add one row per monthly rotation with its T-1 Start Date to automatically align R-10 through R-1 and T-1 through T-14.
+table Dim_Rotations
+	lineageTag: 53663600-5507-5b52-aace-d7dbb4a5212d
+
+	column Rotation
+		dataType: string
+		lineageTag: 024e2ef8-a940-5c2e-859e-b6b7ecbe36a0
+		summarizeBy: none
+		sourceColumn: Rotation
+		sortByColumn: Rotation_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column FY
+		dataType: string
+		lineageTag: 22dcd308-f134-5bc0-aaba-f58d92b95dc5
+		summarizeBy: none
+		sourceColumn: FY
+
+		annotation SummarizationSetBy = Automatic
+
+	column T1_Start_Date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: ec94ca16-c549-51b9-85af-17bfbf9bcaa4
+		summarizeBy: none
+		sourceColumn: T1_Start_Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column Rotation_Status
+		dataType: string
+		lineageTag: 49fe2b54-371d-50d9-8e44-947996b7628a
+		summarizeBy: none
+		sourceColumn: Rotation_Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column SharePoint_Site_URL
+		dataType: string
+		lineageTag: 94ade3f2-254c-56f4-8f9a-d6eac5505cfe
+		summarizeBy: none
+		sourceColumn: SharePoint_Site_URL
+
+		annotation SummarizationSetBy = Automatic
+
+	column List_Name
+		dataType: string
+		lineageTag: f7c0935f-9c87-59b8-bcc9-dd91398b646a
+		summarizeBy: none
+		sourceColumn: List_Name
+
+		annotation SummarizationSetBy = Automatic
+
+	column Notes
+		dataType: string
+		lineageTag: 3468401f-ae61-5bfd-a4b4-abad812d8a95
+		summarizeBy: none
+		sourceColumn: Notes
+
+		annotation SummarizationSetBy = Automatic
+
+	column Rotation_Sort
+		dataType: int64
+		isHidden
+		lineageTag: 26f51e58-fe13-51da-b640-b82830da042c
+		summarizeBy: none
+		sourceColumn: Rotation_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Dim_Rotations = m
+		mode: import
+		source =
+				let
+				    Source = #table(
+				        type table [
+				            Rotation = text,
+				            FY = text,
+				            T1_Start_Date = date,
+				            Rotation_Status = text,
+				            SharePoint_Site_URL = text,
+				            List_Name = text,
+				            Notes = text,
+				            Rotation_Sort = Int64.Type
+				        ],
+				        {
+				            {"26-09", "FY26", #date(2026, 7, 19), "Archived (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-09", "Keypad Tracker 26-09", "Synthetic FY26 prior rotation for trend testing", 2609},
+				            {"26-10", "FY26", #date(2026, 8, 23), "Active (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-10", "Keypad Tracker 26-10", "Synthetic FY26 current rotation for testing", 2610}
+				        }
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

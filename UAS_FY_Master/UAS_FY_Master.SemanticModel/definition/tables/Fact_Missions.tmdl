@@ -1,0 +1,446 @@
+/// Normalized UAS mission records combined across all CTC rotations in the Fiscal Year.
+table Fact_Missions
+	lineageTag: f05ca750-7940-574c-b967-b8b772ba66cc
+
+	column Mission_Key
+		dataType: string
+		lineageTag: 70052150-9202-563e-bbf0-84feebb6bdb2
+		summarizeBy: none
+		sourceColumn: Mission_Key
+
+		annotation SummarizationSetBy = Automatic
+
+	column Rotation
+		dataType: string
+		lineageTag: 42925f14-3355-5f44-8cf4-68d1fdf794a5
+		summarizeBy: none
+		sourceColumn: Rotation
+
+		annotation SummarizationSetBy = Automatic
+
+	column FY
+		dataType: string
+		lineageTag: ecb20e43-6a85-58a7-9a1b-2d8ce81f127f
+		summarizeBy: none
+		sourceColumn: FY
+
+		annotation SummarizationSetBy = Automatic
+
+	column MSN_Status
+		dataType: string
+		lineageTag: f3c5ff23-e650-56bf-96e8-98587e32e570
+		summarizeBy: none
+		sourceColumn: MSN_Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column Flight_Status
+		dataType: string
+		lineageTag: 47b05a5b-101b-5d35-ae90-920a2f1e777b
+		summarizeBy: none
+		sourceColumn: Flight_Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column Report_Time
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 3bc88a7e-af11-5e5d-a188-103e0560cffe
+		summarizeBy: none
+		sourceColumn: Report_Time
+
+		annotation SummarizationSetBy = Automatic
+
+	column Report_Date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: b9f1854c-8d79-57b3-ad75-a2dfec102065
+		summarizeBy: none
+		sourceColumn: Report_Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column Mission_Closed
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 6549dc0a-a3e6-585c-a473-57f9d45ad7a2
+		summarizeBy: none
+		sourceColumn: Mission_Closed
+
+		annotation SummarizationSetBy = Automatic
+
+	column EST_MSN_Duration
+		dataType: string
+		lineageTag: bc3f7ad9-3554-5e2f-8ccd-a22d45d0e33e
+		summarizeBy: none
+		sourceColumn: EST_MSN_Duration
+
+		annotation SummarizationSetBy = Automatic
+
+	column OC_T_Callsign
+		dataType: string
+		lineageTag: 2a47cadc-7484-5cdd-b05a-5f454a9e740d
+		summarizeBy: none
+		sourceColumn: OC_T_Callsign
+
+		annotation SummarizationSetBy = Automatic
+
+	column Unit_Raw
+		dataType: string
+		lineageTag: d48a8cc9-b355-5a1e-b7be-57685430312a
+		summarizeBy: none
+		sourceColumn: Unit_Raw
+
+		annotation SummarizationSetBy = Automatic
+
+	column Unit_Clean
+		dataType: string
+		lineageTag: 77af6a67-f84a-599d-97b8-c7d01b9e6876
+		summarizeBy: none
+		sourceColumn: Unit_Clean
+
+		annotation SummarizationSetBy = Automatic
+
+	column Force
+		dataType: string
+		lineageTag: 92857148-301d-56f2-b236-1d8bbbb038a2
+		summarizeBy: none
+		sourceColumn: Force
+
+		annotation SummarizationSetBy = Automatic
+
+	column Aircraft_Raw
+		dataType: string
+		lineageTag: 5ca4212f-183d-5780-9f39-b40fbb933b37
+		summarizeBy: none
+		sourceColumn: Aircraft_Raw
+
+		annotation SummarizationSetBy = Automatic
+
+	column Aircraft_Clean
+		dataType: string
+		lineageTag: b8842eb5-281f-55bb-80ff-1184546abb6d
+		summarizeBy: none
+		sourceColumn: Aircraft_Clean
+
+		annotation SummarizationSetBy = Automatic
+
+	column Launch_Keypad
+		dataType: string
+		lineageTag: 7bd543a0-1f81-5ed6-bdda-23ee09837b96
+		summarizeBy: none
+		sourceColumn: Launch_Keypad
+
+		annotation SummarizationSetBy = Automatic
+
+	column MSN_Keypad_Raw
+		dataType: string
+		lineageTag: 5fb8c5a2-7b25-5a56-a8d8-d122e79ae76f
+		summarizeBy: none
+		sourceColumn: MSN_Keypad_Raw
+
+		annotation SummarizationSetBy = Automatic
+
+	column MSN_Altitude_Raw
+		dataType: string
+		lineageTag: 321a1c42-8a5f-5d40-a2da-d5f1825ebcd4
+		summarizeBy: none
+		sourceColumn: MSN_Altitude_Raw
+
+		annotation SummarizationSetBy = Automatic
+
+	column Alt_Min
+		dataType: int64
+		lineageTag: a8fa24c1-b21b-55e6-9deb-f32f46571efb
+		summarizeBy: none
+		sourceColumn: Alt_Min
+
+		annotation SummarizationSetBy = Automatic
+
+	column Alt_Max
+		dataType: int64
+		lineageTag: 9209c825-651f-5279-a415-0c8cdece7837
+		summarizeBy: none
+		sourceColumn: Alt_Max
+
+		annotation SummarizationSetBy = Automatic
+
+	column Altitude_Band
+		dataType: string
+		lineageTag: f17ba1b6-24e7-55c3-b9a7-3c6e3e014fa5
+		summarizeBy: none
+		sourceColumn: Altitude_Band
+
+		annotation SummarizationSetBy = Automatic
+
+	column Crosses_MEDEVAC_Buffer
+		dataType: string
+		lineageTag: b24b421e-f5d0-5fcb-a8e2-e5c9fa533f99
+		summarizeBy: none
+		sourceColumn: Crosses_MEDEVAC_Buffer
+
+		annotation SummarizationSetBy = Automatic
+
+	column Total_Flights
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 1560b88e-ce6c-53ec-a008-543e333615d5
+		summarizeBy: sum
+		sourceColumn: Total_Flights
+
+		annotation SummarizationSetBy = Automatic
+
+	column Total_Flight_Minutes
+		dataType: double
+		formatString: #,##0.0
+		lineageTag: bf430bb2-639f-5e20-9b02-4136d343b811
+		summarizeBy: sum
+		sourceColumn: Total_Flight_Minutes
+
+		annotation SummarizationSetBy = Automatic
+
+	column Minutes_Outlier_Flag
+		dataType: string
+		lineageTag: 845e3e72-0d7c-5373-8fd4-3f5e1757a24d
+		summarizeBy: none
+		sourceColumn: Minutes_Outlier_Flag
+
+		annotation SummarizationSetBy = Automatic
+
+	column Flight_Hours
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 47facae3-c590-5be2-a495-506815df1e84
+		summarizeBy: sum
+		sourceColumn: Flight_Hours
+
+		annotation SummarizationSetBy = Automatic
+
+	column Monitoring_Net
+		dataType: string
+		lineageTag: c8658d9a-beaf-58eb-b249-982a21c4e9cf
+		summarizeBy: none
+		sourceColumn: Monitoring_Net
+
+		annotation SummarizationSetBy = Automatic
+
+	column UAS_Tracker_Num
+		dataType: string
+		lineageTag: fe25f9c5-c397-57ca-a4aa-d70801b18435
+		summarizeBy: none
+		sourceColumn: UAS_Tracker_Num
+
+		annotation SummarizationSetBy = Automatic
+
+	column SM_Rank_Name
+		dataType: string
+		lineageTag: 81c40868-7dd8-5e83-9e46-88b37b8cc252
+		summarizeBy: none
+		sourceColumn: SM_Rank_Name
+
+		annotation SummarizationSetBy = Automatic
+
+	column SM_Battle_Roster
+		dataType: string
+		lineageTag: fb623700-f309-5195-bcdc-ce7df7108058
+		summarizeBy: none
+		sourceColumn: SM_Battle_Roster
+
+		annotation SummarizationSetBy = Automatic
+
+	column Emergency_Contact
+		dataType: string
+		lineageTag: 5e3a4855-f897-5630-bf8d-be16d92fbd93
+		summarizeBy: none
+		sourceColumn: Emergency_Contact
+
+		annotation SummarizationSetBy = Automatic
+
+	column Notes
+		dataType: string
+		lineageTag: 04ab1bd8-e810-5d6f-ad10-51336308578b
+		summarizeBy: none
+		sourceColumn: Notes
+
+		annotation SummarizationSetBy = Automatic
+
+	column Lost_Crashed
+		dataType: string
+		lineageTag: 0db86941-9edd-5968-b3b2-41bd82146dd0
+		summarizeBy: none
+		sourceColumn: Lost_Crashed
+
+		annotation SummarizationSetBy = Automatic
+
+	column Day_Offset
+		dataType: int64
+		lineageTag: fbed423e-6bc8-5ed2-9c12-90440e2f04d8
+		summarizeBy: none
+		sourceColumn: Day_Offset
+
+		annotation SummarizationSetBy = Automatic
+
+	column Battle_Period
+		dataType: string
+		lineageTag: 022e0d72-6723-57bb-b862-01dd7e5260cf
+		summarizeBy: none
+		sourceColumn: Battle_Period
+
+		annotation SummarizationSetBy = Automatic
+
+	column Keypads_Covered
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 32208dd5-cd3e-5754-ac19-d37bdbcf1046
+		summarizeBy: average
+		sourceColumn: Keypads_Covered
+
+		annotation SummarizationSetBy = Automatic
+
+	column Max_Range_Cells
+		dataType: double
+		formatString: 0.00
+		lineageTag: 2b8f50ed-ffb2-521f-9f2b-04f3e2c1d5fe
+		summarizeBy: average
+		sourceColumn: Max_Range_Cells
+
+		annotation SummarizationSetBy = Automatic
+
+	column Primary_Grid_Zone
+		dataType: string
+		lineageTag: fca9f5a5-e995-51ef-8e62-4b69d2512d0d
+		summarizeBy: none
+		sourceColumn: Primary_Grid_Zone
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Fact_Missions = m
+		mode: import
+		source =
+				let
+				    Combined = Table.Combine({
+				        SRC_Demo_26_09,
+				        SRC_Demo_26_10
+				    }),
+				    JoinedRot = Table.NestedJoin(Combined, {"Rotation"}, Dim_Rotations, {"Rotation"}, "_Rot", JoinKind.LeftOuter),
+				    ExpandedRot = Table.ExpandTableColumn(JoinedRot, "_Rot", {"FY", "T1_Start_Date"}, {"FY", "T1_Start_Date"}),
+				    AddedOffset = Table.AddColumn(
+				        ExpandedRot,
+				        "Day_Offset",
+				        each if [Report_Date] = null or [T1_Start_Date] = null then null
+				             else Duration.Days([Report_Date] - [T1_Start_Date]),
+				        Int64.Type
+				    ),
+				    AddedBP = Table.AddColumn(
+				        AddedOffset,
+				        "Battle_Period",
+				        each
+				            if [Day_Offset] = null then "Unassigned"
+				            else if [Day_Offset] < -10 then "Pre-Rotation"
+				            else if [Day_Offset] <= -1 then "R-" & Text.From(-[Day_Offset])
+				            else if [Day_Offset] <= 13 then "T-" & Text.From([Day_Offset] + 1)
+				            else "Post-Rotation",
+				        type text
+				    ),
+				    CoordLookup = Table.Buffer(Table.SelectColumns(Dim_Keypad_Coords, {"Keypad_ID", "Grid_Zone", "Plot_X", "Plot_Y"})),
+				    CoordRec = Record.FromList(
+				        Table.ToRecords(CoordLookup),
+				        CoordLookup[Keypad_ID]
+				    ),
+				    AddedSpatial = Table.AddColumn(
+				        AddedBP,
+				        "_Spatial",
+				        (row) =>
+				            let
+				                LaunchList = fn_ExpandKeypads(row[Launch_Keypad]),
+				                MsnList = fn_ExpandKeypads(row[MSN_Keypad_Raw]),
+				                AllKps = List.Distinct(List.Combine({LaunchList, MsnList})),
+				                ValidAll = List.Select(AllKps, each Record.HasFields(CoordRec, _)),
+				                KpCount = List.Count(ValidAll),
+				                LaunchId = if List.Count(LaunchList) > 0 and Record.HasFields(CoordRec, LaunchList{0}) then LaunchList{0} else null,
+				                LaunchCoord = if LaunchId <> null then Record.Field(CoordRec, LaunchId) else null,
+				                PrimaryZone =
+				                    if LaunchCoord <> null then LaunchCoord[Grid_Zone]
+				                    else if List.Count(ValidAll) > 0 then Record.Field(CoordRec, ValidAll{0})[Grid_Zone]
+				                    else "Unmapped",
+				                Dists =
+				                    if LaunchCoord = null then {}
+				                    else List.RemoveNulls(
+				                        List.Transform(
+				                            ValidAll,
+				                            (kp) =>
+				                                let c = Record.Field(CoordRec, kp)
+				                                in
+				                                    if c[Grid_Zone] = LaunchCoord[Grid_Zone] then
+				                                        Number.Round(
+				                                            Number.Sqrt(
+				                                                Number.Power(c[Plot_X] - LaunchCoord[Plot_X], 2) +
+				                                                Number.Power(c[Plot_Y] - LaunchCoord[Plot_Y], 2)
+				                                            ),
+				                                            2
+				                                        )
+				                                    else null
+				                        )
+				                    ),
+				                MaxRange = if List.Count(Dists) = 0 then null else List.Max(Dists)
+				            in
+				                [
+				                    Keypads_Covered = KpCount,
+				                    Max_Range_Cells = MaxRange,
+				                    Primary_Grid_Zone = PrimaryZone
+				                ]
+				    ),
+				    ExpandedSpatial = Table.ExpandRecordColumn(
+				        AddedSpatial,
+				        "_Spatial",
+				        {"Keypads_Covered", "Max_Range_Cells", "Primary_Grid_Zone"}
+				    ),
+				    Typed = Table.TransformColumnTypes(
+				        ExpandedSpatial,
+				        {
+				            {"Mission_Key", type text},
+				            {"Rotation", type text},
+				            {"FY", type text},
+				            {"T1_Start_Date", type date},
+				            {"MSN_Status", type text},
+				            {"Flight_Status", type text},
+				            {"Report_Time", type datetime},
+				            {"Report_Date", type date},
+				            {"Mission_Closed", type datetime},
+				            {"EST_MSN_Duration", type text},
+				            {"OC_T_Callsign", type text},
+				            {"Unit_Raw", type text},
+				            {"Unit_Clean", type text},
+				            {"Force", type text},
+				            {"Aircraft_Raw", type text},
+				            {"Aircraft_Clean", type text},
+				            {"Launch_Keypad", type text},
+				            {"MSN_Keypad_Raw", type text},
+				            {"MSN_Altitude_Raw", type text},
+				            {"Alt_Min", Int64.Type},
+				            {"Alt_Max", Int64.Type},
+				            {"Altitude_Band", type text},
+				            {"Crosses_MEDEVAC_Buffer", type text},
+				            {"Total_Flights", Int64.Type},
+				            {"Total_Flight_Minutes", type number},
+				            {"Minutes_Outlier_Flag", type text},
+				            {"Flight_Hours", type number},
+				            {"Monitoring_Net", type text},
+				            {"UAS_Tracker_Num", type text},
+				            {"SM_Rank_Name", type text},
+				            {"SM_Battle_Roster", type text},
+				            {"Emergency_Contact", type text},
+				            {"Notes", type text},
+				            {"Lost_Crashed", type text},
+				            {"Day_Offset", Int64.Type},
+				            {"Battle_Period", type text},
+				            {"Keypads_Covered", Int64.Type},
+				            {"Max_Range_Cells", type number},
+				            {"Primary_Grid_Zone", type text}
+				        }
+				    ),
+				    RemovedHelper = Table.RemoveColumns(Typed, {"T1_Start_Date"})
+				in
+				    RemovedHelper
+
+	annotation PBI_ResultType = Table

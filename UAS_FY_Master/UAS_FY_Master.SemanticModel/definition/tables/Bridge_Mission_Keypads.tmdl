@@ -1,0 +1,192 @@
+/// Exploded mission-to-keypad bridge parsing both Launch and Mission keypads with deterministic jitter coordinates for non-overlapping plotting.
+table Bridge_Mission_Keypads
+	lineageTag: 8484dd9c-a0be-53d2-810e-00ad0c8a10ec
+
+	column Mission_Key
+		dataType: string
+		lineageTag: e1885d66-3e33-5867-ace5-5e078bc75a80
+		summarizeBy: none
+		sourceColumn: Mission_Key
+
+		annotation SummarizationSetBy = Automatic
+
+	column Rotation
+		dataType: string
+		lineageTag: 160ee2e1-9b2f-51d7-8936-9d014dba8b6b
+		summarizeBy: none
+		sourceColumn: Rotation
+
+		annotation SummarizationSetBy = Automatic
+
+	column Keypad_ID
+		dataType: string
+		lineageTag: f7314862-3863-573b-9c90-254408d8e734
+		summarizeBy: none
+		sourceColumn: Keypad_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Location_Role
+		dataType: string
+		lineageTag: 0a29f90e-2393-521e-85bd-f7ee16a41f8b
+		summarizeBy: none
+		sourceColumn: Location_Role
+
+		annotation SummarizationSetBy = Automatic
+
+	column Grid_Zone
+		dataType: string
+		lineageTag: c7480c93-57e6-5d04-ac2e-fb9e7c85b35f
+		summarizeBy: none
+		sourceColumn: Grid_Zone
+
+		annotation SummarizationSetBy = Automatic
+
+	column Aircraft_Clean
+		dataType: string
+		lineageTag: b346c7c8-57fd-5a9c-b535-0d8b23eab55e
+		summarizeBy: none
+		sourceColumn: Aircraft_Clean
+
+		annotation SummarizationSetBy = Automatic
+
+	column Force
+		dataType: string
+		lineageTag: 08ce2f97-a1ee-5938-95e7-3342ea803549
+		summarizeBy: none
+		sourceColumn: Force
+
+		annotation SummarizationSetBy = Automatic
+
+	column Keypad_Point_Key
+		dataType: string
+		lineageTag: cf5bf02c-3f20-5e79-ab88-cc3c5d5838d1
+		summarizeBy: none
+		sourceColumn: Keypad_Point_Key
+
+		annotation SummarizationSetBy = Automatic
+
+	column Plot_X
+		dataType: double
+		formatString: 0.00
+		lineageTag: 714806ea-d6f0-53ae-9803-e02783e6abf4
+		summarizeBy: none
+		sourceColumn: Plot_X
+
+		annotation SummarizationSetBy = Automatic
+
+	column Plot_Y
+		dataType: double
+		formatString: 0.00
+		lineageTag: e222ee61-7055-53b0-a244-47727cc977d1
+		summarizeBy: none
+		sourceColumn: Plot_Y
+
+		annotation SummarizationSetBy = Automatic
+
+	column Jitter_X
+		dataType: double
+		formatString: 0.000
+		lineageTag: c16a3d37-560f-5ab0-9379-6a7d35b60605
+		summarizeBy: none
+		sourceColumn: Jitter_X
+
+		annotation SummarizationSetBy = Automatic
+
+	column Jitter_Y
+		dataType: double
+		formatString: 0.000
+		lineageTag: eb1e8b53-b7cd-5a02-bc0e-b1a17571d8ba
+		summarizeBy: none
+		sourceColumn: Jitter_Y
+
+		annotation SummarizationSetBy = Automatic
+
+	column Mission_Flights
+		dataType: int64
+		lineageTag: 8d2f75f9-4fed-5bb6-8c18-c0d7b79a9fe7
+		summarizeBy: none
+		sourceColumn: Mission_Flights
+
+		annotation SummarizationSetBy = Automatic
+
+	column Mission_Flight_Hours
+		dataType: double
+		lineageTag: e6ed4e01-6070-51f2-8b93-d30a43c3b3ee
+		summarizeBy: none
+		sourceColumn: Mission_Flight_Hours
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Bridge_Mission_Keypads = m
+		mode: import
+		source =
+				let
+				    Base = Table.SelectColumns(
+				        Fact_Missions,
+				        {"Mission_Key", "Rotation", "Aircraft_Clean", "Force", "Launch_Keypad", "MSN_Keypad_Raw", "Total_Flights", "Flight_Hours"}
+				    ),
+				    ExpandedList = Table.AddColumn(
+				        Base,
+				        "_Pairs",
+				        (row) =>
+				            let
+				                L = List.Transform(fn_ExpandKeypads(row[Launch_Keypad]), each [Keypad_ID = _, Location_Role = "Launch"]),
+				                M = List.Transform(fn_ExpandKeypads(row[MSN_Keypad_Raw]), each [Keypad_ID = _, Location_Role = "Mission"])
+				            in
+				                List.Combine({L, M})
+				    ),
+				    ExpandedRows = Table.ExpandListColumn(ExpandedList, "_Pairs"),
+				    NonNullRows = Table.SelectRows(ExpandedRows, each [_Pairs] <> null),
+				    ExpandedRec = Table.ExpandRecordColumn(NonNullRows, "_Pairs", {"Keypad_ID", "Location_Role"}),
+				    JoinedCoords = Table.NestedJoin(ExpandedRec, {"Keypad_ID"}, Dim_Keypad_Coords, {"Keypad_ID"}, "_C", JoinKind.Inner),
+				    WithCoords = Table.ExpandTableColumn(JoinedCoords, "_C", {"Grid_Zone", "Plot_X", "Plot_Y"}),
+				    AddedJitter = Table.AddColumn(
+				        WithCoords,
+				        "_Jit",
+				        (row) =>
+				            let
+				                AcChars = Text.ToList(Text.Upper(if row[Aircraft_Clean] = null then "X" else row[Aircraft_Clean])),
+				                Hash = List.Sum(List.Transform(AcChars, each Character.ToNumber(_))),
+				                Angle = Number.Mod(Hash * 47, 360) * Number.PI / 180.0,
+				                Radius = if row[Location_Role] = "Launch" then 0.14 else 0.28,
+				                Jx = Number.Round(row[Plot_X] + Radius * Number.Cos(Angle), 3),
+				                Jy = Number.Round(row[Plot_Y] + Radius * Number.Sin(Angle), 3),
+				                PtKey = row[Keypad_ID] & " | " & row[Aircraft_Clean] & " (" & row[Location_Role] & ")"
+				            in
+				                [Jitter_X = Jx, Jitter_Y = Jy, Keypad_Point_Key = PtKey]
+				    ),
+				    FinalCols = Table.ExpandRecordColumn(AddedJitter, "_Jit", {"Jitter_X", "Jitter_Y", "Keypad_Point_Key"}),
+				    Renamed = Table.RenameColumns(FinalCols, {{"Total_Flights", "Mission_Flights"}, {"Flight_Hours", "Mission_Flight_Hours"}}),
+				    Selected = Table.SelectColumns(
+				        Renamed,
+				        {
+				            "Mission_Key", "Rotation", "Keypad_ID", "Location_Role", "Grid_Zone",
+				            "Aircraft_Clean", "Force", "Keypad_Point_Key",
+				            "Plot_X", "Plot_Y", "Jitter_X", "Jitter_Y",
+				            "Mission_Flights", "Mission_Flight_Hours"
+				        }
+				    ),
+				    Typed = Table.TransformColumnTypes(
+				        Selected,
+				        {
+				            {"Mission_Key", type text},
+				            {"Rotation", type text},
+				            {"Keypad_ID", type text},
+				            {"Location_Role", type text},
+				            {"Grid_Zone", type text},
+				            {"Aircraft_Clean", type text},
+				            {"Force", type text},
+				            {"Keypad_Point_Key", type text},
+				            {"Plot_X", type number},
+				            {"Plot_Y", type number},
+				            {"Jitter_X", type number},
+				            {"Jitter_Y", type number},
+				            {"Mission_Flights", Int64.Type},
+				            {"Mission_Flight_Hours", type number}
+				        }
+				    )
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

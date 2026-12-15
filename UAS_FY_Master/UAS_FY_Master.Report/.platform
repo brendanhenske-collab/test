@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "UAS_FY_Master"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "761d5439-75b8-550b-91a3-87da37b2d69c"
+  }
+}

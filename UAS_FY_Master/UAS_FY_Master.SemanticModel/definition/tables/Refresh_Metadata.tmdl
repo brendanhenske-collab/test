@@ -1,0 +1,44 @@
+/// Captures the exact timestamp of the most recent successful Power BI data refresh.
+table Refresh_Metadata
+	lineageTag: 6d9f4b19-f667-5c64-a6e9-89e62ccb1154
+
+	column Last_Refresh_UTC
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 0adab487-d335-5375-8edc-55435f8173b2
+		summarizeBy: none
+		sourceColumn: Last_Refresh_UTC
+
+		annotation SummarizationSetBy = Automatic
+
+	column Last_Refresh_Local
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: d4b62a49-121b-5f01-85ba-e217adc50df4
+		summarizeBy: none
+		sourceColumn: Last_Refresh_Local
+
+		annotation SummarizationSetBy = Automatic
+
+	column Last_Refresh_Text
+		dataType: string
+		lineageTag: 585840a7-a17e-5fcd-b1eb-91aa2cb87f9e
+		summarizeBy: none
+		sourceColumn: Last_Refresh_Text
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Refresh_Metadata = m
+		mode: import
+		source =
+				let
+				    NowUtc = DateTimeZone.UtcNow(),
+				    NowLocal = DateTimeZone.LocalNow(),
+				    Result = #table(
+				        type table [Last_Refresh_UTC = datetimezone, Last_Refresh_Local = datetimezone, Last_Refresh_Text = text],
+				        {{NowUtc, NowLocal, DateTimeZone.ToText(NowLocal, "yyyy-MM-dd HH:mm") & " Local"}}
+				    )
+				in
+				    Result
+
+	annotation PBI_ResultType = Table

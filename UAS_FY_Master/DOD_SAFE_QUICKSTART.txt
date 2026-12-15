@@ -1,0 +1,58 @@
+================================================================================
+  UAS FY MASTER POWER BI DASHBOARD — DoD SAFE QUICKSTART (UNCLASSIFIED / DEMO)
+================================================================================
+
+WHAT IS IN THIS PACKAGE:
+  1. UAS_FY_Master.pbip            -> Open directly in Power BI Desktop!
+  2. UAS_FY_Master.SemanticModel/  -> Plain-text TMDL data model, M queries & DAX
+  3. UAS_FY_Master.Report/         -> 5-page PBIR interactive report
+  4. SampleData/                   -> Unclassified synthetic 26-09, 26-10 & blank 26-11 CSVs
+  5. Docs/MONTHLY_ROLLOVER_SOP.md  -> Step-by-step 3-minute monthly rotation setup SOP
+  6. Docs/ARCHITECTURE_AND_IMPROVEMENTS.md -> Gov M365 refresh fix & MSS/Teams analysis
+  7. Backup_Scripts/               -> Standalone Power Query M, DAX, and SharePoint List schema
+
+SECURITY NOTE:
+  - 100% plain-text JSON, TMDL, CSV, and Markdown (no macros, no executables, no binaries).
+  - Contains ZERO real names, phone numbers, CUI records, or satellite imagery.
+  - Built with 100% native Power BI visuals (no third-party custom visuals to approve).
+
+--------------------------------------------------------------------------------
+  TEST IN 60 SECONDS ON YOUR GOV / CUI MACHINE (WORKS 100% OFFLINE!)
+--------------------------------------------------------------------------------
+  1. Unzip this package to a SHORT local path on Windows (avoid OneDrive sync folders
+     and keep path short to stay well under Windows' 260-char path limit):
+       Example:  C:\UAS_BI\UAS_FY_Master\
+
+  2. Double-click:
+       C:\UAS_BI\UAS_FY_Master\UAS_FY_Master.pbip
+     (If Windows asks what app to use, select Microsoft Power BI Desktop.)
+
+  3. Click "Refresh" on the Home ribbon.
+     -> Embedded synthetic demo rotations 26-09 and 26-10 load immediately with
+        zero SharePoint setup needed!
+
+  4. Click through all 5 pages:
+       Page 1: Rotation Overview (R-10..T-14 auto-sorted, RED 509th vs BLUEFOR)
+       Page 2: Keypad Plotter & Airspace Congregation Heatmap (Main Box A-R & A-Series AA-AT)
+       Page 3: System Range, Footprint & MEDEVAC Admin Buffer (701-1299 ft AGL alerts)
+       Page 4: FY Multi-Rotation Trends (side-by-side 26-09 vs 26-10 tempo overlay)
+       Page 5: Mission Log (CUI / restricted personnel view separated from Page 1)
+
+  5. Save a standard .pbix copy anytime via:
+       File -> Save As -> Power BI file (*.pbix)
+
+--------------------------------------------------------------------------------
+  CONNECT TO LIVE TEAMS / SHAREPOINT LISTS (SEE Docs/MONTHLY_ROLLOVER_SOP.md)
+--------------------------------------------------------------------------------
+  When ready to switch from synthetic demo data to live CUI rotation lists:
+    1. Open "Transform Data" (Power Query Editor).
+    2. Edit "Dim_Rotations": enter your Rotation code, FY, and T-1 Start Date.
+       (R-10 through R-1 and T-1 through T-14 auto-align automatically!)
+    3. Duplicate "SRC_SharePoint_TEMPLATE", paste your new Teams SharePoint Site URL,
+       List Name, and Rotation Code.
+    4. Update "Fact_Missions" Table.Combine({...}) to list your live SRC_XX_XX queries
+       (removing SRC_Demo_26_09 and SRC_Demo_26_10).
+    5. Click "Close & Apply" -> sign in with your Organizational Account (CAC/M365).
+    6. Page 2 already embeds your 2174x1093 Fullerton A-R satellite map pixel-locked
+       to X=0..18, Y=0..9 (no manual map alignment required!).
+================================================================================

@@ -1,0 +1,21 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+	annotation PBI_QueryOrder = ["fn_ExpandKeypads", "fn_ParseAltitude", "fn_NormalizeRotationList", "SRC_Demo_26_09", "SRC_Demo_26_10", "SRC_SharePoint_TEMPLATE", "SRC_CSV_TEMPLATE", "Dim_Rotations", "Dim_Battle_Period", "Dim_Altitude_Band", "Dim_Keypad_Coords", "Fact_Missions", "Bridge_Mission_Keypads", "Refresh_Metadata"]
+	annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table Dim_Rotations
+ref table Dim_Battle_Period
+ref table Dim_Altitude_Band
+ref table Dim_Keypad_Coords
+ref table Fact_Missions
+ref table Bridge_Mission_Keypads
+ref table Refresh_Metadata
+ref table _Measures
+
+ref cultureInfo en-US

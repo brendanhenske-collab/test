@@ -1,0 +1,56 @@
+/// Chronologically sorted Battle Periods: Pre-Rotation, R-10 through R-1, T-1 through T-14, and Post-Rotation.
+table Dim_Battle_Period
+	lineageTag: 5efc7cbb-c09d-56ef-8bbd-7530eea8f6b3
+
+	column Battle_Period
+		dataType: string
+		lineageTag: 7219bc5f-f315-55ba-b165-7e6f195ad45e
+		summarizeBy: none
+		sourceColumn: Battle_Period
+		sortByColumn: Period_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column Period_Sort
+		dataType: int64
+		isHidden
+		lineageTag: 3389d081-8af9-545c-b4ea-ff539b824c4f
+		summarizeBy: none
+		sourceColumn: Period_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column Phase
+		dataType: string
+		lineageTag: fe636f17-391d-589c-9d84-69bd4405159a
+		summarizeBy: none
+		sourceColumn: Phase
+
+		annotation SummarizationSetBy = Automatic
+
+	column Day_Offset
+		dataType: int64
+		lineageTag: f76ba9df-7e62-5e76-9129-74550ba4f78a
+		summarizeBy: none
+		sourceColumn: Day_Offset
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Dim_Battle_Period = m
+		mode: import
+		source =
+				let
+				    PreRow = {{"Pre-Rotation", 0, "Pre-Rotation", -99}},
+				    RDays = List.Transform({1..10}, (i) => {"R-" & Text.From(11 - i), i, "RSOI / Reception", -(11 - i)}),
+				    TDays = List.Transform({1..14}, (i) => {"T-" & Text.From(i), 10 + i, "Force-on-Force", i - 1}),
+				    PostRow = {{"Post-Rotation", 25, "Post-Rotation", 99}},
+				    UnkRow = {{"Unassigned", 26, "Unassigned", 999}},
+				    AllRows = List.Combine({PreRow, RDays, TDays, PostRow, UnkRow}),
+				    Result = #table(
+				        type table [Battle_Period = text, Period_Sort = Int64.Type, Phase = text, Day_Offset = Int64.Type],
+				        AllRows
+				    )
+				in
+				    Result
+
+	annotation PBI_ResultType = Table
