@@ -318,13 +318,23 @@ table Fact_Missions
 		mode: import
 		source =
 				let
-				    Combined = Table.Combine({
-				        SRC_Hist_26_05,
-				        SRC_Hist_26_06,
-				        SRC_Hist_26_07,
-				        SRC_Hist_26_10,
-				        SRC_Active_Rotation
-				    }),
+				    IsNewEnabled = Text.Upper(Text.Trim(if p_Enable_New_Rotation = null then "NO" else p_Enable_New_Rotation)) = "YES",
+				    Combined =
+				        if IsNewEnabled then
+				            Table.Combine({
+				                SRC_Hist_26_05,
+				                SRC_Hist_26_06,
+				                SRC_Hist_26_07,
+				                SRC_Hist_26_10,
+				                SRC_Active_Rotation
+				            })
+				        else
+				            Table.Combine({
+				                SRC_Hist_26_05,
+				                SRC_Hist_26_06,
+				                SRC_Hist_26_07,
+				                SRC_Hist_26_10
+				            }),
 				    JoinedRot = Table.NestedJoin(Combined, {"Rotation"}, Dim_Rotations, {"Rotation"}, "_Rot", JoinKind.LeftOuter),
 				    ExpandedRot = Table.ExpandTableColumn(JoinedRot, "_Rot", {"FY", "T1_Start_Date", "RSOI_Days", "FOF_Days", "RD_Days"}),
 				    AddedOffset = Table.AddColumn(

@@ -79,9 +79,9 @@ expression p_New_SharePoint_List_Name =
 
 	annotation PBI_ResultType = Text
 
-/// Fort Polk (31.045N, -93.192W) daily weather mode: Auto (live Open-Meteo API with offline FY26 fallback), Live_OpenMeteo, or Offline_Embedded.
+/// Fort Polk (31.045N, -93.192W) daily weather mode: Offline_Embedded (instant zero-credential FY26 Mar-Sep baseline) or Live_OpenMeteo (pulls live archive through today for 26-11+).
 expression p_Weather_Source_Mode =
-		"Auto" meta [IsParameterQuery=true, List={"Auto", "Live_OpenMeteo", "Offline_Embedded"}, DefaultValue="Auto", Type="Text", IsParameterQueryRequired=false]
+		"Offline_Embedded" meta [IsParameterQuery=true, List={"Offline_Embedded", "Live_OpenMeteo"}, DefaultValue="Offline_Embedded", Type="Text", IsParameterQueryRequired=false]
 	lineageTag: a2b0a776-a36a-5d59-8ba9-65ed7e4eb9a4
 
 	annotation PBI_NavigationStepName = Navigation
@@ -532,7 +532,7 @@ expression SRC_Hist_26_10 =
 
 	annotation PBI_ResultType = Table
 
-/// Offline embedded FY26 Fort Polk (31.045N, -93.192W) daily weather baseline (Mar-Sep 2026, knots & inches) for air-gapped/NIPR resilience.
+/// Offline embedded FY26 Fort Polk (31.045N, -93.192W) daily weather baseline (Mar-Sep 2026, knots & inches) for instant zero-credential refresh.
 expression SRC_Weather_Embedded_FY26 =
 		let
 		    RawCsv = Csv.Document(
@@ -558,6 +558,94 @@ expression SRC_Weather_Embedded_FY26 =
 		in
 		    WithSource
 	lineageTag: a8fe2599-125f-5ba4-8e82-d5a51d970264
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+/// Standalone live public Open-Meteo Archive loader for Fort Polk (31.045N, -93.192W, knots & inches, Accept-Encoding: identity). Activate via p_Weather_Source_Mode = Live_OpenMeteo.
+expression SRC_Weather_Live_OpenMeteo =
+		let
+		    WmoLabel = (code as nullable number) as text =>
+		        if code = null then "Unknown"
+		        else if code = 0 then "Clear Sky"
+		        else if code = 1 or code = 2 or code = 3 then "Partly Cloudy / Overcast"
+		        else if code = 45 or code = 48 then "Fog / Mist"
+		        else if code >= 51 and code <= 57 then "Drizzle"
+		        else if code >= 61 and code <= 67 then "Rain"
+		        else if code >= 80 and code <= 82 then "Rain Showers"
+		        else if code >= 95 and code <= 99 then "Thunderstorm"
+		        else "WMO " & Text.From(code),
+		    EndArchiveDate = Date.AddDays(Date.From(DateTimeZone.UtcNow()), -2),
+		    EndArchiveStr = Date.ToText(if EndArchiveDate < #date(2026, 3, 2) then #date(2026, 3, 2) else EndArchiveDate, "yyyy-MM-dd"),
+		    RawBytes = Web.Contents(
+		        "https://archive-api.open-meteo.com",
+		        [
+		            RelativePath = "v1/archive",
+		            Headers = [#"Accept-Encoding" = "identity"],
+		            Query = [
+		                latitude = "31.045",
+		                longitude = "-93.192",
+		                start_date = "2026-03-01",
+		                end_date = EndArchiveStr,
+		                daily = "precipitation_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,temperature_2m_max,temperature_2m_min,weather_code",
+		                wind_speed_unit = "kn",
+		                precipitation_unit = "inch",
+		                temperature_unit = "fahrenheit",
+		                timezone = "America/Chicago"
+		            ]
+		        ]
+		    ),
+		    JsonDoc = Json.Document(RawBytes),
+		    d = JsonDoc[daily],
+		    times = d[time],
+		    n = List.Count(times),
+		    precips = d[precipitation_sum],
+		    rains = d[rain_sum],
+		    winds = d[wind_speed_10m_max],
+		    gusts = d[wind_gusts_10m_max],
+		    tmaxs = d[temperature_2m_max],
+		    tmins = d[temperature_2m_min],
+		    wmos = d[weather_code],
+		    rows =
+		        if n = 0 then {}
+		        else List.Transform(
+		            {0..n - 1},
+		            (i) =>
+		                let
+		                    wc = if wmos{i} = null then null else Int64.From(wmos{i})
+		                in
+		                    {
+		                        Date.FromText(times{i}),
+		                        if precips{i} = null then 0 else Number.From(precips{i}),
+		                        if rains{i} = null then 0 else Number.From(rains{i}),
+		                        if winds{i} = null then 0 else Number.From(winds{i}),
+		                        if gusts{i} = null then 0 else Number.From(gusts{i}),
+		                        if tmaxs{i} = null then null else Number.From(tmaxs{i}),
+		                        if tmins{i} = null then null else Number.From(tmins{i}),
+		                        wc,
+		                        WmoLabel(wc),
+		                        "Live Open-Meteo (Fort Polk)"
+		                    }
+		        ),
+		    Result = #table(
+		        type table [
+		            Weather_Date = date,
+		            Precip_In = number,
+		            Rain_In = number,
+		            Wind_Max_kt = number,
+		            Wind_Gust_kt = number,
+		            Temp_Max_F = nullable number,
+		            Temp_Min_F = nullable number,
+		            WMO_Code = nullable Int64.Type,
+		            Weather_Desc = text,
+		            Weather_Source = text
+		        ],
+		        rows
+		    )
+		in
+		    Result
+	lineageTag: 79905453-4bc3-5e7d-9b6d-7d1ed1571f77
 
 	annotation PBI_NavigationStepName = Navigation
 

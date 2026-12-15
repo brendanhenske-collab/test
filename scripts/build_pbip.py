@@ -171,6 +171,7 @@ def build_semantic_model():
         "SRC_Hist_26_07",
         "SRC_Hist_26_10",
         "SRC_Weather_Embedded_FY26",
+        "SRC_Weather_Live_OpenMeteo",
         "SRC_Active_Rotation",
         "SRC_SharePoint_TEMPLATE",
         "SRC_CSV_TEMPLATE",
@@ -627,6 +628,87 @@ in
 in
     WithSource"""
 
+    m_weather_live = """let
+    WmoLabel = (code as nullable number) as text =>
+        if code = null then "Unknown"
+        else if code = 0 then "Clear Sky"
+        else if code = 1 or code = 2 or code = 3 then "Partly Cloudy / Overcast"
+        else if code = 45 or code = 48 then "Fog / Mist"
+        else if code >= 51 and code <= 57 then "Drizzle"
+        else if code >= 61 and code <= 67 then "Rain"
+        else if code >= 80 and code <= 82 then "Rain Showers"
+        else if code >= 95 and code <= 99 then "Thunderstorm"
+        else "WMO " & Text.From(code),
+    EndArchiveDate = Date.AddDays(Date.From(DateTimeZone.UtcNow()), -2),
+    EndArchiveStr = Date.ToText(if EndArchiveDate < #date(2026, 3, 2) then #date(2026, 3, 2) else EndArchiveDate, "yyyy-MM-dd"),
+    RawBytes = Web.Contents(
+        "https://archive-api.open-meteo.com",
+        [
+            RelativePath = "v1/archive",
+            Headers = [#"Accept-Encoding" = "identity"],
+            Query = [
+                latitude = "31.045",
+                longitude = "-93.192",
+                start_date = "2026-03-01",
+                end_date = EndArchiveStr,
+                daily = "precipitation_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,temperature_2m_max,temperature_2m_min,weather_code",
+                wind_speed_unit = "kn",
+                precipitation_unit = "inch",
+                temperature_unit = "fahrenheit",
+                timezone = "America/Chicago"
+            ]
+        ]
+    ),
+    JsonDoc = Json.Document(RawBytes),
+    d = JsonDoc[daily],
+    times = d[time],
+    n = List.Count(times),
+    precips = d[precipitation_sum],
+    rains = d[rain_sum],
+    winds = d[wind_speed_10m_max],
+    gusts = d[wind_gusts_10m_max],
+    tmaxs = d[temperature_2m_max],
+    tmins = d[temperature_2m_min],
+    wmos = d[weather_code],
+    rows =
+        if n = 0 then {}
+        else List.Transform(
+            {0..n - 1},
+            (i) =>
+                let
+                    wc = if wmos{i} = null then null else Int64.From(wmos{i})
+                in
+                    {
+                        Date.FromText(times{i}),
+                        if precips{i} = null then 0 else Number.From(precips{i}),
+                        if rains{i} = null then 0 else Number.From(rains{i}),
+                        if winds{i} = null then 0 else Number.From(winds{i}),
+                        if gusts{i} = null then 0 else Number.From(gusts{i}),
+                        if tmaxs{i} = null then null else Number.From(tmaxs{i}),
+                        if tmins{i} = null then null else Number.From(tmins{i}),
+                        wc,
+                        WmoLabel(wc),
+                        "Live Open-Meteo (Fort Polk)"
+                    }
+        ),
+    Result = #table(
+        type table [
+            Weather_Date = date,
+            Precip_In = number,
+            Rain_In = number,
+            Wind_Max_kt = number,
+            Wind_Gust_kt = number,
+            Temp_Max_F = nullable number,
+            Temp_Min_F = nullable number,
+            WMO_Code = nullable Int64.Type,
+            Weather_Desc = text,
+            Weather_Source = text
+        ],
+        rows
+    )
+in
+    Result"""
+
     # Active rotation loader driven directly by Power BI Parameters (Home -> Transform data -> Edit parameters)!
     m_active_rot = """let
     EmptySchema = #table(
@@ -714,7 +796,7 @@ in
         param_block("p_New_FOF_Days", "14", "Number of Force on Force box days (13, 14, or 15 -> T-1..T-15)."),
         param_block("p_New_SharePoint_Site_URL", "", "Paste the new Teams SharePoint Site URL (https://.../sites/Rotation26-11) OR local CSV path when Source Type = CSV."),
         param_block("p_New_SharePoint_List_Name", "Keypad Tracker 26-11", "Exact SharePoint List title in the new Teams channel (ignored when Source Type = CSV)."),
-        param_block("p_Weather_Source_Mode", "Auto", "Fort Polk (31.045N, -93.192W) daily weather mode: Auto (live Open-Meteo API with offline FY26 fallback), Live_OpenMeteo, or Offline_Embedded.", ["Auto", "Live_OpenMeteo", "Offline_Embedded"]),
+        param_block("p_Weather_Source_Mode", "Offline_Embedded", "Fort Polk (31.045N, -93.192W) daily weather mode: Offline_Embedded (instant zero-credential FY26 Mar-Sep baseline) or Live_OpenMeteo (pulls live archive through today for 26-11+).", ["Offline_Embedded", "Live_OpenMeteo"]),
         expr_block("fn_ExpandKeypads", m_expand_keypads, "Function", "Expands JSON MultiChoice arrays, single/range/slash/space/concatenated/whole-block keypads, 0->O typos, and Fighter Quads."),
         expr_block("fn_ParseAltitude", m_parse_altitude, "Function", "Parses altitude text (including SharePoint Admin choice) into Low (SFC-700), Admin Buffer (701-1299), High (1300-2500), and Above 2500."),
         expr_block("fn_NormalizeRotationList", m_normalize_rotation, "Function", "Maps every exact SharePoint Internal Name and Display Name, fixes Excel-mangled unit dates, guards >240h outliers, and tags OPFOR 509th as RED."),
@@ -722,7 +804,8 @@ in
         expr_block("SRC_Hist_26_06", m_hist_2606, "Table", "Archived PII-scrubbed historical missions for Rotation 26-06 (3-101 ABN, 286 closed missions)."),
         expr_block("SRC_Hist_26_07", m_hist_2607, "Table", "Archived PII-scrubbed historical missions for Rotation 26-07 (3-10 MTN, 280 closed missions)."),
         expr_block("SRC_Hist_26_10", m_hist_2610, "Table", "Archived PII-scrubbed historical missions for Rotation 26-10 (2-82 ABN, 301 closed missions)."),
-        expr_block("SRC_Weather_Embedded_FY26", m_weather_embedded, "Table", "Offline embedded FY26 Fort Polk (31.045N, -93.192W) daily weather baseline (Mar-Sep 2026, knots & inches) for air-gapped/NIPR resilience."),
+        expr_block("SRC_Weather_Embedded_FY26", m_weather_embedded, "Table", "Offline embedded FY26 Fort Polk (31.045N, -93.192W) daily weather baseline (Mar-Sep 2026, knots & inches) for instant zero-credential refresh."),
+        expr_block("SRC_Weather_Live_OpenMeteo", m_weather_live, "Table", "Standalone live public Open-Meteo Archive loader for Fort Polk (31.045N, -93.192W, knots & inches, Accept-Encoding: identity). Activate via p_Weather_Source_Mode = Live_OpenMeteo."),
         expr_block("SRC_Active_Rotation", m_active_rot, "Table", "Parameter-driven live loader for the active monthly rotation. Configure via Home -> Transform data -> Edit parameters."),
         expr_block("SRC_SharePoint_TEMPLATE", m_sp_template, "Table", "Optional archive template: duplicate to permanently add additional live SharePoint rotation lists into Fact_Missions."),
         expr_block("SRC_CSV_TEMPLATE", m_csv_template, "Table", "Optional archive template: duplicate to load additional local rotation CSV exports into Fact_Missions."),
@@ -1037,13 +1120,23 @@ in
 
     # --- Fact_Missions ---
     m_fact_missions = """let
-    Combined = Table.Combine({
-        SRC_Hist_26_05,
-        SRC_Hist_26_06,
-        SRC_Hist_26_07,
-        SRC_Hist_26_10,
-        SRC_Active_Rotation
-    }),
+    IsNewEnabled = Text.Upper(Text.Trim(if p_Enable_New_Rotation = null then "NO" else p_Enable_New_Rotation)) = "YES",
+    Combined =
+        if IsNewEnabled then
+            Table.Combine({
+                SRC_Hist_26_05,
+                SRC_Hist_26_06,
+                SRC_Hist_26_07,
+                SRC_Hist_26_10,
+                SRC_Active_Rotation
+            })
+        else
+            Table.Combine({
+                SRC_Hist_26_05,
+                SRC_Hist_26_06,
+                SRC_Hist_26_07,
+                SRC_Hist_26_10
+            }),
     JoinedRot = Table.NestedJoin(Combined, {"Rotation"}, Dim_Rotations, {"Rotation"}, "_Rot", JoinKind.LeftOuter),
     ExpandedRot = Table.ExpandTableColumn(JoinedRot, "_Rot", {"FY", "T1_Start_Date", "RSOI_Days", "FOF_Days", "RD_Days"}),
     AddedOffset = Table.AddColumn(
@@ -1338,144 +1431,16 @@ in
     )
 
     # --- Dim_Weather_Daily (Fort Polk 31.045N, -93.192W / Near KPOE Polk AAF) ---
-    # Hybrid architecture: pulls live public Open-Meteo Archive + Forecast data (zero API key,
-    # knots & inches) using static base hosts + RelativePath/Query for Power BI Service Scheduled
-    # Refresh compatibility, and falls back gracefully to SRC_Weather_Embedded_FY26 if offline/NIPR-blocked.
+    # Clean staging-query separation (zero Formula.Firewall): defaults to Offline_Embedded
+    # (instant zero-credential refresh with complete Mar-Sep 2026 Fort Polk weather) and switches
+    # cleanly to SRC_Weather_Live_OpenMeteo when p_Weather_Source_Mode = "Live_OpenMeteo".
     m_dim_weather = """let
-    Mode = Text.Upper(Text.Trim(if p_Weather_Source_Mode = null then "AUTO" else p_Weather_Source_Mode)),
-    WmoLabel = (code as nullable number) as text =>
-        if code = null then "Unknown"
-        else if code = 0 then "Clear Sky"
-        else if code = 1 or code = 2 or code = 3 then "Partly Cloudy / Overcast"
-        else if code = 45 or code = 48 then "Fog / Mist"
-        else if code >= 51 and code <= 57 then "Drizzle"
-        else if code >= 61 and code <= 67 then "Rain"
-        else if code >= 80 and code <= 82 then "Rain Showers"
-        else if code >= 95 and code <= 99 then "Thunderstorm"
-        else "WMO " & Text.From(code),
-    ParseOpenMeteo = (jsonDoc as record, srcLabel as text) as table =>
-        let
-            d = jsonDoc[daily],
-            times = d[time],
-            n = List.Count(times),
-            precips = d[precipitation_sum],
-            rains = d[rain_sum],
-            winds = d[wind_speed_10m_max],
-            gusts = d[wind_gusts_10m_max],
-            tmaxs = d[temperature_2m_max],
-            tmins = d[temperature_2m_min],
-            wmos = d[weather_code],
-            rows =
-                if n = 0 then {}
-                else List.Transform(
-                    {0..n - 1},
-                    (i) =>
-                        let
-                            wc = if wmos{i} = null then null else Int64.From(wmos{i})
-                        in
-                            {
-                                Date.FromText(times{i}),
-                                if precips{i} = null then 0 else Number.From(precips{i}),
-                                if rains{i} = null then 0 else Number.From(rains{i}),
-                                if winds{i} = null then 0 else Number.From(winds{i}),
-                                if gusts{i} = null then 0 else Number.From(gusts{i}),
-                                if tmaxs{i} = null then null else Number.From(tmaxs{i}),
-                                if tmins{i} = null then null else Number.From(tmins{i}),
-                                wc,
-                                WmoLabel(wc),
-                                srcLabel
-                            }
-                ),
-            tbl = #table(
-                type table [
-                    Weather_Date = date,
-                    Precip_In = number,
-                    Rain_In = number,
-                    Wind_Max_kt = number,
-                    Wind_Gust_kt = number,
-                    Temp_Max_F = nullable number,
-                    Temp_Min_F = nullable number,
-                    WMO_Code = nullable Int64.Type,
-                    Weather_Desc = text,
-                    Weather_Source = text
-                ],
-                rows
-            )
-        in
-            tbl,
-    EndArchiveDate = Date.AddDays(Date.From(DateTimeZone.UtcNow()), -2),
-    EndArchiveStr = Date.ToText(if EndArchiveDate < #date(2026, 3, 2) then #date(2026, 3, 2) else EndArchiveDate, "yyyy-MM-dd"),
-    FetchArchive = () as table =>
-        let
-            RawBytes = Binary.Buffer(
-                Web.Contents(
-                    "https://archive-api.open-meteo.com",
-                    [
-                        RelativePath = "v1/archive",
-                        Headers = [#"Accept-Encoding" = "identity"],
-                        Query = [
-                            latitude = "31.045",
-                            longitude = "-93.192",
-                            start_date = "2026-03-01",
-                            end_date = EndArchiveStr,
-                            daily = "precipitation_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,temperature_2m_max,temperature_2m_min,weather_code",
-                            wind_speed_unit = "kn",
-                            precipitation_unit = "inch",
-                            temperature_unit = "fahrenheit",
-                            timezone = "America/Chicago"
-                        ]
-                    ]
-                )
-            ),
-            RawArch = Json.Document(RawBytes)
-        in
-            Table.Buffer(ParseOpenMeteo(RawArch, "Live Open-Meteo (Fort Polk)")),
-    FetchRecent = () as table =>
-        let
-            RawBytes = Binary.Buffer(
-                Web.Contents(
-                    "https://api.open-meteo.com",
-                    [
-                        RelativePath = "v1/forecast",
-                        Headers = [#"Accept-Encoding" = "identity"],
-                        Query = [
-                            latitude = "31.045",
-                            longitude = "-93.192",
-                            past_days = "5",
-                            forecast_days = "1",
-                            daily = "precipitation_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,temperature_2m_max,temperature_2m_min,weather_code",
-                            wind_speed_unit = "kn",
-                            precipitation_unit = "inch",
-                            temperature_unit = "fahrenheit",
-                            timezone = "America/Chicago"
-                        ]
-                    ]
-                )
-            ),
-            RawRec = Json.Document(RawBytes)
-        in
-            Table.Buffer(ParseOpenMeteo(RawRec, "Live Open-Meteo (Fort Polk)")),
+    Mode = Text.Upper(Text.Trim(if p_Weather_Source_Mode = null then "OFFLINE_EMBEDDED" else p_Weather_Source_Mode)),
     BaseWeather =
-        if Mode = "OFFLINE_EMBEDDED" then
-            SRC_Weather_Embedded_FY26
-        else if Mode = "LIVE_OPENMETEO" then
-            let
-                ArchTbl = FetchArchive(),
-                RecTbl = try FetchRecent() otherwise #table(Table.ColumnNames(ArchTbl), {})
-            in
-                Table.Distinct(Table.Combine({ArchTbl, RecTbl}), {"Weather_Date"})
+        if Mode = "LIVE_OPENMETEO" then
+            SRC_Weather_Live_OpenMeteo
         else
-            let
-                TryArch = try FetchArchive() otherwise null,
-                TryRec = try FetchRecent() otherwise null,
-                LiveParts = List.Select({TryArch, TryRec}, each _ <> null),
-                Merged =
-                    if List.Count(LiveParts) > 0 then
-                        Table.Distinct(Table.Combine(List.Combine({LiveParts, {SRC_Weather_Embedded_FY26}})), {"Weather_Date"})
-                    else
-                        SRC_Weather_Embedded_FY26
-            in
-                Merged,
+            SRC_Weather_Embedded_FY26,
     AddHighWind = Table.AddColumn(BaseWeather, "Is_High_Wind_Day", each if [Wind_Max_kt] >= 15 or [Wind_Gust_kt] >= 20 then "Yes" else "No", type text),
     AddRain = Table.AddColumn(AddHighWind, "Is_Rain_Day", each if [Precip_In] >= 0.10 then "Yes" else "No", type text),
     AddHeavyRain = Table.AddColumn(AddRain, "Is_Heavy_Rain_Day", each if [Precip_In] >= 0.50 then "Yes" else "No", type text),
