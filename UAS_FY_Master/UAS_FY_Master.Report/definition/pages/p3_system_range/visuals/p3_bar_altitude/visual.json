@@ -337,7 +337,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'FLIGHTS BY AIRSPACE ALTITUDE BAND (NO MEDIUM BAND)'"
+                  "Value": "'FLIGHTS BY AIRSPACE ALTITUDE BAND'"
                 }
               }
             },
@@ -382,7 +382,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Low: SFC-700  |  MEDEVAC Buffer: 701-1299 (1000 ft)  |  High: 1300-2500'"
+                  "Value": "'Low: SFC-700  |  Admin Buffer: 701-1299  |  High: 1300-2500  |  Above 2500'"
                 }
               }
             },

@@ -1,0 +1,571 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "p6_txt_guide",
+  "position": {
+    "x": 12,
+    "y": 58,
+    "z": 200,
+    "width": 540,
+    "height": 652,
+    "tabOrder": 200
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "CONNECT A NEW ROTATION LIST (ZERO CODE — 3 STEPS)",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "11.5pt",
+                      "color": "#D9A440"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": " ",
+                    "textStyle": {
+                      "fontSize": "5pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "STEP 1 — Open the Parameter Form",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "10pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "In Power BI Desktop, click ",
+                    "textStyle": {
+                      "fontSize": "9.5pt",
+                      "color": "#8D98A3"
+                    }
+                  },
+                  {
+                    "value": "Home  ->  Transform data (drop-down arrow)  ->  Edit parameters",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "9.5pt",
+                      "color": "#D9A440"
+                    }
+                  },
+                  {
+                    "value": ".",
+                    "textStyle": {
+                      "fontSize": "9.5pt",
+                      "color": "#8D98A3"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": " ",
+                    "textStyle": {
+                      "fontSize": "5pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "STEP 2 — Fill in the New Rotation Fields",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "10pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "• p_Enable_New_Rotation: ",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "9pt",
+                      "color": "#5B8DB8"
+                    }
+                  },
+                  {
+                    "value": "Change from \"No\" to \"Yes\"",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "• p_New_Source_Type: ",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "9pt",
+                      "color": "#5B8DB8"
+                    }
+                  },
+                  {
+                    "value": "\"SharePoint\" (live Teams List) or \"CSV\" (exported file)",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "• p_New_Rotation_Code: ",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "9pt",
+                      "color": "#5B8DB8"
+                    }
+                  },
+                  {
+                    "value": "e.g. 26-11   |   ",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#E8E5DC"
+                    }
+                  },
+                  {
+                    "value": "p_New_MBCT_Unit: ",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "9pt",
+                      "color": "#5B8DB8"
+                    }
+                  },
+                  {
+                    "value": "e.g. 1-101 ABN",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "• p_New_T1_Start_Date: ",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "9pt",
+                      "color": "#5B8DB8"
+                    }
+                  },
+                  {
+                    "value": "YYYY-MM-DD (auto-aligns R-1..R-10, T-1..T-15, RD-1..RD-8)",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "• p_New_RSOI_Days / p_New_FOF_Days: ",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "9pt",
+                      "color": "#5B8DB8"
+                    }
+                  },
+                  {
+                    "value": "Defaults 10 and 14 (adjust per rotation calendar)",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "• p_New_SharePoint_Site_URL: ",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "9pt",
+                      "color": "#5B8DB8"
+                    }
+                  },
+                  {
+                    "value": "Teams SharePoint site URL (or full CSV path if CSV)",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "• p_New_SharePoint_List_Name: ",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "9pt",
+                      "color": "#5B8DB8"
+                    }
+                  },
+                  {
+                    "value": "Exact Teams List display name (blank if CSV)",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": " ",
+                    "textStyle": {
+                      "fontSize": "5pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "STEP 3 — Apply & Refresh",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "10pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Click ",
+                    "textStyle": {
+                      "fontSize": "9.5pt",
+                      "color": "#8D98A3"
+                    }
+                  },
+                  {
+                    "value": "OK  ->  Apply changes",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "9.5pt",
+                      "color": "#7FA65C"
+                    }
+                  },
+                  {
+                    "value": ". Sign in with your Organizational Account if prompted for SharePoint. The new rotation appears automatically in the Registry table on the right and across all 5 operational pages.",
+                    "textStyle": {
+                      "fontSize": "9.5pt",
+                      "color": "#8D98A3"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": " ",
+                    "textStyle": {
+                      "fontSize": "6pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "NEXT MONTH ROLLOVER (KEEPING PRIOR ROTATIONS)",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "10.5pt",
+                      "color": "#D9A440"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "When the active rotation ends and you start a new month:",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#8D98A3"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "1. Export the finished Teams List to CSV or duplicate ",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#E8E5DC"
+                    }
+                  },
+                  {
+                    "value": "SRC_SharePoint_TEMPLATE",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "9pt",
+                      "color": "#5B8DB8"
+                    }
+                  },
+                  {
+                    "value": " in Transform data and freeze it (disable Include in Report Refresh).",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "2. Append its query name to ",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#E8E5DC"
+                    }
+                  },
+                  {
+                    "value": "Fact_Missions",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "9pt",
+                      "color": "#5B8DB8"
+                    }
+                  },
+                  {
+                    "value": " and add its 1-line row to ",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#E8E5DC"
+                    }
+                  },
+                  {
+                    "value": "Dim_Rotations",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "9pt",
+                      "color": "#5B8DB8"
+                    }
+                  },
+                  {
+                    "value": ".",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "3. Point the Edit Parameters form above to the brand-new monthly Teams List — Power BI Service Scheduled Refresh stays enabled automatically!",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#7FA65C"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#1D242B'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#D9A440'"
+                    }
+                  }
+                }
+              }
+            },
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "4D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dropShadow": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'MONTHLY ROTATION ONBOARDING GUIDE'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10.5D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#E8E5DC'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'No M code required for the active rotation — use Edit Parameters'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8.5D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8D98A3'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

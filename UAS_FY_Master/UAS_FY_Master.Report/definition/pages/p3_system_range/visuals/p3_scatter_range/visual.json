@@ -143,11 +143,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "MEDEVAC Buffer Flags"
+                  "Property": "Admin Buffer Missions"
                 }
               },
-              "queryRef": "_Measures.MEDEVAC Buffer Flags",
-              "nativeQueryRef": "MEDEVAC Buffer Flags"
+              "queryRef": "_Measures.Admin Buffer Missions",
+              "nativeQueryRef": "Admin Buffer Missions"
             }
           ]
         }

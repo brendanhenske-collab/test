@@ -1,6 +1,6 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "p3_tbl_medevac",
+  "name": "p3_tbl_altitude",
   "position": {
     "x": 640,
     "y": 388,
@@ -114,12 +114,12 @@
                       "Entity": "Fact_Missions"
                     }
                   },
-                  "Property": "Crosses_MEDEVAC_Buffer"
+                  "Property": "In_Admin_Buffer"
                 }
               },
-              "queryRef": "Fact_Missions.Crosses_MEDEVAC_Buffer",
-              "nativeQueryRef": "Crosses_MEDEVAC_Buffer",
-              "displayName": "MEDEVAC"
+              "queryRef": "Fact_Missions.In_Admin_Buffer",
+              "nativeQueryRef": "In_Admin_Buffer",
+              "displayName": "Buffer"
             },
             {
               "field": {
@@ -149,7 +149,7 @@
                     "Entity": "Fact_Missions"
                   }
                 },
-                "Property": "Crosses_MEDEVAC_Buffer"
+                "Property": "In_Admin_Buffer"
               }
             },
             "direction": "Descending"
@@ -166,7 +166,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#B5564A'"
+                      "Value": "'#D9A440'"
                     }
                   }
                 }
@@ -177,7 +177,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#2A1F1F'"
+                      "Value": "'#232B33'"
                     }
                   }
                 }
@@ -323,7 +323,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#221A1A'"
+                      "Value": "'#1D242B'"
                     }
                   }
                 }
@@ -347,7 +347,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#B5564A'"
+                      "Value": "'#323C46'"
                     }
                   }
                 }
@@ -389,7 +389,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'AIRSPACE ALTITUDE & MEDEVAC BUFFER AUDIT (701-1299 FT)'"
+                  "Value": "'AIRSPACE ALTITUDE BAND AUDIT'"
                 }
               }
             },
@@ -412,7 +412,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#B5564A'"
+                      "Value": "'#E8E5DC'"
                     }
                   }
                 }
@@ -434,7 +434,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Sorted with MEDEVAC Buffer crossings (Yes) at the top'"
+                  "Value": "'Sorted with Admin Buffer (701-1299 ft) missions at top  |  Click any row to cross-filter'"
                 }
               }
             },
@@ -450,7 +450,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#A88985'"
+                      "Value": "'#8D98A3'"
                     }
                   }
                 }

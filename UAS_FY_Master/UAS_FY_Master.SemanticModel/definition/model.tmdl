@@ -6,7 +6,7 @@ model Model
 		legacyRedirects
 		returnErrorValuesAsNull
 
-	annotation PBI_QueryOrder = ["fn_ExpandKeypads", "fn_ParseAltitude", "fn_NormalizeRotationList", "SRC_Demo_26_09", "SRC_Demo_26_10", "SRC_SharePoint_TEMPLATE", "SRC_CSV_TEMPLATE", "Dim_Rotations", "Dim_Battle_Period", "Dim_Altitude_Band", "Dim_Keypad_Coords", "Fact_Missions", "Bridge_Mission_Keypads", "Refresh_Metadata"]
+	annotation PBI_QueryOrder = ["p_Enable_New_Rotation", "p_New_Source_Type", "p_New_Rotation_Code", "p_New_MBCT_Unit", "p_New_T1_Start_Date", "p_New_RSOI_Days", "p_New_FOF_Days", "p_New_SharePoint_Site_URL", "p_New_SharePoint_List_Name", "fn_ExpandKeypads", "fn_ParseAltitude", "fn_NormalizeRotationList", "SRC_Hist_26_05", "SRC_Hist_26_06", "SRC_Hist_26_07", "SRC_Hist_26_10", "SRC_Active_Rotation", "SRC_SharePoint_TEMPLATE", "SRC_CSV_TEMPLATE", "Dim_Rotations", "Dim_Battle_Period", "Dim_Altitude_Band", "Dim_Keypad_Coords", "Fact_Missions", "Bridge_Mission_Keypads", "Refresh_Metadata"]
 	annotation __PBI_TimeIntelligenceEnabled = 0
 
 ref table Dim_Rotations

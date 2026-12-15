@@ -1,6 +1,6 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "p1_kpi_medevac",
+  "name": "p1_opfor_share",
   "position": {
     "x": 1012,
     "y": 58,
@@ -24,12 +24,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "MEDEVAC Buffer Flags"
+                  "Property": "OPFOR Share %"
                 }
               },
-              "queryRef": "_Measures.MEDEVAC Buffer Flags",
-              "nativeQueryRef": "MEDEVAC Buffer Flags",
-              "displayName": "MEDEVAC BUFFER FLAGS (701-1299)"
+              "queryRef": "_Measures.OPFOR Share %",
+              "nativeQueryRef": "OPFOR Share %",
+              "displayName": "OPFOR SHARE OF FLIGHTS"
             }
           ]
         }
@@ -44,7 +44,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D9A440'"
+                      "Value": "'#B5564A'"
                     }
                   }
                 }
@@ -146,7 +146,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D9A440'"
+                      "Value": "'#B5564A'"
                     }
                   }
                 }

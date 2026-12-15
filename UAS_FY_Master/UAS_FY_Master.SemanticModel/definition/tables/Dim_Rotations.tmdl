@@ -1,4 +1,4 @@
-/// Master FY Rotation Registry. Add one row per rotation with T1_Start_Date (and optional RSOI/FOF/RD day lengths) to auto-align R-1..R-10, T-1..T-15, and RD-1..RD-8.
+/// Master FY Rotation Registry (26-05, 26-06, 26-07, 26-10 + active parameter-driven rotation). Automatically aligns R-1..R-10, T-1..T-15, and RD-1..RD-8 from T1_Start_Date.
 table Dim_Rotations
 	lineageTag: 53663600-5507-5b52-aace-d7dbb4a5212d
 
@@ -114,6 +114,28 @@ table Dim_Rotations
 		mode: import
 		source =
 				let
+				    BaseRows = {
+				        {"26-05", "3-82 ABN", "26-05 · 3-82 ABN", "FY26", #date(2026, 3, 11), 10, 13, 8, "Historical (Embedded)", "Archived CSV", "Keypad SUAS Tracker 26-05", "FY26 JRTC Rotation 26-05 (238 closed missions)", 2605},
+				        {"26-06", "3-101 ABN", "26-06 · 3-101 ABN", "FY26", #date(2026, 4, 8), 7, 13, 8, "Historical (Embedded)", "Archived CSV", "Tracker 26-06", "FY26 JRTC Rotation 26-06 (286 closed missions)", 2606},
+				        {"26-07", "3-10 MTN", "26-07 · 3-10 MTN", "FY26", #date(2026, 5, 9), 8, 13, 8, "Historical (Embedded)", "Archived CSV", "UAS Tracker 26-07", "FY26 JRTC Rotation 26-07 (280 closed missions)", 2607},
+				        {"26-10", "2-82 ABN", "26-10 · 2-82 ABN", "FY26", #date(2026, 8, 25), 9, 15, 8, "Historical (Embedded)", "Archived CSV", "Keypad Tracker 26-10", "FY26 JRTC Rotation 26-10 (301 closed missions)", 2610}
+				    },
+				    IsNewEnabled = Text.Upper(Text.Trim(if p_Enable_New_Rotation = null then "NO" else p_Enable_New_Rotation)) = "YES",
+				    NewCode = Text.Trim(if p_New_Rotation_Code = null then "26-11" else p_New_Rotation_Code),
+				    NewMbct = Text.Trim(if p_New_MBCT_Unit = null then "RTU" else p_New_MBCT_Unit),
+				    NewFY = "FY" & Text.Start(NewCode, 2),
+				    NewT1 = try Date.FromText(Text.Trim(p_New_T1_Start_Date)) otherwise #date(2026, 9, 20),
+				    NewRsoi = try Int64.From(Number.FromText(Text.Trim(p_New_RSOI_Days))) otherwise 10,
+				    NewFof = try Int64.From(Number.FromText(Text.Trim(p_New_FOF_Days))) otherwise 14,
+				    NewSort = try Int64.From(Number.FromText(Text.Select(NewCode, {"0".."9"}))) otherwise 9999,
+				    NewUrl = Text.Trim(if p_New_SharePoint_Site_URL = null then "" else p_New_SharePoint_Site_URL),
+				    NewList = Text.Trim(if p_New_SharePoint_List_Name = null then "" else p_New_SharePoint_List_Name),
+				    NewSrcType = Text.Trim(if p_New_Source_Type = null then "SharePoint" else p_New_Source_Type),
+				    NewRows =
+				        if IsNewEnabled and NewUrl <> "" then
+				            {{NewCode, NewMbct, NewCode & " · " & NewMbct, NewFY, NewT1, NewRsoi, NewFof, 8, "Active (" & NewSrcType & ")", NewUrl, NewList, "Added via Edit Parameters", NewSort}}
+				        else {},
+				    AllRows = List.Combine({BaseRows, NewRows}),
 				    Source = #table(
 				        type table [
 				            Rotation = text,
@@ -130,10 +152,7 @@ table Dim_Rotations
 				            Notes = text,
 				            Rotation_Sort = Int64.Type
 				        ],
-				        {
-				            {"26-09", "Demo BCT", "26-09 · Demo BCT", "FY26", #date(2026, 7, 19), 10, 14, 8, "Archived (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-09", "Keypad Tracker 26-09", "Synthetic FY26 prior rotation for trend testing", 2609},
-				            {"26-10", "2-82 ABN", "26-10 · 2-82 ABN", "FY26", #date(2026, 8, 23), 9, 15, 8, "Active (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-10", "Keypad Tracker 26-10", "Synthetic FY26 current rotation for testing", 2610}
-				        }
+				        AllRows
 				    )
 				in
 				    Source

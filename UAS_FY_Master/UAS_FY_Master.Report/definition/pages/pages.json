@@ -5,7 +5,8 @@
     "p2_keypad_map",
     "p3_system_range",
     "p4_fy_trends",
-    "p5_mission_log"
+    "p5_mission_log",
+    "p6_add_rotation"
   ],
   "activePageName": "p1_overview"
 }

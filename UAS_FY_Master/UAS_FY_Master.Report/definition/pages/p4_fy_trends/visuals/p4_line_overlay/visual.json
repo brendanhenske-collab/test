@@ -61,11 +61,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Flight Hours"
+                  "Property": "Flight Hours (Series)"
                 }
               },
-              "queryRef": "_Measures.Flight Hours",
-              "nativeQueryRef": "Flight Hours"
+              "queryRef": "_Measures.Flight Hours (Series)",
+              "nativeQueryRef": "Flight Hours (Series)"
             }
           ]
         }

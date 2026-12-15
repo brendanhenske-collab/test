@@ -1,4 +1,4 @@
-/// Centralized DAX measures for BLUEFOR/OPFOR sorties, flight hours, MEDEVAC buffer deconfliction, 38-block keypad saturation, and system range.
+/// Centralized DAX measures for BLUEFOR/OPFOR sorties, flight hours, altitude bands, 38-block keypad saturation, and system range.
 table _Measures
 	lineageTag: a116cc6e-0948-59a1-9168-0b1240a50605
 
@@ -13,6 +13,12 @@ table _Measures
 		formatString: #,##0.0
 		displayFolder: 01 Core Metrics
 		lineageTag: 8c6b5767-8a05-523c-afea-a13430e94c55
+
+	/// Blank-preserving Flight Hours for line charts so empty battle days automatically hide.
+	measure 'Flight Hours (Series)' = IF(COUNTROWS(Fact_Missions) > 0, DIVIDE(SUM(Fact_Missions[Total_Flight_Minutes]), 60))
+		formatString: #,##0.0
+		displayFolder: 01 Core Metrics
+		lineageTag: 223ccee9-36b3-50d6-a8c4-b6aca7ce9d5b
 
 	/// Count of mission entries in the tracker list.
 	measure 'Mission Records' = COUNTROWS(Fact_Missions)
@@ -50,6 +56,12 @@ table _Measures
 		displayFolder: 02 Force Mix
 		lineageTag: e1802b27-a3dd-59ca-bc7c-f9b6fe2d6f75
 
+	/// Blank-preserving BLUEFOR flights for rotation-day line charts (hides empty days automatically).
+	measure 'BLUEFOR Flights (Series)' = CALCULATE(SUM(Fact_Missions[Total_Flights]), Fact_Missions[Force] = "BLUE")
+		formatString: #,##0
+		displayFolder: 02 Force Mix
+		lineageTag: ef7c7ed2-257c-58de-98f8-1389ebce2f03
+
 	/// Total flight hours executed by BLUEFOR units (all non-509th).
 	measure 'BLUEFOR Flight Hours' = COALESCE(CALCULATE([Flight Hours], Fact_Missions[Force] = "BLUE"), 0)
 		formatString: #,##0.0
@@ -68,6 +80,12 @@ table _Measures
 		displayFolder: 02 Force Mix
 		lineageTag: 3a3319f8-e7df-5a7f-b750-f67b646b5bdc
 
+	/// Blank-preserving OPFOR flights for rotation-day line charts (hides empty days automatically).
+	measure 'OPFOR Flights (Series)' = CALCULATE(SUM(Fact_Missions[Total_Flights]), Fact_Missions[Force] = "RED")
+		formatString: #,##0
+		displayFolder: 02 Force Mix
+		lineageTag: 6aaf7f7a-4bdb-58dd-acc1-b08207e78cc5
+
 	/// Total flight hours executed by OPFOR (1-509th).
 	measure 'OPFOR Flight Hours' = COALESCE(CALCULATE([Flight Hours], Fact_Missions[Force] = "RED"), 0)
 		formatString: #,##0.0
@@ -80,28 +98,28 @@ table _Measures
 		displayFolder: 02 Force Mix
 		lineageTag: e26bedfa-3daa-5849-bc7a-98ce9b38e127
 
-	/// Missions operating in or crossing the 701-1299 ft AGL MEDEVAC Admin Buffer around 1000 ft.
-	measure 'MEDEVAC Buffer Flags' = COALESCE(CALCULATE(COUNTROWS(Fact_Missions), Fact_Missions[Crosses_MEDEVAC_Buffer] = "Yes"), 0)
+	/// Missions operating in or crossing the 701-1299 ft AGL Admin Buffer.
+	measure 'Admin Buffer Missions' = COALESCE(CALCULATE(COUNTROWS(Fact_Missions), Fact_Missions[In_Admin_Buffer] = "Yes"), 0)
 		formatString: #,##0
-		displayFolder: 03 Airspace & Deconfliction
-		lineageTag: 070c6504-c170-5a5c-8f9d-84a4d82d0a25
+		displayFolder: 03 Airspace & Altitude
+		lineageTag: d056d609-302f-588d-9ace-a7009b982b36
 
-	/// Total flights associated with missions entering or crossing the 701-1299 ft MEDEVAC Admin Buffer.
-	measure 'MEDEVAC Buffer Flights' = COALESCE(CALCULATE([Total Flights], Fact_Missions[Crosses_MEDEVAC_Buffer] = "Yes"), 0)
+	/// Total flights associated with missions entering or crossing the 701-1299 ft AGL Admin Buffer.
+	measure 'Admin Buffer Flights' = COALESCE(CALCULATE([Total Flights], Fact_Missions[In_Admin_Buffer] = "Yes"), 0)
 		formatString: #,##0
-		displayFolder: 03 Airspace & Deconfliction
-		lineageTag: 377c6a59-18ae-582f-8473-27d28834ed2b
+		displayFolder: 03 Airspace & Altitude
+		lineageTag: aff7627d-6cba-5403-9b9b-828b4d752ac3
 
 	/// Total flights operating strictly within Low Altitude (SFC-700 ft AGL).
 	measure 'Low Alt Flights (SFC-700)' = COALESCE(CALCULATE([Total Flights], Dim_Altitude_Band[Altitude_Band] = "Low (SFC-700)"), 0)
 		formatString: #,##0
-		displayFolder: 03 Airspace & Deconfliction
+		displayFolder: 03 Airspace & Altitude
 		lineageTag: 1cdea70c-23ad-580a-bdef-2bd72d6a330e
 
 	/// Total flights operating strictly within High Altitude (1300-2500 ft AGL).
 	measure 'High Alt Flights (1300-2500)' = COALESCE(CALCULATE([Total Flights], Dim_Altitude_Band[Altitude_Band] = "High (1300-2500)"), 0)
 		formatString: #,##0
-		displayFolder: 03 Airspace & Deconfliction
+		displayFolder: 03 Airspace & Altitude
 		lineageTag: 4d0f158d-7f2d-53e6-b0d1-745e497487b5
 
 	/// Surveyed X coordinate (0-100) pixel-locked onto the 38-block Fort Polk Bing Hybrid satellite basemap.
@@ -221,6 +239,12 @@ table _Measures
 		formatString: #,##0
 		displayFolder: 04 Keypad & Range
 		lineageTag: 01b12a57-9e60-5a26-bd80-ac92792bf46f
+
+	/// Total number of CTC rotations currently loaded in Dim_Rotations.
+	measure 'Rotations Loaded' = COUNTROWS(Dim_Rotations)
+		formatString: #,##0
+		displayFolder: 05 Metadata
+		lineageTag: 3838aa13-6b9a-5093-a408-198b182eb322
 
 	/// Formatted logged date span across current filter context.
 	measure 'Date Range Display' =

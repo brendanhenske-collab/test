@@ -61,11 +61,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "OPFOR Flights"
+                  "Property": "OPFOR Flights (Series)"
                 }
               },
-              "queryRef": "_Measures.OPFOR Flights",
-              "nativeQueryRef": "OPFOR Flights"
+              "queryRef": "_Measures.OPFOR Flights (Series)",
+              "nativeQueryRef": "OPFOR Flights (Series)"
             }
           ]
         }

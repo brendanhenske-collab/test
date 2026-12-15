@@ -61,11 +61,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "BLUEFOR Flights"
+                  "Property": "BLUEFOR Flights (Series)"
                 }
               },
-              "queryRef": "_Measures.BLUEFOR Flights",
-              "nativeQueryRef": "BLUEFOR Flights"
+              "queryRef": "_Measures.BLUEFOR Flights (Series)",
+              "nativeQueryRef": "BLUEFOR Flights (Series)"
             }
           ]
         }

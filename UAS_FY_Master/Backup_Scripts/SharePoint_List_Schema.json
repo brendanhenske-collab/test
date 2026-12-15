@@ -93,7 +93,7 @@
       "required": true,
       "allow_fill_in": true,
       "choices": ["SFC-400", "SFC-500", "SFC-700", "1300-1800", "1300-2500", "1500-2400"],
-      "description": "Solid altitude or span in ft AGL. Low = SFC-700; 701-1299 = MEDEVAC Admin Buffer (1000 ft); High = 1300-2500."
+      "description": "Solid altitude or span in ft AGL. Low = SFC-700; 701-1299 = Admin Buffer; High = 1300-2500."
     },
     {
       "display_name": "UAS Tracker #",

@@ -37,7 +37,7 @@ RPT_PAGES = os.path.join(RPT_DEF, "pages")
 RPT_BASE_THEMES = os.path.join(RPT_DIR, "StaticResources", "SharedResources", "BaseThemes")
 RPT_REG_RES = os.path.join(RPT_DIR, "StaticResources", "RegisteredResources")
 
-SAMPLE_DIR = os.path.join(ROOT, "SampleData")
+HIST_DIR = os.path.join(ROOT, "HistoricalData")
 ORIG_PBIX = "/home/antigravity/upload/37ad8df3-af37-4c0a-ab11-d3f90c4bd05b/26-10_2.82_UAS_Dashboard.pbix"
 
 SCHEMA_VIZ = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json"
@@ -152,11 +152,23 @@ def build_semantic_model():
         "_Measures",
     ]
     query_order = [
+        "p_Enable_New_Rotation",
+        "p_New_Source_Type",
+        "p_New_Rotation_Code",
+        "p_New_MBCT_Unit",
+        "p_New_T1_Start_Date",
+        "p_New_RSOI_Days",
+        "p_New_FOF_Days",
+        "p_New_SharePoint_Site_URL",
+        "p_New_SharePoint_List_Name",
         "fn_ExpandKeypads",
         "fn_ParseAltitude",
         "fn_NormalizeRotationList",
-        "SRC_Demo_26_09",
-        "SRC_Demo_26_10",
+        "SRC_Hist_26_05",
+        "SRC_Hist_26_06",
+        "SRC_Hist_26_07",
+        "SRC_Hist_26_10",
+        "SRC_Active_Rotation",
         "SRC_SharePoint_TEMPLATE",
         "SRC_CSV_TEMPLATE",
         "Dim_Rotations",
@@ -202,8 +214,10 @@ def build_semantic_model():
         )
     write_utf8(os.path.join(SM_DEF, "relationships.tmdl"), "\n".join(rel_blocks))
 
-    b64_2609 = read_b64(os.path.join(SAMPLE_DIR, "Rotation_26-09_Synthetic.csv"))
-    b64_2610 = read_b64(os.path.join(SAMPLE_DIR, "Rotation_26-10_Synthetic.csv"))
+    b64_2605 = read_b64(os.path.join(HIST_DIR, "Rotation_26-05_Historical.csv"))
+    b64_2606 = read_b64(os.path.join(HIST_DIR, "Rotation_26-06_Historical.csv"))
+    b64_2607 = read_b64(os.path.join(HIST_DIR, "Rotation_26-07_Historical.csv"))
+    b64_2610 = read_b64(os.path.join(HIST_DIR, "Rotation_26-10_Historical.csv"))
 
     # Hardened fn_ExpandKeypads v4: strips JSON MultiChoice ["O5","O6"], fixes 04->O4 typos,
     # carries forward block letters ("O4, 5, 6"), splits space-separated keypads ("P4 P5"),
@@ -306,12 +320,12 @@ def build_semantic_model():
 in
     fn"""
 
-    # Enhanced fn_ParseAltitude: handles numeric spans, SFC/GND, word-only "Low"/"High", AND SharePoint choice "Admin" / "MEDEVAC"!
+    # Enhanced fn_ParseAltitude: handles numeric spans, SFC/GND, word-only "Low"/"High", AND SharePoint choice "Admin"!
     m_parse_altitude = """let
     fn = (rawAlt as nullable text) as record =>
         let
             Raw = if rawAlt = null then "" else Text.Upper(Text.Trim(rawAlt)),
-            IsAdminText = Text.Contains(Raw, "ADMIN") or Text.Contains(Raw, "MEDEVAC"),
+            IsAdminText = Text.Contains(Raw, "ADMIN"),
             SubSfc = Text.Replace(Text.Replace(Text.Replace(Raw, "SURFACE", "0"), "SFC", "0"), "GND", "0"),
             SubSep = Text.Replace(Text.Replace(SubSfc, "TO", "-"), "/", "-"),
             DigitsOnly = Text.Select(SubSep, {"0".."9", "-"}),
@@ -331,15 +345,15 @@ in
                 else if IsHighWord then 2500
                 else if List.Count(Nums) = 0 then null
                 else List.Max(Nums),
-            CrossesMedevac =
+            InAdminBuffer =
                 if IsAdminText or (AltMin <> null and AltMax <> null and AltMin < 1300 and AltMax > 700)
                 then "Yes"
                 else "No",
             Band =
-                if IsAdminText then "MEDEVAC Buffer (701-1299)"
+                if IsAdminText then "Admin Buffer (701-1299)"
                 else if AltMax = null then "Unreported"
                 else if AltMax <= 700 then "Low (SFC-700)"
-                else if AltMin < 1300 and AltMax > 700 then "MEDEVAC Buffer (701-1299)"
+                else if AltMin < 1300 and AltMax > 700 then "Admin Buffer (701-1299)"
                 else if AltMin >= 1300 and AltMax <= 2500 then "High (1300-2500)"
                 else "Above 2500 (>2500)"
         in
@@ -347,7 +361,7 @@ in
                 Alt_Min = AltMin,
                 Alt_Max = AltMax,
                 Altitude_Band = Band,
-                Crosses_MEDEVAC_Buffer = CrossesMedevac
+                In_Admin_Buffer = InAdminBuffer
             ]
 in
     fn"""
@@ -536,7 +550,7 @@ in
                             Alt_Min = AltRec[Alt_Min],
                             Alt_Max = AltRec[Alt_Max],
                             Altitude_Band = AltRec[Altitude_Band],
-                            Crosses_MEDEVAC_Buffer = AltRec[Crosses_MEDEVAC_Buffer],
+                            In_Admin_Buffer = AltRec[In_Admin_Buffer],
                             Total_Flights = FlightsNum,
                             Total_Flight_Minutes = MinsClean,
                             Minutes_Outlier_Flag = MinsOutlier,
@@ -557,7 +571,7 @@ in
                     "Mission_Key", "Rotation", "MSN_Status", "Flight_Status", "Report_Time", "Report_Date",
                     "Mission_Closed", "EST_MSN_Duration", "OC_T_Callsign", "Unit_Raw", "Unit_Clean",
                     "Force", "Aircraft_Raw", "Aircraft_Clean", "Launch_Keypad", "MSN_Keypad_Raw",
-                    "MSN_Altitude_Raw", "Alt_Min", "Alt_Max", "Altitude_Band", "Crosses_MEDEVAC_Buffer",
+                    "MSN_Altitude_Raw", "Alt_Min", "Alt_Max", "Altitude_Band", "In_Admin_Buffer",
                     "Total_Flights", "Total_Flight_Minutes", "Minutes_Outlier_Flag", "Flight_Hours", "Monitoring_Net",
                     "UAS_Tracker_Num", "SM_Rank_Name", "SM_Battle_Roster", "Emergency_Contact", "Notes", "Lost_Crashed"
                 }
@@ -567,25 +581,57 @@ in
 in
     fn"""
 
-    m_demo_2609 = f"""let
+    def make_hist_m(b64_str: str, rot_code: str) -> str:
+        return f"""let
     RawCsv = Csv.Document(
-        Binary.FromText("{b64_2609}", BinaryEncoding.Base64),
+        Binary.FromText("{b64_str}", BinaryEncoding.Base64),
         [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]
     ),
     Promoted = Table.PromoteHeaders(RawCsv, [PromoteAllScalars=true]),
-    Normalized = fn_NormalizeRotationList(Promoted, "26-09")
+    Normalized = fn_NormalizeRotationList(Promoted, "{rot_code}")
 in
     Normalized"""
 
-    m_demo_2610 = f"""let
-    RawCsv = Csv.Document(
-        Binary.FromText("{b64_2610}", BinaryEncoding.Base64),
-        [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]
+    m_hist_2605 = make_hist_m(b64_2605, "26-05")
+    m_hist_2606 = make_hist_m(b64_2606, "26-06")
+    m_hist_2607 = make_hist_m(b64_2607, "26-07")
+    m_hist_2610 = make_hist_m(b64_2610, "26-10")
+
+    # Active rotation loader driven directly by Power BI Parameters (Home -> Transform data -> Edit parameters)!
+    m_active_rot = """let
+    EmptySchema = #table(
+        {
+            "Mission_Key", "Rotation", "MSN_Status", "Flight_Status", "Report_Time", "Report_Date",
+            "Mission_Closed", "EST_MSN_Duration", "OC_T_Callsign", "Unit_Raw", "Unit_Clean",
+            "Force", "Aircraft_Raw", "Aircraft_Clean", "Launch_Keypad", "MSN_Keypad_Raw",
+            "MSN_Altitude_Raw", "Alt_Min", "Alt_Max", "Altitude_Band", "In_Admin_Buffer",
+            "Total_Flights", "Total_Flight_Minutes", "Minutes_Outlier_Flag", "Flight_Hours", "Monitoring_Net",
+            "UAS_Tracker_Num", "SM_Rank_Name", "SM_Battle_Roster", "Emergency_Contact", "Notes", "Lost_Crashed"
+        },
+        {}
     ),
-    Promoted = Table.PromoteHeaders(RawCsv, [PromoteAllScalars=true]),
-    Normalized = fn_NormalizeRotationList(Promoted, "26-10")
+    IsEnabled = Text.Upper(Text.Trim(if p_Enable_New_Rotation = null then "NO" else p_Enable_New_Rotation)) = "YES",
+    SrcType = Text.Upper(Text.Trim(if p_New_Source_Type = null then "SHAREPOINT" else p_New_Source_Type)),
+    RotCode = Text.Trim(if p_New_Rotation_Code = null then "26-11" else p_New_Rotation_Code),
+    UrlOrPath = Text.Trim(if p_New_SharePoint_Site_URL = null then "" else p_New_SharePoint_Site_URL),
+    ListTitle = Text.Trim(if p_New_SharePoint_List_Name = null then "" else p_New_SharePoint_List_Name),
+    Result =
+        if (not IsEnabled) or UrlOrPath = "" then EmptySchema
+        else if SrcType = "CSV" then
+            let
+                RawCsv = Csv.Document(File.Contents(UrlOrPath), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+                Promoted = Table.PromoteHeaders(RawCsv, [PromoteAllScalars=true])
+            in
+                fn_NormalizeRotationList(Promoted, RotCode)
+        else
+            let
+                SiteTables = SharePoint.Tables(UrlOrPath, [Implementation="2.0", ViewMode="All"]),
+                Matched = Table.SelectRows(SiteTables, each Text.Upper(Text.Trim([Title])) = Text.Upper(ListTitle)),
+                RawList = Matched{0}[Items]
+            in
+                fn_NormalizeRotationList(RawList, RotCode)
 in
-    Normalized"""
+    Result"""
 
     m_sp_template = """let
     RotationCode = "26-11",
@@ -599,8 +645,8 @@ in
     Normalized"""
 
     m_csv_template = """let
-    RotationCode = "26-10",
-    CsvFilePath = "C:\\UAS_BI\\Keypad_Tracker_26-10_redacted.csv",
+    RotationCode = "26-11",
+    CsvFilePath = "C:\\UAS_BI\\Keypad_Tracker_26-11.csv",
     RawCsv = Csv.Document(
         File.Contents(CsvFilePath),
         [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]
@@ -620,14 +666,34 @@ in
             f"\tannotation PBI_ResultType = {result_type}\n"
         )
 
+    def param_block(name: str, default_val: str, desc: str, allowed_list: list = None) -> str:
+        list_meta = ""
+        if allowed_list:
+            quoted_vals = ", ".join(f'"{v}"' for v in allowed_list)
+            list_meta = f'List={{{quoted_vals}}}, DefaultValue="{default_val}", '
+        m_expr = f'"{default_val}" meta [IsParameterQuery=true, {list_meta}Type="Text", IsParameterQueryRequired=false]'
+        return expr_block(name, m_expr, "Text", desc)
+
     expr_text = "\n".join([
-        expr_block("fn_ExpandKeypads", m_expand_keypads, "Function", "Expands JSON MultiChoice arrays, single/range/slash/space/concatenated keypads, 0->O typos, and Fighter Quads."),
-        expr_block("fn_ParseAltitude", m_parse_altitude, "Function", "Parses altitude text (including SharePoint Admin choice) into Low (SFC-700), MEDEVAC Buffer (701-1299), High (1300-2500), and Above 2500."),
-        expr_block("fn_NormalizeRotationList", m_normalize_rotation, "Function", "Maps every exact SharePoint Internal Name and Display Name, handles comma-formatted minutes, guards >240h outliers, and tags OPFOR 509th as RED."),
-        expr_block("SRC_Demo_26_09", m_demo_2609, "Table", "Embedded unclassified synthetic data for Rotation 26-09 (works offline immediately; remove once live lists/CSVs are added)."),
-        expr_block("SRC_Demo_26_10", m_demo_2610, "Table", "Embedded unclassified synthetic data for Rotation 26-10 (works offline immediately; remove once live lists/CSVs are added)."),
-        expr_block("SRC_SharePoint_TEMPLATE", m_sp_template, "Table", "Duplicate this query each month, paste the new rotation SharePoint Site URL, List Name, and Rotation Code, then append to Fact_Missions."),
-        expr_block("SRC_CSV_TEMPLATE", m_csv_template, "Table", "Duplicate this query to load archived or redacted local rotation CSV exports (e.g., 26-05, 26-06, 26-10) directly into Fact_Missions."),
+        param_block("p_Enable_New_Rotation", "No", "Set to Yes after filling in the new rotation URL/List Name below to connect and append the new rotation automatically.", ["No", "Yes"]),
+        param_block("p_New_Source_Type", "SharePoint", "Choose SharePoint (live Teams List URL) or CSV (local file path) for the new rotation.", ["SharePoint", "CSV"]),
+        param_block("p_New_Rotation_Code", "26-11", "New rotation code (e.g. 26-11, 27-01)."),
+        param_block("p_New_MBCT_Unit", "1-101 ABN", "Rotational Training Unit / MBCT label shown in slicers and charts (e.g. 1-101 ABN)."),
+        param_block("p_New_T1_Start_Date", "2026-09-20", "Calendar date of T-1 (YYYY-MM-DD). Auto-calculates R-1..R-10, T-1..T-15, and RD-1..RD-8."),
+        param_block("p_New_RSOI_Days", "10", "Number of RSOI days before T-1 (default 10 -> R-1..R-10)."),
+        param_block("p_New_FOF_Days", "14", "Number of Force on Force box days (13, 14, or 15 -> T-1..T-15)."),
+        param_block("p_New_SharePoint_Site_URL", "", "Paste the new Teams SharePoint Site URL (https://.../sites/Rotation26-11) OR local CSV path when Source Type = CSV."),
+        param_block("p_New_SharePoint_List_Name", "Keypad Tracker 26-11", "Exact SharePoint List title in the new Teams channel (ignored when Source Type = CSV)."),
+        expr_block("fn_ExpandKeypads", m_expand_keypads, "Function", "Expands JSON MultiChoice arrays, single/range/slash/space/concatenated/whole-block keypads, 0->O typos, and Fighter Quads."),
+        expr_block("fn_ParseAltitude", m_parse_altitude, "Function", "Parses altitude text (including SharePoint Admin choice) into Low (SFC-700), Admin Buffer (701-1299), High (1300-2500), and Above 2500."),
+        expr_block("fn_NormalizeRotationList", m_normalize_rotation, "Function", "Maps every exact SharePoint Internal Name and Display Name, fixes Excel-mangled unit dates, guards >240h outliers, and tags OPFOR 509th as RED."),
+        expr_block("SRC_Hist_26_05", m_hist_2605, "Table", "Archived PII-scrubbed historical missions for Rotation 26-05 (3-82 ABN, 238 closed missions)."),
+        expr_block("SRC_Hist_26_06", m_hist_2606, "Table", "Archived PII-scrubbed historical missions for Rotation 26-06 (3-101 ABN, 286 closed missions)."),
+        expr_block("SRC_Hist_26_07", m_hist_2607, "Table", "Archived PII-scrubbed historical missions for Rotation 26-07 (3-10 MTN, 280 closed missions)."),
+        expr_block("SRC_Hist_26_10", m_hist_2610, "Table", "Archived PII-scrubbed historical missions for Rotation 26-10 (2-82 ABN, 301 closed missions)."),
+        expr_block("SRC_Active_Rotation", m_active_rot, "Table", "Parameter-driven live loader for the active monthly rotation. Configure via Home -> Transform data -> Edit parameters."),
+        expr_block("SRC_SharePoint_TEMPLATE", m_sp_template, "Table", "Optional archive template: duplicate to permanently add additional live SharePoint rotation lists into Fact_Missions."),
+        expr_block("SRC_CSV_TEMPLATE", m_csv_template, "Table", "Optional archive template: duplicate to load additional local rotation CSV exports into Fact_Missions."),
     ])
     write_utf8(os.path.join(SM_DEF, "expressions.tmdl"), expr_text)
 
@@ -685,7 +751,30 @@ in
         write_utf8(os.path.join(SM_TABLES, f"{table_name}.tmdl"), "\n".join(lines))
 
     # --- Dim_Rotations ---
+    # Includes the 4 real FY26 JRTC rotations + automatically appends the active parameter-driven rotation when enabled!
     m_dim_rotations = """let
+    BaseRows = {
+        {"26-05", "3-82 ABN", "26-05 · 3-82 ABN", "FY26", #date(2026, 3, 11), 10, 13, 8, "Historical (Embedded)", "Archived CSV", "Keypad SUAS Tracker 26-05", "FY26 JRTC Rotation 26-05 (238 closed missions)", 2605},
+        {"26-06", "3-101 ABN", "26-06 · 3-101 ABN", "FY26", #date(2026, 4, 8), 7, 13, 8, "Historical (Embedded)", "Archived CSV", "Tracker 26-06", "FY26 JRTC Rotation 26-06 (286 closed missions)", 2606},
+        {"26-07", "3-10 MTN", "26-07 · 3-10 MTN", "FY26", #date(2026, 5, 9), 8, 13, 8, "Historical (Embedded)", "Archived CSV", "UAS Tracker 26-07", "FY26 JRTC Rotation 26-07 (280 closed missions)", 2607},
+        {"26-10", "2-82 ABN", "26-10 · 2-82 ABN", "FY26", #date(2026, 8, 25), 9, 15, 8, "Historical (Embedded)", "Archived CSV", "Keypad Tracker 26-10", "FY26 JRTC Rotation 26-10 (301 closed missions)", 2610}
+    },
+    IsNewEnabled = Text.Upper(Text.Trim(if p_Enable_New_Rotation = null then "NO" else p_Enable_New_Rotation)) = "YES",
+    NewCode = Text.Trim(if p_New_Rotation_Code = null then "26-11" else p_New_Rotation_Code),
+    NewMbct = Text.Trim(if p_New_MBCT_Unit = null then "RTU" else p_New_MBCT_Unit),
+    NewFY = "FY" & Text.Start(NewCode, 2),
+    NewT1 = try Date.FromText(Text.Trim(p_New_T1_Start_Date)) otherwise #date(2026, 9, 20),
+    NewRsoi = try Int64.From(Number.FromText(Text.Trim(p_New_RSOI_Days))) otherwise 10,
+    NewFof = try Int64.From(Number.FromText(Text.Trim(p_New_FOF_Days))) otherwise 14,
+    NewSort = try Int64.From(Number.FromText(Text.Select(NewCode, {"0".."9"}))) otherwise 9999,
+    NewUrl = Text.Trim(if p_New_SharePoint_Site_URL = null then "" else p_New_SharePoint_Site_URL),
+    NewList = Text.Trim(if p_New_SharePoint_List_Name = null then "" else p_New_SharePoint_List_Name),
+    NewSrcType = Text.Trim(if p_New_Source_Type = null then "SharePoint" else p_New_Source_Type),
+    NewRows =
+        if IsNewEnabled and NewUrl <> "" then
+            {{NewCode, NewMbct, NewCode & " · " & NewMbct, NewFY, NewT1, NewRsoi, NewFof, 8, "Active (" & NewSrcType & ")", NewUrl, NewList, "Added via Edit Parameters", NewSort}}
+        else {},
+    AllRows = List.Combine({BaseRows, NewRows}),
     Source = #table(
         type table [
             Rotation = text,
@@ -702,17 +791,14 @@ in
             Notes = text,
             Rotation_Sort = Int64.Type
         ],
-        {
-            {"26-09", "Demo BCT", "26-09 · Demo BCT", "FY26", #date(2026, 7, 19), 10, 14, 8, "Archived (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-09", "Keypad Tracker 26-09", "Synthetic FY26 prior rotation for trend testing", 2609},
-            {"26-10", "2-82 ABN", "26-10 · 2-82 ABN", "FY26", #date(2026, 8, 23), 9, 15, 8, "Active (Demo)", "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-10", "Keypad Tracker 26-10", "Synthetic FY26 current rotation for testing", 2610}
-        }
+        AllRows
     )
 in
     Source"""
 
     write_table_tmdl(
         "Dim_Rotations",
-        "Master FY Rotation Registry. Add one row per rotation with T1_Start_Date (and optional RSOI/FOF/RD day lengths) to auto-align R-1..R-10, T-1..T-15, and RD-1..RD-8.",
+        "Master FY Rotation Registry (26-05, 26-06, 26-07, 26-10 + active parameter-driven rotation). Automatically aligns R-1..R-10, T-1..T-15, and RD-1..RD-8 from T1_Start_Date.",
         [
             {"name": "Rotation", "type": "string", "sortBy": "Rotation_Sort"},
             {"name": "MBCT_Unit", "type": "string"},
@@ -764,10 +850,10 @@ in
     # --- Dim_Altitude_Band ---
     m_dim_alt = """let
     Result = #table(
-        type table [Altitude_Band = text, Band_Sort = Int64.Type, Is_Buffer_Warning = text, Band_Rule = text],
+        type table [Altitude_Band = text, Band_Sort = Int64.Type, Is_Buffer_Band = text, Band_Rule = text],
         {
             {"Low (SFC-700)", 1, "No", "SFC to 700 ft AGL"},
-            {"MEDEVAC Buffer (701-1299)", 2, "Yes", "701-1299 ft AGL Admin Buffer around MEDEVAC at 1000 ft (or Admin choice)"},
+            {"Admin Buffer (701-1299)", 2, "Yes", "701-1299 ft AGL Admin Buffer (or Admin choice)"},
             {"High (1300-2500)", 3, "No", "1300 to 2500 ft AGL"},
             {"Above 2500 (>2500)", 4, "No", "Greater than 2500 ft AGL"},
             {"Unreported", 5, "No", "Missing or unparseable altitude"}
@@ -778,11 +864,11 @@ in
 
     write_table_tmdl(
         "Dim_Altitude_Band",
-        "Airspace altitude bands with explicit 701-1299 ft MEDEVAC Admin Buffer flagging (no Medium band).",
+        "Airspace altitude bands: Low (SFC-700), Admin Buffer (701-1299), High (1300-2500), Above 2500, and Unreported.",
         [
             {"name": "Altitude_Band", "type": "string", "sortBy": "Band_Sort"},
             {"name": "Band_Sort", "type": "int64", "hidden": True},
-            {"name": "Is_Buffer_Warning", "type": "string"},
+            {"name": "Is_Buffer_Band", "type": "string"},
             {"name": "Band_Rule", "type": "string"},
         ],
         m_dim_alt,
@@ -920,8 +1006,11 @@ in
     # --- Fact_Missions ---
     m_fact_missions = """let
     Combined = Table.Combine({
-        SRC_Demo_26_09,
-        SRC_Demo_26_10
+        SRC_Hist_26_05,
+        SRC_Hist_26_06,
+        SRC_Hist_26_07,
+        SRC_Hist_26_10,
+        SRC_Active_Rotation
     }),
     JoinedRot = Table.NestedJoin(Combined, {"Rotation"}, Dim_Rotations, {"Rotation"}, "_Rot", JoinKind.LeftOuter),
     ExpandedRot = Table.ExpandTableColumn(JoinedRot, "_Rot", {"FY", "T1_Start_Date", "RSOI_Days", "FOF_Days", "RD_Days"}),
@@ -1028,7 +1117,7 @@ in
             {"Alt_Min", Int64.Type},
             {"Alt_Max", Int64.Type},
             {"Altitude_Band", type text},
-            {"Crosses_MEDEVAC_Buffer", type text},
+            {"In_Admin_Buffer", type text},
             {"Total_Flights", Int64.Type},
             {"Total_Flight_Minutes", type number},
             {"Minutes_Outlier_Flag", type text},
@@ -1053,7 +1142,7 @@ in
 
     write_table_tmdl(
         "Fact_Missions",
-        "Normalized UAS mission records combined across all CTC rotations in the Fiscal Year.",
+        "Normalized UAS mission records combined across all historical and active CTC rotations in the Fiscal Year.",
         [
             {"name": "Mission_Key", "type": "string"},
             {"name": "Rotation", "type": "string"},
@@ -1076,7 +1165,7 @@ in
             {"name": "Alt_Min", "type": "int64"},
             {"name": "Alt_Max", "type": "int64"},
             {"name": "Altitude_Band", "type": "string"},
-            {"name": "Crosses_MEDEVAC_Buffer", "type": "string"},
+            {"name": "In_Admin_Buffer", "type": "string"},
             {"name": "Total_Flights", "type": "int64", "summarize": "sum", "format": "#,##0"},
             {"name": "Total_Flight_Minutes", "type": "double", "summarize": "sum", "format": "#,##0.0"},
             {"name": "Minutes_Outlier_Flag", "type": "string"},
@@ -1220,21 +1309,24 @@ in
     measures = [
         {"name": "Total Flights", "folder": "01 Core Metrics", "format": "#,##0", "desc": "Sum of valid reported Total Flights across selected rotations.", "dax": "COALESCE(SUM(Fact_Missions[Total_Flights]), 0)"},
         {"name": "Flight Hours", "folder": "01 Core Metrics", "format": "#,##0.0", "desc": "Sum of valid reported Total Flight Minutes divided by 60.", "dax": "COALESCE(DIVIDE(SUM(Fact_Missions[Total_Flight_Minutes]), 60), 0)"},
+        {"name": "Flight Hours (Series)", "folder": "01 Core Metrics", "format": "#,##0.0", "desc": "Blank-preserving Flight Hours for line charts so empty battle days automatically hide.", "dax": "IF(COUNTROWS(Fact_Missions) > 0, DIVIDE(SUM(Fact_Missions[Total_Flight_Minutes]), 60))"},
         {"name": "Mission Records", "folder": "01 Core Metrics", "format": "#,##0", "desc": "Count of mission entries in the tracker list.", "dax": "COUNTROWS(Fact_Missions)"},
         {"name": "Active Missions", "folder": "01 Core Metrics", "format": "#,##0", "desc": "Count of missions currently in Active status.", "dax": "COALESCE(CALCULATE(COUNTROWS(Fact_Missions), Fact_Missions[MSN_Status] = \"Active\"), 0)"},
         {"name": "Active Aircraft Types", "folder": "01 Core Metrics", "format": "#,##0", "desc": "Count of distinct UAS aircraft types flown under current filters.", "dax": "DISTINCTCOUNT(Fact_Missions[Aircraft_Clean])"},
         {"name": "Avg Flight Min per Sortie", "folder": "01 Core Metrics", "format": "#,##0.0", "desc": "Average flight duration in minutes per reported flight.", "dax": "DIVIDE(SUM(Fact_Missions[Total_Flight_Minutes]), SUM(Fact_Missions[Total_Flights]))"},
         {"name": "BLUEFOR Missions", "folder": "02 Force Mix", "format": "#,##0", "desc": "Missions logged by BLUEFOR rotational training units (all non-509th).", "dax": "COALESCE(CALCULATE([Mission Records], Fact_Missions[Force] = \"BLUE\"), 0)"},
         {"name": "BLUEFOR Flights", "folder": "02 Force Mix", "format": "#,##0", "desc": "Total flights executed by BLUEFOR units (all non-509th).", "dax": "COALESCE(CALCULATE([Total Flights], Fact_Missions[Force] = \"BLUE\"), 0)"},
+        {"name": "BLUEFOR Flights (Series)", "folder": "02 Force Mix", "format": "#,##0", "desc": "Blank-preserving BLUEFOR flights for rotation-day line charts (hides empty days automatically).", "dax": "CALCULATE(SUM(Fact_Missions[Total_Flights]), Fact_Missions[Force] = \"BLUE\")"},
         {"name": "BLUEFOR Flight Hours", "folder": "02 Force Mix", "format": "#,##0.0", "desc": "Total flight hours executed by BLUEFOR units (all non-509th).", "dax": "COALESCE(CALCULATE([Flight Hours], Fact_Missions[Force] = \"BLUE\"), 0)"},
         {"name": "OPFOR Missions", "folder": "02 Force Mix", "format": "#,##0", "desc": "Missions logged by OPFOR (1-509th).", "dax": "COALESCE(CALCULATE([Mission Records], Fact_Missions[Force] = \"RED\"), 0)"},
         {"name": "OPFOR Flights", "folder": "02 Force Mix", "format": "#,##0", "desc": "Total flights executed by OPFOR (1-509th).", "dax": "COALESCE(CALCULATE([Total Flights], Fact_Missions[Force] = \"RED\"), 0)"},
+        {"name": "OPFOR Flights (Series)", "folder": "02 Force Mix", "format": "#,##0", "desc": "Blank-preserving OPFOR flights for rotation-day line charts (hides empty days automatically).", "dax": "CALCULATE(SUM(Fact_Missions[Total_Flights]), Fact_Missions[Force] = \"RED\")"},
         {"name": "OPFOR Flight Hours", "folder": "02 Force Mix", "format": "#,##0.0", "desc": "Total flight hours executed by OPFOR (1-509th).", "dax": "COALESCE(CALCULATE([Flight Hours], Fact_Missions[Force] = \"RED\"), 0)"},
         {"name": "OPFOR Share %", "folder": "02 Force Mix", "format": "0.0%", "desc": "Percentage of total flights flown by OPFOR (RED).", "dax": "DIVIDE([OPFOR Flights], [Total Flights], 0)"},
-        {"name": "MEDEVAC Buffer Flags", "folder": "03 Airspace & Deconfliction", "format": "#,##0", "desc": "Missions operating in or crossing the 701-1299 ft AGL MEDEVAC Admin Buffer around 1000 ft.", "dax": "COALESCE(CALCULATE(COUNTROWS(Fact_Missions), Fact_Missions[Crosses_MEDEVAC_Buffer] = \"Yes\"), 0)"},
-        {"name": "MEDEVAC Buffer Flights", "folder": "03 Airspace & Deconfliction", "format": "#,##0", "desc": "Total flights associated with missions entering or crossing the 701-1299 ft MEDEVAC Admin Buffer.", "dax": "COALESCE(CALCULATE([Total Flights], Fact_Missions[Crosses_MEDEVAC_Buffer] = \"Yes\"), 0)"},
-        {"name": "Low Alt Flights (SFC-700)", "folder": "03 Airspace & Deconfliction", "format": "#,##0", "desc": "Total flights operating strictly within Low Altitude (SFC-700 ft AGL).", "dax": "COALESCE(CALCULATE([Total Flights], Dim_Altitude_Band[Altitude_Band] = \"Low (SFC-700)\"), 0)"},
-        {"name": "High Alt Flights (1300-2500)", "folder": "03 Airspace & Deconfliction", "format": "#,##0", "desc": "Total flights operating strictly within High Altitude (1300-2500 ft AGL).", "dax": "COALESCE(CALCULATE([Total Flights], Dim_Altitude_Band[Altitude_Band] = \"High (1300-2500)\"), 0)"},
+        {"name": "Admin Buffer Missions", "folder": "03 Airspace & Altitude", "format": "#,##0", "desc": "Missions operating in or crossing the 701-1299 ft AGL Admin Buffer.", "dax": "COALESCE(CALCULATE(COUNTROWS(Fact_Missions), Fact_Missions[In_Admin_Buffer] = \"Yes\"), 0)"},
+        {"name": "Admin Buffer Flights", "folder": "03 Airspace & Altitude", "format": "#,##0", "desc": "Total flights associated with missions entering or crossing the 701-1299 ft AGL Admin Buffer.", "dax": "COALESCE(CALCULATE([Total Flights], Fact_Missions[In_Admin_Buffer] = \"Yes\"), 0)"},
+        {"name": "Low Alt Flights (SFC-700)", "folder": "03 Airspace & Altitude", "format": "#,##0", "desc": "Total flights operating strictly within Low Altitude (SFC-700 ft AGL).", "dax": "COALESCE(CALCULATE([Total Flights], Dim_Altitude_Band[Altitude_Band] = \"Low (SFC-700)\"), 0)"},
+        {"name": "High Alt Flights (1300-2500)", "folder": "03 Airspace & Altitude", "format": "#,##0", "desc": "Total flights operating strictly within High Altitude (1300-2500 ft AGL).", "dax": "COALESCE(CALCULATE([Total Flights], Dim_Altitude_Band[Altitude_Band] = \"High (1300-2500)\"), 0)"},
         {"name": "Fort Polk Map X", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Surveyed X coordinate (0-100) pixel-locked onto the 38-block Fort Polk Bing Hybrid satellite basemap.", "dax": "CALCULATE(AVERAGE(Bridge_Mission_Keypads[Map_X]), Bridge_Mission_Keypads[Is_On_Map] = \"Yes\")"},
         {"name": "Fort Polk Map Y", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Surveyed Y coordinate (0-100) pixel-locked onto the 38-block Fort Polk Bing Hybrid satellite basemap.", "dax": "CALCULATE(AVERAGE(Bridge_Mission_Keypads[Map_Y]), Bridge_Mission_Keypads[Is_On_Map] = \"Yes\")"},
         {"name": "Avg Plot X", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Jittered logical X coordinate across keypad zones.", "dax": "AVERAGE(Bridge_Mission_Keypads[Jitter_X])"},
@@ -1251,6 +1343,7 @@ in
         {"name": "Avg Max Range (Cells)", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Average Euclidean distance in keypad cells from Launch Keypad to farthest Mission Keypad.", "dax": "AVERAGE(Fact_Missions[Max_Range_Cells])"},
         {"name": "Peak Range Observed (Cells)", "folder": "04 Keypad & Range", "format": "0.00", "desc": "Maximum Launch-to-Mission distance in keypad cells observed under current filters.", "dax": "MAX(Fact_Missions[Max_Range_Cells])"},
         {"name": "Congested Keypads (3+ Systems)", "folder": "04 Keypad & Range", "format": "#,##0", "desc": "Count of keypads where 3 or more distinct aircraft types are congregating.", "dax": "COUNTROWS(\n    FILTER(\n        VALUES(Dim_Keypad_Coords[Keypad_ID]),\n        [Keypad Distinct Systems] >= 3\n    )\n)"},
+        {"name": "Rotations Loaded", "folder": "05 Metadata", "format": "#,##0", "desc": "Total number of CTC rotations currently loaded in Dim_Rotations.", "dax": "COUNTROWS(Dim_Rotations)"},
         {"name": "Date Range Display", "folder": "05 Metadata", "desc": "Formatted logged date span across current filter context.", "dax": "VAR _MinD = MIN(Fact_Missions[Report_Date])\nVAR _MaxD = MAX(Fact_Missions[Report_Date])\nRETURN\n    IF(ISBLANK(_MinD), \"NO DATA\", FORMAT(_MinD, \"M/d/yy\") & \" - \" & FORMAT(_MaxD, \"M/d/yy\"))"},
         {"name": "Last Refresh Display", "folder": "05 Metadata", "desc": "Formatted timestamp of the last successful data refresh.", "dax": "MAX(Refresh_Metadata[Last_Refresh_Text])"},
         {"name": "Selected Rotations Label", "folder": "05 Metadata", "desc": "Displays which rotation(s) are currently selected.", "dax": "VAR _Cnt = DISTINCTCOUNT(Dim_Rotations[Rotation])\nRETURN\n    IF(\n        _Cnt = 1,\n        SELECTEDVALUE(Dim_Rotations[Rotation_Label]),\n        _Cnt & \" Rotations Selected\"\n    )"},
@@ -1258,7 +1351,7 @@ in
 
     write_table_tmdl(
         "_Measures",
-        "Centralized DAX measures for BLUEFOR/OPFOR sorties, flight hours, MEDEVAC buffer deconfliction, 38-block keypad saturation, and system range.",
+        "Centralized DAX measures for BLUEFOR/OPFOR sorties, flight hours, altitude bands, 38-block keypad saturation, and system range.",
         [{"name": "_Dummy", "type": "int64", "hidden": True}],
         "let\n    Source = #table(type table [_Dummy = Int64.Type], {{1}})\nin\n    Source",
         measures=measures,
@@ -1446,6 +1539,7 @@ def make_card(
     bg_color: str = C_PANEL,
     border_color: str = C_BORDER,
     font_size: str = "18D",
+    show_category_label: bool = True,
 ) -> dict:
     return make_visual(
         name=name,
@@ -1454,10 +1548,103 @@ def make_card(
         query_state={"Values": {"projections": [proj_meas("_Measures", measure_name, display_name=label_override)]}},
         objects={
             "labels": [{"properties": {"color": solid_color(value_color), "fontSize": lit(font_size), "bold": lit("true"), "labelDisplayUnits": lit("1D")}}],
-            "categoryLabels": [{"properties": {"show": lit("true"), "color": solid_color(C_TEXT_DIM), "fontSize": lit("8.5D")}}],
+            "categoryLabels": [{"properties": {"show": lit("true" if show_category_label else "false"), "color": solid_color(C_TEXT_DIM), "fontSize": lit("8.5D")}}],
         },
         vco=base_vco(title=None, show_border=True, bg_color=bg_color, border_color=border_color),
     )
+
+
+def make_action_button(
+    name: str,
+    pos: tuple,
+    label: str,
+    target_page_id: str,
+    tooltip: str,
+    fill_color: str = C_AMBER,
+    text_color: str = C_BG,
+    border_color: str = C_AMBER,
+) -> dict:
+    x, y, w, h, z = pos
+    return {
+        "$schema": SCHEMA_VIZ,
+        "name": name,
+        "position": {"x": x, "y": y, "z": z, "width": w, "height": h, "tabOrder": z},
+        "howCreated": "InsertVisualButton",
+        "visual": {
+            "visualType": "actionButton",
+            "objects": {
+                "icon": [
+                    {"properties": {"shapeType": lit("'blank'")}, "selector": {"id": "default"}},
+                ],
+                "text": [
+                    {"properties": {"show": lit("true")}},
+                    {
+                        "properties": {
+                            "text": lit(f"'{label}'"),
+                            "fontColor": solid_color(text_color),
+                            "fontSize": lit("10D"),
+                            "bold": lit("true"),
+                            "horizontalAlignment": lit("'center'"),
+                            "verticalAlignment": lit("'middle'"),
+                        },
+                        "selector": {"id": "default"},
+                    },
+                ],
+                "fill": [
+                    {"properties": {"show": lit("true")}},
+                    {
+                        "properties": {
+                            "fillColor": solid_color(fill_color),
+                            "transparency": lit("0D"),
+                        },
+                        "selector": {"id": "default"},
+                    },
+                ],
+                "outline": [
+                    {"properties": {"show": lit("true")}},
+                    {
+                        "properties": {
+                            "lineColor": solid_color(border_color),
+                            "weight": lit("1D"),
+                            "roundEdge": lit("4D"),
+                        },
+                        "selector": {"id": "default"},
+                    },
+                ],
+            },
+            "visualContainerObjects": {
+                "background": [{"properties": {"show": lit("false")}}],
+                "border": [{"properties": {"show": lit("false")}}],
+                "dropShadow": [{"properties": {"show": lit("false")}}],
+                "title": [{"properties": {"show": lit("false")}}],
+                "visualLink": [
+                    {
+                        "properties": {
+                            "show": lit("true"),
+                            "type": lit("'PageNavigation'"),
+                            "navigationSection": lit(f"'{target_page_id}'"),
+                            "tooltip": lit(f"'{tooltip}'"),
+                        }
+                    }
+                ],
+            },
+            "drillFilterOtherVisuals": True,
+        },
+    }
+
+
+def make_textbox(name: str, pos: tuple, paragraphs: list, vco: dict = None) -> dict:
+    x, y, w, h, z = pos
+    return {
+        "$schema": SCHEMA_VIZ,
+        "name": name,
+        "position": {"x": x, "y": y, "z": z, "width": w, "height": h, "tabOrder": z},
+        "visual": {
+            "visualType": "textbox",
+            "objects": {"general": [{"properties": {"paragraphs": paragraphs}}]},
+            "visualContainerObjects": vco if vco is not None else base_vco(title=None, show_border=True, bg_color=C_PANEL, border_color=C_BORDER),
+        },
+    }
 
 
 def make_slicer(name: str, pos: tuple, entity: str, prop: str, header_text: str, mode: str = "Dropdown") -> dict:
@@ -1578,9 +1765,10 @@ def build_report():
     pages_spec = [
         ("p1_overview", "1. UAS Flight Operations"),
         ("p2_keypad_map", "2. Keypad Saturation Map"),
-        ("p3_system_range", "3. System Range & MEDEVAC"),
+        ("p3_system_range", "3. System Range & Altitude"),
         ("p4_fy_trends", "4. FY Rotation Trends"),
         ("p5_mission_log", "5. Mission Log (CUI)"),
+        ("p6_add_rotation", "6. + Add Rotation"),
     ]
     write_json(
         os.path.join(RPT_PAGES, "pages.json"),
@@ -1604,15 +1792,35 @@ def build_report():
         for v in visuals:
             write_json(os.path.join(pdir, "visuals", v["name"], "visual.json"), v)
 
-    # --- PAGE 1: UAS FLIGHT OPERATIONS (Matches Tactical Dark Ops HTML Layout!) ---
+    # --- PAGE 1: UAS FLIGHT OPERATIONS (Tactical Dark Ops Layout + Add Rotation Button) ---
     p1_visuals = [
         make_header_banner(
             "p1_banner",
             "UAS FLIGHT OPERATIONS",
             "R-1..R-10 RSOI  ·  T-1..T-15 FOF  ·  RD-1..RD-8 Redeploy  |  OPFOR (1-509th) Separated from BLUEFOR",
-            width=1052,
+            width=920,
         ),
-        make_card("p1_chip_dates", (1072, 8, 196, 42, 110), "Date Range Display", "LOGGED RANGE", C_AMBER, C_TOPBAR, C_BORDER, font_size="12D"),
+        make_card(
+            "p1_chip_dates",
+            (940, 8, 170, 42, 110),
+            "Date Range Display",
+            "LOGGED RANGE",
+            C_AMBER,
+            C_TOPBAR,
+            C_BORDER,
+            font_size="11D",
+            show_category_label=False,
+        ),
+        make_action_button(
+            "p1_btn_add_rot",
+            (1118, 8, 150, 42, 120),
+            "+ ADD ROTATION",
+            "p6_add_rotation",
+            "Open the Add Rotation Data Source panel (Ctrl+Click in Desktop, Click in Service)",
+            fill_color=C_AMBER,
+            text_color=C_BG,
+            border_color=C_AMBER,
+        ),
         # Left Tactical Sidebar (matches HTML .sidebar)
         make_slicer("p1_sl_rot", (12, 58, 204, 146, 200), "Dim_Rotations", "Rotation_Label", "ROTATION / MBCT", "Basic"),
         make_slicer("p1_sl_ac", (12, 212, 204, 214, 210), "Fact_Missions", "Aircraft_Clean", "AIRCRAFT TYPE", "Basic"),
@@ -1624,13 +1832,13 @@ def build_report():
         make_card("p1_opfor_msn", (226, 58, 254, 62, 300), "OPFOR Missions", "OPFOR (1-509TH) MISSIONS", C_TEXT, C_OPFOR_CARD, C_RED, font_size="17D"),
         make_card("p1_opfor_flt", (488, 58, 254, 62, 310), "OPFOR Flights", "OPFOR (1-509TH) FLIGHTS", C_RED, C_OPFOR_CARD, C_RED, font_size="17D"),
         make_card("p1_opfor_hrs", (750, 58, 254, 62, 320), "OPFOR Flight Hours", "OPFOR (1-509TH) FLT HRS", C_TEXT, C_OPFOR_CARD, C_RED, font_size="17D"),
-        make_card("p1_kpi_medevac", (1012, 58, 256, 62, 330), "MEDEVAC Buffer Flags", "MEDEVAC BUFFER FLAGS (701-1299)", C_AMBER, C_OPFOR_CARD, C_AMBER, font_size="17D"),
+        make_card("p1_opfor_share", (1012, 58, 256, 62, 330), "OPFOR Share %", "OPFOR SHARE OF FLIGHTS", C_RED, C_OPFOR_CARD, C_RED, font_size="17D"),
         # BLUEFOR Rotational Training Unit KPI Row
         make_card("p1_blue_msn", (226, 128, 254, 64, 340), "BLUEFOR Missions", "BLUEFOR MISSIONS LOGGED", C_TEXT, C_PANEL, C_BORDER, font_size="18D"),
         make_card("p1_blue_flt", (488, 128, 254, 64, 350), "BLUEFOR Flights", "BLUEFOR TOTAL FLIGHTS", C_AMBER, C_PANEL, C_BORDER, font_size="18D"),
         make_card("p1_blue_hrs", (750, 128, 254, 64, 360), "BLUEFOR Flight Hours", "BLUEFOR FLIGHT HOURS", C_TEXT, C_PANEL, C_BORDER, font_size="18D"),
         make_card("p1_kpi_actypes", (1012, 128, 256, 64, 370), "Active Aircraft Types", "AIRCRAFT TYPES IN VIEW", C_BLUE, C_PANEL, C_BORDER, font_size="18D"),
-        # BLUEFOR Activity by Rotation Day (multi-rotation line chart)
+        # BLUEFOR Activity by Rotation Day (multi-rotation line chart — blank-preserving Series measure hides empty days)
         make_visual(
             name="p1_line_blue_tempo",
             vtype="lineChart",
@@ -1638,7 +1846,7 @@ def build_report():
             query_state={
                 "Category": {"projections": [proj_col("Dim_Battle_Period", "Battle_Period", active=True)]},
                 "Series": {"projections": [proj_col("Dim_Rotations", "Rotation_Label")]},
-                "Y": {"projections": [proj_meas("_Measures", "BLUEFOR Flights")]},
+                "Y": {"projections": [proj_meas("_Measures", "BLUEFOR Flights (Series)")]},
             },
             objects={
                 "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'"), "labelColor": solid_color(C_TEXT_DIM), "fontSize": lit("8.5D")}}],
@@ -1656,7 +1864,7 @@ def build_report():
             query_state={
                 "Category": {"projections": [proj_col("Dim_Battle_Period", "Battle_Period", active=True)]},
                 "Series": {"projections": [proj_col("Dim_Rotations", "Rotation_Label")]},
-                "Y": {"projections": [proj_meas("_Measures", "OPFOR Flights")]},
+                "Y": {"projections": [proj_meas("_Measures", "OPFOR Flights (Series)")]},
             },
             objects={
                 "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'"), "labelColor": solid_color(C_TEXT_DIM), "fontSize": lit("8.5D")}}],
@@ -1820,12 +2028,12 @@ def build_report():
     ]
     write_page("p2_keypad_map", "2. Keypad Saturation Map", p2_visuals)
 
-    # --- PAGE 3: SYSTEM RANGE & MEDEVAC ---
+    # --- PAGE 3: SYSTEM RANGE & ALTITUDE ---
     p3_visuals = [
         make_header_banner(
             "p3_banner",
-            "SYSTEM RANGE, FOOTPRINT & MEDEVAC BUFFER DECONFLICTION",
-            "Separates local congregators from wide-area ranging systems  |  701-1299 ft AGL flagged as MEDEVAC Admin Buffer (1000 ft)",
+            "SYSTEM RANGE, FOOTPRINT & AIRSPACE ALTITUDE BANDS",
+            "Separates local congregators from wide-area ranging systems  |  Low: SFC-700  ·  Admin Buffer: 701-1299  ·  High: 1300-2500 ft AGL",
         ),
         make_slicer("p3_sl_rot", (12, 56, 180, 58, 200), "Dim_Rotations", "Rotation_Label", "ROTATION / MBCT", "Dropdown"),
         make_slicer("p3_sl_force", (200, 56, 136, 58, 210), "Fact_Missions", "Force", "FORCE", "Dropdown"),
@@ -1833,7 +2041,7 @@ def build_report():
         make_card("p3_kpi_kps", (498, 56, 186, 58, 300), "Avg Keypads per Mission", "AVG KEYPADS / MSN", C_BLUE, C_PANEL, C_BORDER, font_size="17D"),
         make_card("p3_kpi_rng", (692, 56, 186, 58, 310), "Avg Max Range (Cells)", "AVG RANGE (CELLS)", C_GREEN, C_PANEL, C_BORDER, font_size="17D"),
         make_card("p3_kpi_cong", (886, 56, 186, 58, 320), "Congested Keypads (3+ Systems)", "3+ SYSTEM KEYPADS", C_AMBER, C_PANEL, C_BORDER, font_size="17D"),
-        make_card("p3_kpi_med", (1080, 56, 188, 58, 330), "MEDEVAC Buffer Flags", "MEDEVAC BUFFER FLAGS", C_RED, C_OPFOR_CARD, C_RED, font_size="17D"),
+        make_card("p3_kpi_buf", (1080, 56, 188, 58, 330), "Admin Buffer Missions", "ADMIN BUFFER (701-1299)", C_AMBER, C_PANEL, C_AMBER, font_size="17D"),
         make_visual(
             name="p3_scatter_range",
             vtype="scatterChart",
@@ -1844,7 +2052,7 @@ def build_report():
                 "X": {"projections": [proj_meas("_Measures", "Avg Max Range (Cells)")]},
                 "Y": {"projections": [proj_meas("_Measures", "Avg Keypads per Mission")]},
                 "Size": {"projections": [proj_meas("_Measures", "Total Flights")]},
-                "Tooltips": {"projections": [proj_meas("_Measures", "Flight Hours"), proj_meas("_Measures", "Peak Range Observed (Cells)"), proj_meas("_Measures", "MEDEVAC Buffer Flags")]},
+                "Tooltips": {"projections": [proj_meas("_Measures", "Flight Hours"), proj_meas("_Measures", "Peak Range Observed (Cells)"), proj_meas("_Measures", "Admin Buffer Missions")]},
             },
             objects={
                 "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'"), "labelColor": solid_color(C_TEXT_DIM)}}],
@@ -1869,10 +2077,10 @@ def build_report():
                 "categoryAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
                 "valueAxis": [{"properties": dark_axis(show_title=False, font_size="8.5D")}],
             },
-            vco=base_vco("FLIGHTS BY AIRSPACE ALTITUDE BAND (NO MEDIUM BAND)", "Low: SFC-700  |  MEDEVAC Buffer: 701-1299 (1000 ft)  |  High: 1300-2500"),
+            vco=base_vco("FLIGHTS BY AIRSPACE ALTITUDE BAND", "Low: SFC-700  |  Admin Buffer: 701-1299  |  High: 1300-2500  |  Above 2500"),
         ),
         make_visual(
-            name="p3_tbl_medevac",
+            name="p3_tbl_altitude",
             vtype="tableEx",
             pos=(640, 388, 628, 322, 420),
             query_state={
@@ -1884,17 +2092,17 @@ def build_report():
                         proj_col("Fact_Missions", "Unit_Clean", display_name="Unit"),
                         proj_col("Fact_Missions", "Launch_Keypad", display_name="Launch"),
                         proj_col("Fact_Missions", "MSN_Altitude_Raw", display_name="Reported Alt"),
-                        proj_col("Fact_Missions", "Crosses_MEDEVAC_Buffer", display_name="MEDEVAC"),
+                        proj_col("Fact_Missions", "In_Admin_Buffer", display_name="Buffer"),
                         proj_meas("_Measures", "Total Flights", display_name="Flts"),
                     ]
                 }
             },
-            sort_def={"sort": [{"field": col_ref("Fact_Missions", "Crosses_MEDEVAC_Buffer"), "direction": "Descending"}]},
-            objects=dark_table_objects(header_bg=C_OPFOR_CARD, header_fg=C_RED),
-            vco=opfor_vco("AIRSPACE ALTITUDE & MEDEVAC BUFFER AUDIT (701-1299 FT)", "Sorted with MEDEVAC Buffer crossings (Yes) at the top"),
+            sort_def={"sort": [{"field": col_ref("Fact_Missions", "In_Admin_Buffer"), "direction": "Descending"}]},
+            objects=dark_table_objects(header_bg=C_PANEL2, header_fg=C_AMBER),
+            vco=base_vco("AIRSPACE ALTITUDE BAND AUDIT", "Sorted with Admin Buffer (701-1299 ft) missions at top  |  Click any row to cross-filter"),
         ),
     ]
-    write_page("p3_system_range", "3. System Range & MEDEVAC", p3_visuals)
+    write_page("p3_system_range", "3. System Range & Altitude", p3_visuals)
 
     # --- PAGE 4: FY ROTATION TRENDS ---
     p4_visuals = [
@@ -1951,7 +2159,7 @@ def build_report():
             query_state={
                 "Category": {"projections": [proj_col("Dim_Battle_Period", "Battle_Period", active=True)]},
                 "Series": {"projections": [proj_col("Dim_Rotations", "Rotation_Label")]},
-                "Y": {"projections": [proj_meas("_Measures", "Flight Hours")]},
+                "Y": {"projections": [proj_meas("_Measures", "Flight Hours (Series)")]},
             },
             objects={
                 "legend": [{"properties": {"show": lit("true"), "position": lit("'Top'"), "labelColor": solid_color(C_TEXT_DIM)}}],
@@ -1975,7 +2183,7 @@ def build_report():
         make_slicer("p5_sl_force", (200, 56, 130, 58, 210), "Fact_Missions", "Force", "FORCE", "Dropdown"),
         make_slicer("p5_sl_unit", (338, 56, 174, 58, 220), "Fact_Missions", "Unit_Clean", "CO - BN (UNIT)", "Dropdown"),
         make_slicer("p5_sl_ac", (520, 56, 184, 58, 230), "Fact_Missions", "Aircraft_Clean", "AIRCRAFT TYPE", "Dropdown"),
-        make_slicer("p5_sl_med", (712, 56, 178, 58, 240), "Fact_Missions", "Crosses_MEDEVAC_Buffer", "MEDEVAC FLAG", "Dropdown"),
+        make_slicer("p5_sl_buf", (712, 56, 178, 58, 240), "Fact_Missions", "In_Admin_Buffer", "ADMIN BUFFER", "Dropdown"),
         make_slicer("p5_sl_stat", (898, 56, 134, 58, 250), "Fact_Missions", "MSN_Status", "STATUS", "Dropdown"),
         make_card("p5_kpi_recs", (1040, 56, 110, 58, 300), "Mission Records", "RECORDS", C_AMBER, C_PANEL, C_BORDER, font_size="16D"),
         make_card("p5_kpi_act", (1158, 56, 110, 58, 310), "Active Missions", "ACTIVE", C_GREEN, C_PANEL, C_BORDER, font_size="16D"),
@@ -2010,14 +2218,145 @@ def build_report():
     ]
     write_page("p5_mission_log", "5. Mission Log (CUI)", p5_visuals)
 
+    # --- PAGE 6: + ADD ROTATION (ZERO-CODE PARAMETER DATA SOURCE CONTROL PANEL) ---
+    p6_guide_paragraphs = [
+        {"textRuns": [{"value": "CONNECT A NEW ROTATION LIST (ZERO CODE — 3 STEPS)", "textStyle": {"fontWeight": "bold", "fontSize": "11.5pt", "color": C_AMBER}}]},
+        {"textRuns": [{"value": " ", "textStyle": {"fontSize": "5pt", "color": C_TEXT}}]},
+        {"textRuns": [
+            {"value": "STEP 1 — Open the Parameter Form", "textStyle": {"fontWeight": "bold", "fontSize": "10pt", "color": C_TEXT}},
+        ]},
+        {"textRuns": [
+            {"value": "In Power BI Desktop, click ", "textStyle": {"fontSize": "9.5pt", "color": C_TEXT_DIM}},
+            {"value": "Home  ->  Transform data (drop-down arrow)  ->  Edit parameters", "textStyle": {"fontWeight": "bold", "fontSize": "9.5pt", "color": C_AMBER}},
+            {"value": ".", "textStyle": {"fontSize": "9.5pt", "color": C_TEXT_DIM}},
+        ]},
+        {"textRuns": [{"value": " ", "textStyle": {"fontSize": "5pt", "color": C_TEXT}}]},
+        {"textRuns": [
+            {"value": "STEP 2 — Fill in the New Rotation Fields", "textStyle": {"fontWeight": "bold", "fontSize": "10pt", "color": C_TEXT}},
+        ]},
+        {"textRuns": [
+            {"value": "• p_Enable_New_Rotation: ", "textStyle": {"fontWeight": "bold", "fontSize": "9pt", "color": C_BLUE}},
+            {"value": "Change from \"No\" to \"Yes\"", "textStyle": {"fontSize": "9pt", "color": C_TEXT}},
+        ]},
+        {"textRuns": [
+            {"value": "• p_New_Source_Type: ", "textStyle": {"fontWeight": "bold", "fontSize": "9pt", "color": C_BLUE}},
+            {"value": "\"SharePoint\" (live Teams List) or \"CSV\" (exported file)", "textStyle": {"fontSize": "9pt", "color": C_TEXT}},
+        ]},
+        {"textRuns": [
+            {"value": "• p_New_Rotation_Code: ", "textStyle": {"fontWeight": "bold", "fontSize": "9pt", "color": C_BLUE}},
+            {"value": "e.g. 26-11   |   ", "textStyle": {"fontSize": "9pt", "color": C_TEXT}},
+            {"value": "p_New_MBCT_Unit: ", "textStyle": {"fontWeight": "bold", "fontSize": "9pt", "color": C_BLUE}},
+            {"value": "e.g. 1-101 ABN", "textStyle": {"fontSize": "9pt", "color": C_TEXT}},
+        ]},
+        {"textRuns": [
+            {"value": "• p_New_T1_Start_Date: ", "textStyle": {"fontWeight": "bold", "fontSize": "9pt", "color": C_BLUE}},
+            {"value": "YYYY-MM-DD (auto-aligns R-1..R-10, T-1..T-15, RD-1..RD-8)", "textStyle": {"fontSize": "9pt", "color": C_TEXT}},
+        ]},
+        {"textRuns": [
+            {"value": "• p_New_RSOI_Days / p_New_FOF_Days: ", "textStyle": {"fontWeight": "bold", "fontSize": "9pt", "color": C_BLUE}},
+            {"value": "Defaults 10 and 14 (adjust per rotation calendar)", "textStyle": {"fontSize": "9pt", "color": C_TEXT}},
+        ]},
+        {"textRuns": [
+            {"value": "• p_New_SharePoint_Site_URL: ", "textStyle": {"fontWeight": "bold", "fontSize": "9pt", "color": C_BLUE}},
+            {"value": "Teams SharePoint site URL (or full CSV path if CSV)", "textStyle": {"fontSize": "9pt", "color": C_TEXT}},
+        ]},
+        {"textRuns": [
+            {"value": "• p_New_SharePoint_List_Name: ", "textStyle": {"fontWeight": "bold", "fontSize": "9pt", "color": C_BLUE}},
+            {"value": "Exact Teams List display name (blank if CSV)", "textStyle": {"fontSize": "9pt", "color": C_TEXT}},
+        ]},
+        {"textRuns": [{"value": " ", "textStyle": {"fontSize": "5pt", "color": C_TEXT}}]},
+        {"textRuns": [
+            {"value": "STEP 3 — Apply & Refresh", "textStyle": {"fontWeight": "bold", "fontSize": "10pt", "color": C_TEXT}},
+        ]},
+        {"textRuns": [
+            {"value": "Click ", "textStyle": {"fontSize": "9.5pt", "color": C_TEXT_DIM}},
+            {"value": "OK  ->  Apply changes", "textStyle": {"fontWeight": "bold", "fontSize": "9.5pt", "color": C_GREEN}},
+            {"value": ". Sign in with your Organizational Account if prompted for SharePoint. The new rotation appears automatically in the Registry table on the right and across all 5 operational pages.", "textStyle": {"fontSize": "9.5pt", "color": C_TEXT_DIM}},
+        ]},
+        {"textRuns": [{"value": " ", "textStyle": {"fontSize": "6pt", "color": C_TEXT}}]},
+        {"textRuns": [{"value": "NEXT MONTH ROLLOVER (KEEPING PRIOR ROTATIONS)", "textStyle": {"fontWeight": "bold", "fontSize": "10.5pt", "color": C_AMBER}}]},
+        {"textRuns": [
+            {"value": "When the active rotation ends and you start a new month:", "textStyle": {"fontSize": "9pt", "color": C_TEXT_DIM}},
+        ]},
+        {"textRuns": [
+            {"value": "1. Export the finished Teams List to CSV or duplicate ", "textStyle": {"fontSize": "9pt", "color": C_TEXT}},
+            {"value": "SRC_SharePoint_TEMPLATE", "textStyle": {"fontWeight": "bold", "fontSize": "9pt", "color": C_BLUE}},
+            {"value": " in Transform data and freeze it (disable Include in Report Refresh).", "textStyle": {"fontSize": "9pt", "color": C_TEXT}},
+        ]},
+        {"textRuns": [
+            {"value": "2. Append its query name to ", "textStyle": {"fontSize": "9pt", "color": C_TEXT}},
+            {"value": "Fact_Missions", "textStyle": {"fontWeight": "bold", "fontSize": "9pt", "color": C_BLUE}},
+            {"value": " and add its 1-line row to ", "textStyle": {"fontSize": "9pt", "color": C_TEXT}},
+            {"value": "Dim_Rotations", "textStyle": {"fontWeight": "bold", "fontSize": "9pt", "color": C_BLUE}},
+            {"value": ".", "textStyle": {"fontSize": "9pt", "color": C_TEXT}},
+        ]},
+        {"textRuns": [
+            {"value": "3. Point the Edit Parameters form above to the brand-new monthly Teams List — Power BI Service Scheduled Refresh stays enabled automatically!", "textStyle": {"fontSize": "9pt", "color": C_GREEN}},
+        ]},
+    ]
+
+    p6_visuals = [
+        make_header_banner(
+            "p6_banner",
+            "ADD NEW ROTATION DATA SOURCE — PARAMETER CONTROL PANEL",
+            "Zero-code SharePoint / CSV onboarding  |  Preserves Gov Power BI Service Scheduled Refresh  |  Auto-aligns R / T / RD battle days",
+            width=1098,
+        ),
+        make_action_button(
+            "p6_btn_back",
+            (1118, 8, 150, 42, 120),
+            "<- BACK TO OPS",
+            "p1_overview",
+            "Return to Page 1: UAS Flight Operations",
+            fill_color=C_PANEL2,
+            text_color=C_AMBER,
+            border_color=C_AMBER,
+        ),
+        make_textbox(
+            "p6_txt_guide",
+            (12, 58, 540, 652, 200),
+            p6_guide_paragraphs,
+            vco=base_vco("MONTHLY ROTATION ONBOARDING GUIDE", "No M code required for the active rotation — use Edit Parameters", bg_color=C_PANEL, border_color=C_AMBER),
+        ),
+        make_card("p6_kpi_rots", (560, 58, 171, 64, 300), "Rotations Loaded", "ROTATIONS LOADED", C_AMBER, C_PANEL, C_BORDER, font_size="18D"),
+        make_card("p6_kpi_msns", (739, 58, 171, 64, 310), "Mission Records", "TOTAL MISSIONS", C_TEXT, C_PANEL, C_BORDER, font_size="18D"),
+        make_card("p6_kpi_flts", (918, 58, 171, 64, 320), "Total Flights", "TOTAL FLIGHTS", C_BLUE, C_PANEL, C_BORDER, font_size="18D"),
+        make_card("p6_kpi_ref", (1097, 58, 171, 64, 330), "Last Refresh Display", "LAST REFRESH", C_GREEN, C_PANEL, C_BORDER, font_size="10D"),
+        make_visual(
+            name="p6_tbl_registry",
+            vtype="tableEx",
+            pos=(560, 130, 708, 580, 400),
+            query_state={
+                "Values": {
+                    "projections": [
+                        proj_col("Dim_Rotations", "Rotation", display_name="Rot"),
+                        proj_col("Dim_Rotations", "MBCT_Unit", display_name="MBCT"),
+                        proj_col("Dim_Rotations", "T1_Start_Date", display_name="T-1 Date"),
+                        proj_col("Dim_Rotations", "RSOI_Days", display_name="RSOI"),
+                        proj_col("Dim_Rotations", "FOF_Days", display_name="FOF"),
+                        proj_col("Dim_Rotations", "Rotation_Status", display_name="Source Status"),
+                        proj_meas("_Measures", "Mission Records", display_name="Missions"),
+                        proj_meas("_Measures", "Total Flights", display_name="Flights"),
+                        proj_meas("_Measures", "Flight Hours", display_name="Flt Hrs"),
+                    ]
+                }
+            },
+            sort_def={"sort": [{"field": col_ref("Dim_Rotations", "Rotation"), "direction": "Ascending"}]},
+            objects=dark_table_objects(header_bg=C_PANEL2, header_fg=C_AMBER),
+            vco=base_vco("LOADED ROTATIONS REGISTRY", "Live verification table — newly connected rotations appear here immediately after Refresh"),
+        ),
+    ]
+    write_page("p6_add_rotation", "6. + Add Rotation", p6_visuals)
+
 
 def main():
     clean_old_build()
     build_shell_files()
     build_semantic_model()
     build_report()
-    print(f"Successfully rebuilt Tactical Dark Ops Power BI Project (38-block Fort Polk map + JRTC schedule) at: {ROOT}")
+    print(f"Successfully rebuilt Tactical Dark Ops Power BI Project (6 pages, 4 real FY26 rotations, + Add Rotation workflow) at: {ROOT}")
 
 
 if __name__ == "__main__":
     main()
+

@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "SYSTEM RANGE, FOOTPRINT & MEDEVAC BUFFER DECONFLICTION",
+                    "value": "SYSTEM RANGE, FOOTPRINT & AIRSPACE ALTITUDE BANDS",
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontSize": "14pt",
@@ -27,7 +27,7 @@
                     }
                   },
                   {
-                    "value": "   ·   Separates local congregators from wide-area ranging systems  |  701-1299 ft AGL flagged as MEDEVAC Admin Buffer (1000 ft)",
+                    "value": "   ·   Separates local congregators from wide-area ranging systems  |  Low: SFC-700  ·  Admin Buffer: 701-1299  ·  High: 1300-2500 ft AGL",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#8D98A3"

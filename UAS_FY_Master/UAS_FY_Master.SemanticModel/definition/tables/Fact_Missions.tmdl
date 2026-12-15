@@ -1,4 +1,4 @@
-/// Normalized UAS mission records combined across all CTC rotations in the Fiscal Year.
+/// Normalized UAS mission records combined across all historical and active CTC rotations in the Fiscal Year.
 table Fact_Missions
 	lineageTag: f05ca750-7940-574c-b967-b8b772ba66cc
 
@@ -173,11 +173,11 @@ table Fact_Missions
 
 		annotation SummarizationSetBy = Automatic
 
-	column Crosses_MEDEVAC_Buffer
+	column In_Admin_Buffer
 		dataType: string
-		lineageTag: b24b421e-f5d0-5fcb-a8e2-e5c9fa533f99
+		lineageTag: d804b026-956d-59fe-b93f-1cffa3fe9563
 		summarizeBy: none
-		sourceColumn: Crosses_MEDEVAC_Buffer
+		sourceColumn: In_Admin_Buffer
 
 		annotation SummarizationSetBy = Automatic
 
@@ -319,8 +319,11 @@ table Fact_Missions
 		source =
 				let
 				    Combined = Table.Combine({
-				        SRC_Demo_26_09,
-				        SRC_Demo_26_10
+				        SRC_Hist_26_05,
+				        SRC_Hist_26_06,
+				        SRC_Hist_26_07,
+				        SRC_Hist_26_10,
+				        SRC_Active_Rotation
 				    }),
 				    JoinedRot = Table.NestedJoin(Combined, {"Rotation"}, Dim_Rotations, {"Rotation"}, "_Rot", JoinKind.LeftOuter),
 				    ExpandedRot = Table.ExpandTableColumn(JoinedRot, "_Rot", {"FY", "T1_Start_Date", "RSOI_Days", "FOF_Days", "RD_Days"}),
@@ -427,7 +430,7 @@ table Fact_Missions
 				            {"Alt_Min", Int64.Type},
 				            {"Alt_Max", Int64.Type},
 				            {"Altitude_Band", type text},
-				            {"Crosses_MEDEVAC_Buffer", type text},
+				            {"In_Admin_Buffer", type text},
 				            {"Total_Flights", Int64.Type},
 				            {"Total_Flight_Minutes", type number},
 				            {"Minutes_Outlier_Flag", type text},

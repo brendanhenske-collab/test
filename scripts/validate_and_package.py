@@ -37,6 +37,7 @@ VALID_BUCKETS = {
     "card": {"Values"},
     "slicer": {"Values"},
     "textbox": set(),
+    "actionButton": set(),
 }
 
 
@@ -233,6 +234,8 @@ def validate_pbip(tables, expressions):
             vt = vis["visualType"]
             if vt not in VALID_BUCKETS:
                 errors.append(f"Invalid/unverified visualType '{vt}' in {pid}/{vid}")
+            if vt == "actionButton" and vj.get("howCreated") != "InsertVisualButton":
+                errors.append(f"actionButton missing howCreated='InsertVisualButton' in {pid}/{vid}")
             qstate = vis.get("query", {}).get("queryState", {})
             for bucket, bobj in qstate.items():
                 if bucket not in VALID_BUCKETS.get(vt, set()):
@@ -250,36 +253,43 @@ def validate_pbip(tables, expressions):
                         if ent not in tables or prop not in tables[ent]["measures"]:
                             errors.append(f"Unresolved Measure ref {ent}.{prop} in {pid}/{vid}")
 
+        # Bounds & overlap check per page
+        pw, ph = pj.get("width", 1280), pj.get("height", 720)
+        boxes = []
+        for vid in sorted(os.listdir(vroot)):
+            vj = json.load(open(os.path.join(vroot, vid, "visual.json"), encoding="utf-8"))
+            p = vj["position"]
+            x1, y1, x2, y2 = p["x"], p["y"], p["x"] + p["width"], p["y"] + p["height"]
+            if x1 < 0 or y1 < 0 or x2 > pw or y2 > ph:
+                errors.append(f"Out-of-bounds visual {pid}/{vid}: ({x1},{y1})-({x2},{y2}) > ({pw},{ph})")
+            for o_vid, ox1, oy1, ox2, oy2 in boxes:
+                if x1 < ox2 and x2 > ox1 and y1 < oy2 and y2 > oy1:
+                    errors.append(f"Overlapping visuals on {pid}: {o_vid} and {vid}")
+            boxes.append((vid, x1, y1, x2, y2))
+
     return errors, len(pjson["pageOrder"]), visual_count, max_rel_len
 
 
 def compute_ground_truth():
-    """Verify exact expected numbers on the synthetic data for acceptance testing."""
+    """Verify exact expected numbers on the 4 real FY26 historical CSVs."""
     totals = {}
-    for rot, t1_str in [("26-09", "2026-07-19"), ("26-10", "2026-08-23")]:
-        fp = os.path.join(PKG_ROOT, "SampleData", f"Rotation_{rot}_Synthetic.csv")
-        t1 = datetime.strptime(t1_str, "%Y-%m-%d").date()
+    for rot in ["26-05", "26-06", "26-07", "26-10"]:
+        fp = os.path.join(PKG_ROOT, "HistoricalData", f"Rotation_{rot}_Historical.csv")
         missions = 0
         flights = 0
         mins = 0.0
         red_flights = 0
         blue_flights = 0
-        medevac_flags = 0
-        zero_rows = 0
-        blank_rows = 0
+        buf_missions = 0
         with open(fp, encoding="utf-8") as f:
             for row in csv.DictReader(f):
                 missions += 1
-                fraw = row["Total Flights"].strip()
-                mraw = row["Total flight minutes"].strip()
-                if fraw == "":
-                    blank_rows += 1
-                    fv = 0
-                else:
-                    fv = int(float(fraw))
-                    if fv == 0:
-                        zero_rows += 1
+                fraw = row["Total Flights"].strip().replace(",", "")
+                mraw = row["Total flight minutes"].strip().replace(",", "")
+                fv = 0 if fraw == "" else int(float(fraw))
                 mv = 0.0 if mraw == "" else float(mraw)
+                if mv > 14400:
+                    mv = 0.0
                 flights += fv
                 mins += mv
                 u = row["CO - BN"].upper()
@@ -287,22 +297,19 @@ def compute_ground_truth():
                     red_flights += fv
                 else:
                     blue_flights += fv
-                # Altitude check
                 alt = row["MSN Altitude"].upper().replace("SURFACE", "0").replace("SFC", "0").replace("GND", "0")
                 nums = [int(x) for x in re.findall(r"\d+", alt)]
                 if nums:
                     amin, amax = min(nums), max(nums)
                     if amin < 1300 and amax > 700:
-                        medevac_flags += 1
+                        buf_missions += 1
         totals[rot] = {
             "missions": missions,
             "flights": flights,
             "hours": round(mins / 60.0, 2),
             "blue_flights": blue_flights,
             "red_flights": red_flights,
-            "medevac_flags": medevac_flags,
-            "zero_rows": zero_rows,
-            "blank_rows": blank_rows,
+            "buf_missions": buf_missions,
         }
     return totals
 
@@ -332,7 +339,7 @@ def main():
             print("  ERROR:", e)
         raise SystemExit(1)
 
-    print(f"VALIDATION PASSED (0 errors)")
+    print("VALIDATION PASSED (0 errors)")
     print(f"  Tables:      {len(tables)} ({', '.join(sorted(tables.keys()))})")
     print(f"  Measures:    {len(tables['_Measures']['measures'])}")
     print(f"  Expressions: {len(expressions)} ({', '.join(sorted(expressions))})")
@@ -341,14 +348,16 @@ def main():
     print(f"  Max relpath: {max_rel_len} chars (safe well under Windows 260-char limit)")
 
     gt = compute_ground_truth()
-    print("\nSYNTHETIC ACCEPTANCE CHECK GROUND TRUTH:")
+    print("\nFY26 HISTORICAL DATA GROUND TRUTH:")
     tot_m = sum(v["missions"] for v in gt.values())
     tot_f = sum(v["flights"] for v in gt.values())
     tot_h = round(sum(v["hours"] for v in gt.values()), 2)
-    tot_med = sum(v["medevac_flags"] for v in gt.values())
+    tot_b = sum(v["blue_flights"] for v in gt.values())
+    tot_r = sum(v["red_flights"] for v in gt.values())
+    tot_buf = sum(v["buf_missions"] for v in gt.values())
     for rot, v in gt.items():
-        print(f"  Rotation {rot}: {v['missions']} missions | {v['flights']} flights | {v['hours']:.1f} hrs | BLUE={v['blue_flights']} RED={v['red_flights']} | MEDEVAC Flags={v['medevac_flags']} (zeros={v['zero_rows']}, blanks={v['blank_rows']})")
-    print(f"  FY26 Combined: {tot_m} missions | {tot_f} flights | {tot_h:.1f} hrs | MEDEVAC Flags={tot_med}")
+        print(f"  Rotation {rot}: {v['missions']} missions | {v['flights']} flights | {v['hours']:.1f} hrs | BLUE={v['blue_flights']} OPFOR={v['red_flights']} | Admin Buffer={v['buf_missions']}")
+    print(f"  FY26 Combined: {tot_m} missions | {tot_f} flights | {tot_h:.1f} hrs | BLUE={tot_b} OPFOR={tot_r} | Admin Buffer={tot_buf}")
 
     fc, size_kb = create_dod_safe_zip()
     print(f"\nPACKAGED DoD SAFE ZIP: {DIST_ZIP} ({fc} files, {size_kb:.1f} KB)")
@@ -356,3 +365,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
