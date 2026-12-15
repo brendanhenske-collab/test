@@ -1407,11 +1407,12 @@ in
     EndArchiveStr = Date.ToText(if EndArchiveDate < #date(2026, 3, 2) then #date(2026, 3, 2) else EndArchiveDate, "yyyy-MM-dd"),
     FetchArchive = () as table =>
         let
-            RawArch = Json.Document(
+            RawBytes = Binary.Buffer(
                 Web.Contents(
                     "https://archive-api.open-meteo.com",
                     [
                         RelativePath = "v1/archive",
+                        Headers = [#"Accept-Encoding" = "identity"],
                         Query = [
                             latitude = "31.045",
                             longitude = "-93.192",
@@ -1425,16 +1426,18 @@ in
                         ]
                     ]
                 )
-            )
+            ),
+            RawArch = Json.Document(RawBytes)
         in
-            ParseOpenMeteo(RawArch, "Live Open-Meteo (Fort Polk)"),
+            Table.Buffer(ParseOpenMeteo(RawArch, "Live Open-Meteo (Fort Polk)")),
     FetchRecent = () as table =>
         let
-            RawRec = Json.Document(
+            RawBytes = Binary.Buffer(
                 Web.Contents(
                     "https://api.open-meteo.com",
                     [
                         RelativePath = "v1/forecast",
+                        Headers = [#"Accept-Encoding" = "identity"],
                         Query = [
                             latitude = "31.045",
                             longitude = "-93.192",
@@ -1448,20 +1451,27 @@ in
                         ]
                     ]
                 )
-            )
+            ),
+            RawRec = Json.Document(RawBytes)
         in
-            ParseOpenMeteo(RawRec, "Live Open-Meteo (Fort Polk)"),
+            Table.Buffer(ParseOpenMeteo(RawRec, "Live Open-Meteo (Fort Polk)")),
     BaseWeather =
         if Mode = "OFFLINE_EMBEDDED" then
             SRC_Weather_Embedded_FY26
         else if Mode = "LIVE_OPENMETEO" then
-            Table.Distinct(Table.Combine({FetchArchive(), try FetchRecent() otherwise #table({}, {})}), {"Weather_Date"})
+            let
+                ArchTbl = FetchArchive(),
+                RecTbl = try FetchRecent() otherwise #table(Table.ColumnNames(ArchTbl), {})
+            in
+                Table.Distinct(Table.Combine({ArchTbl, RecTbl}), {"Weather_Date"})
         else
             let
-                TryLive = try Table.Combine({FetchArchive(), try FetchRecent() otherwise #table({}, {})}) otherwise null,
+                TryArch = try FetchArchive() otherwise null,
+                TryRec = try FetchRecent() otherwise null,
+                LiveParts = List.Select({TryArch, TryRec}, each _ <> null),
                 Merged =
-                    if TryLive <> null and Table.RowCount(TryLive) > 0 then
-                        Table.Distinct(Table.Combine({TryLive, SRC_Weather_Embedded_FY26}), {"Weather_Date"})
+                    if List.Count(LiveParts) > 0 then
+                        Table.Distinct(Table.Combine(List.Combine({LiveParts, {SRC_Weather_Embedded_FY26}})), {"Weather_Date"})
                     else
                         SRC_Weather_Embedded_FY26
             in
