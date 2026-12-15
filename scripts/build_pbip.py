@@ -43,7 +43,7 @@ ORIG_PBIX = "/home/antigravity/upload/37ad8df3-af37-4c0a-ab11-d3f90c4bd05b/26-10
 SCHEMA_VIZ = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json"
 SCHEMA_PAGE = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json"
 SCHEMA_PAGES = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json"
-SCHEMA_REPORT = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.0.0/schema.json"
+SCHEMA_REPORT = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/2.1.0/schema.json"
 SCHEMA_VERSION = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json"
 SCHEMA_PBIR = "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json"
 SCHEMA_PBISM = "https://developer.microsoft.com/json-schemas/fabric/item/semanticModel/definitionProperties/1.0.0/schema.json"
@@ -1383,12 +1383,12 @@ def build_report():
             "themeCollection": {
                 "baseTheme": {
                     "name": "CY25SU11",
-                    "reportVersionAtImport": {"visual": "2.4.0", "report": "3.0.0", "page": "2.0.0"},
+                    "reportVersionAtImport": "5.69",
                     "type": "SharedResources",
                 },
                 "customTheme": {
                     "name": "UAS_Ops_Theme",
-                    "reportVersionAtImport": {"visual": "2.4.0", "report": "3.0.0", "page": "2.0.0"},
+                    "reportVersionAtImport": "5.69",
                     "type": "RegisteredResources",
                 },
             },

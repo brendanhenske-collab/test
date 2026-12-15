@@ -1,22 +1,14 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.0.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/2.1.0/schema.json",
   "themeCollection": {
     "baseTheme": {
       "name": "CY25SU11",
-      "reportVersionAtImport": {
-        "visual": "2.4.0",
-        "report": "3.0.0",
-        "page": "2.0.0"
-      },
+      "reportVersionAtImport": "5.69",
       "type": "SharedResources"
     },
     "customTheme": {
       "name": "UAS_Ops_Theme",
-      "reportVersionAtImport": {
-        "visual": "2.4.0",
-        "report": "3.0.0",
-        "page": "2.0.0"
-      },
+      "reportVersionAtImport": "5.69",
       "type": "RegisteredResources"
     }
   },
