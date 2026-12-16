@@ -1,0 +1,177 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "p8_txt_filter",
+  "position": {
+    "x": 644,
+    "y": 286,
+    "z": 230,
+    "width": 624,
+    "height": 94,
+    "tabOrder": 230
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "2. SLICE, COMPARE & CROSS-FILTER (JUMP TO TAB 1)",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "9.5pt",
+                      "color": "#D9A440"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Multi-Rotation: ",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "8.5pt",
+                      "color": "#5B8DB8"
+                    }
+                  },
+                  {
+                    "value": "Use the left ROTATION / MBCT slicer; hold Ctrl to compare 2+ rotations side by side.",
+                    "textStyle": {
+                      "fontSize": "8.5pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Cross-Filter: ",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "8.5pt",
+                      "color": "#5B8DB8"
+                    }
+                  },
+                  {
+                    "value": "Click any Aircraft bar or Launch Keypad column to filter OPFOR (1-509th) vs BLUEFOR tempo.",
+                    "textStyle": {
+                      "fontSize": "8.5pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Reset View: ",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "8.5pt",
+                      "color": "#7FA65C"
+                    }
+                  },
+                  {
+                    "value": "Click the highlighted bar again (or the slicer eraser icon) to return to the full FY26 archive.",
+                    "textStyle": {
+                      "fontSize": "8.5pt",
+                      "color": "#E8E5DC"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#1D242B'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#323C46'"
+                    }
+                  }
+                }
+              }
+            },
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "4D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dropShadow": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

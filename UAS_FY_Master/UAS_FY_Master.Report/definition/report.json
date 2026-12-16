@@ -37,6 +37,26 @@
           "name": "FortPolk_All38_Keypads_Dark.jpg",
           "path": "FortPolk_All38_Keypads_Dark.jpg",
           "type": "Image"
+        },
+        {
+          "name": "demo_add_rotation.gif",
+          "path": "demo_add_rotation.gif",
+          "type": "Image"
+        },
+        {
+          "name": "demo_filter_cross.gif",
+          "path": "demo_filter_cross.gif",
+          "type": "Image"
+        },
+        {
+          "name": "demo_keypad_weather.gif",
+          "path": "demo_keypad_weather.gif",
+          "type": "Image"
+        },
+        {
+          "name": "demo_publish_teams.gif",
+          "path": "demo_publish_teams.gif",
+          "type": "Image"
         }
       ]
     }

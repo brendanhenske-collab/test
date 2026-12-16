@@ -1872,6 +1872,92 @@ def make_action_button(
     }
 
 
+def make_gif_clip_button(
+    name: str,
+    pos: tuple,
+    gif_filename: str,
+    target_page_id: str,
+    tooltip: str,
+    border_color: str = C_BORDER,
+) -> dict:
+    """Native Power BI actionButton with an animated GIF registered as its Fill Image.
+    Auto-plays offline in Power BI Desktop & Gov Service with zero custom visuals,
+    and navigates directly to the target page on Ctrl+Click (Desktop) / Click (Service).
+    """
+    x, y, w, h, z = pos
+    return {
+        "$schema": SCHEMA_VIZ,
+        "name": name,
+        "position": {"x": x, "y": y, "z": z, "width": w, "height": h, "tabOrder": z},
+        "howCreated": "InsertVisualButton",
+        "visual": {
+            "visualType": "actionButton",
+            "objects": {
+                "icon": [
+                    {"properties": {"show": lit("false")}},
+                    {"properties": {"shapeType": lit("'blank'")}, "selector": {"id": "default"}},
+                ],
+                "text": [
+                    {"properties": {"show": lit("false")}},
+                ],
+                "fill": [
+                    {"properties": {"show": lit("true")}},
+                    {
+                        "properties": {
+                            "fillColor": solid_color(C_BG),
+                            "transparency": lit("0D"),
+                            "image": {
+                                "image": {
+                                    "name": lit(f"'{gif_filename}'"),
+                                    "url": {
+                                        "expr": {
+                                            "ResourcePackageItem": {
+                                                "PackageName": "RegisteredResources",
+                                                "PackageType": 1,
+                                                "ItemName": gif_filename,
+                                            }
+                                        }
+                                    },
+                                    "scaling": lit("'Fit'"),
+                                }
+                            },
+                        },
+                        "selector": {"id": "default"},
+                    },
+                ],
+                "outline": [
+                    {"properties": {"show": lit("true")}},
+                    {
+                        "properties": {
+                            "lineColor": solid_color(border_color),
+                            "weight": lit("1D"),
+                            "roundEdge": lit("4D"),
+                        },
+                        "selector": {"id": "default"},
+                    },
+                ],
+            },
+            "visualContainerObjects": {
+                "background": [{"properties": {"show": lit("false")}}],
+                "border": [{"properties": {"show": lit("false")}}],
+                "dropShadow": [{"properties": {"show": lit("false")}}],
+                "title": [{"properties": {"show": lit("false")}}],
+                "visualLink": [
+                    {
+                        "properties": {
+                            "show": lit("true"),
+                            "type": lit("'PageNavigation'"),
+                            "navigationSection": lit(f"'{target_page_id}'"),
+                            "tooltip": lit(f"'{tooltip}'"),
+                        }
+                    }
+                ],
+            },
+            "drillFilterOtherVisuals": True,
+        },
+    }
+
+
 def make_textbox(name: str, pos: tuple, paragraphs: list, vco: dict = None) -> dict:
     x, y, w, h, z = pos
     return {
@@ -1901,6 +1987,14 @@ def make_slicer(name: str, pos: tuple, entity: str, prop: str, header_text: str,
     )
 
 
+HOWTO_GIF_FILES = [
+    "demo_add_rotation.gif",
+    "demo_filter_cross.gif",
+    "demo_keypad_weather.gif",
+    "demo_publish_teams.gif",
+]
+
+
 def build_resources():
     os.makedirs(RPT_BASE_THEMES, exist_ok=True)
     os.makedirs(RPT_REG_RES, exist_ok=True)
@@ -1911,8 +2005,14 @@ def build_resources():
             f.write(z.read("Report/StaticResources/SharedResources/BaseThemes/CY25SU11.json"))
 
     # Copy pre-rendered offline 38-block / 312-cell Fort Polk Bing Hybrid dark tactical basemap
-    basemap_src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "FortPolk_All38_Keypads_Dark.jpg")
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    basemap_src = os.path.join(script_dir, "FortPolk_All38_Keypads_Dark.jpg")
     shutil.copy2(basemap_src, os.path.join(RPT_REG_RES, "FortPolk_All38_Keypads_Dark.jpg"))
+
+    # Copy offline looping animated walkthrough GIFs for Tab 8 (Instructions & How-To)
+    gifs_dir = os.path.join(script_dir, "howto_gifs")
+    for gf in HOWTO_GIF_FILES:
+        shutil.copy2(os.path.join(gifs_dir, gf), os.path.join(RPT_REG_RES, gf))
 
     custom_theme = {
         "name": "UAS_Ops_Theme",
@@ -1986,6 +2086,7 @@ def build_report():
                     "items": [
                         {"name": "UAS_Ops_Theme", "path": "UAS_Ops_Theme.json", "type": "CustomTheme"},
                         {"name": "FortPolk_All38_Keypads_Dark.jpg", "path": "FortPolk_All38_Keypads_Dark.jpg", "type": "Image"},
+                        *[{"name": gf, "path": gf, "type": "Image"} for gf in HOWTO_GIF_FILES],
                     ],
                 },
             ],
@@ -2009,6 +2110,7 @@ def build_report():
         ("p5_mission_log", "5. Mission Log (CUI)"),
         ("p6_add_rotation", "6. + Add Rotation"),
         ("p7_weather_impact", "7. Weather & UAS Impact"),
+        ("p8_instructions", "8. Instructions & How-To"),
     ]
     write_json(
         os.path.join(RPT_PAGES, "pages.json"),
@@ -2717,13 +2819,141 @@ def build_report():
     ]
     write_page("p7_weather_impact", "7. Weather & UAS Impact", p7_visuals)
 
+    # --- PAGE 8: INSTRUCTIONS & ANIMATED HOW-TO GUIDES (OFFLINE LOOPING GIF WALKTHROUGHS) ---
+    def make_howto_caption(name: str, pos: tuple, heading: str, lines: list, border_color: str = C_BORDER) -> dict:
+        paras = [
+            {"textRuns": [{"value": heading, "textStyle": {"fontWeight": "bold", "fontSize": "9.5pt", "color": C_AMBER}}]},
+        ]
+        for lead, body, lead_col in lines:
+            paras.append(
+                {
+                    "textRuns": [
+                        {"value": lead, "textStyle": {"fontWeight": "bold", "fontSize": "8.5pt", "color": lead_col}},
+                        {"value": body, "textStyle": {"fontSize": "8.5pt", "color": C_TEXT}},
+                    ]
+                }
+            )
+        return make_textbox(
+            name,
+            pos,
+            paras,
+            vco=base_vco(title=None, show_border=True, bg_color=C_PANEL, border_color=border_color),
+        )
+
+    p8_visuals = [
+        make_header_banner(
+            "p8_banner",
+            "INSTRUCTIONS & ANIMATED HOW-TO GUIDES",
+            "100% Offline Looping Clips (Zero Custom Visuals)  ·  Ctrl+Click Any Clip in Desktop (Click in Service) to Open That Tab",
+            width=956,
+        ),
+        make_action_button(
+            "p8_btn_add",
+            (976, 8, 142, 42, 110),
+            "+ ADD ROTATION",
+            "p6_add_rotation",
+            "Jump to Page 6: + Add Rotation Parameter Control Panel",
+            fill_color=C_AMBER,
+            text_color=C_BG,
+            border_color=C_AMBER,
+        ),
+        make_action_button(
+            "p8_btn_back",
+            (1126, 8, 142, 42, 120),
+            "<- BACK TO OPS",
+            "p1_overview",
+            "Return to Page 1: UAS Flight Operations",
+            fill_color=C_PANEL2,
+            text_color=C_AMBER,
+            border_color=C_AMBER,
+        ),
+        # Top-Left: Clip 1 — Add a New Rotation (Zero Code)
+        make_gif_clip_button(
+            "p8_clip_add_rot",
+            (12, 58, 624, 222, 200),
+            "demo_add_rotation.gif",
+            "p6_add_rotation",
+            "Ctrl+Click to open Page 6: + Add Rotation Control Panel",
+            border_color=C_AMBER,
+        ),
+        make_howto_caption(
+            "p8_txt_add_rot",
+            (12, 286, 624, 94, 210),
+            "1. ADD A NEW ROTATION (ZERO CODE — JUMP TO TAB 6)",
+            [
+                ("Open Form: ", "Home -> Transform data (drop-down arrow) -> Edit parameters.", C_BLUE),
+                ("Fill Fields: ", "Set p_Enable_New_Rotation = Yes, T-1 Start Date (auto-aligns R/T/RD), SharePoint URL & List Name.", C_BLUE),
+                ("Apply: ", "Click OK -> Apply changes -> sign in with CAC/Org Account; verify new row in Tab 6 Registry.", C_GREEN),
+            ],
+            border_color=C_AMBER,
+        ),
+        # Top-Right: Clip 2 — Slice, Compare & Cross-Filter
+        make_gif_clip_button(
+            "p8_clip_filter",
+            (644, 58, 624, 222, 220),
+            "demo_filter_cross.gif",
+            "p1_overview",
+            "Ctrl+Click to open Page 1: UAS Flight Operations",
+            border_color=C_BORDER,
+        ),
+        make_howto_caption(
+            "p8_txt_filter",
+            (644, 286, 624, 94, 230),
+            "2. SLICE, COMPARE & CROSS-FILTER (JUMP TO TAB 1)",
+            [
+                ("Multi-Rotation: ", "Use the left ROTATION / MBCT slicer; hold Ctrl to compare 2+ rotations side by side.", C_BLUE),
+                ("Cross-Filter: ", "Click any Aircraft bar or Launch Keypad column to filter OPFOR (1-509th) vs BLUEFOR tempo.", C_BLUE),
+                ("Reset View: ", "Click the highlighted bar again (or the slicer eraser icon) to return to the full FY26 archive.", C_GREEN),
+            ],
+        ),
+        # Bottom-Left: Clip 3 — Fort Polk Keypad Map & Weather Impact
+        make_gif_clip_button(
+            "p8_clip_map_wx",
+            (12, 388, 624, 222, 240),
+            "demo_keypad_weather.gif",
+            "p7_weather_impact",
+            "Ctrl+Click to open Page 7: Weather & UAS Impact",
+            border_color=C_BORDER,
+        ),
+        make_howto_caption(
+            "p8_txt_map_wx",
+            (12, 616, 624, 94, 250),
+            "3. FORT POLK MAP & WEATHER CORRELATION (TABS 2 & 7)",
+            [
+                ("Tab 2 Map: ", "38-block / 312-cell offline satellite grid (A-R & AA-AT); click RED + BLUE hotspot rows to zoom focus.", C_BLUE),
+                ("Tab 7 Weather: ", "Offline_Embedded default holds all Mar-Sep 2026 Fort Polk wind/rain with zero internet or credentials.", C_BLUE),
+                ("Future 26-11+: ", "Set p_Weather_Source_Mode = Live_OpenMeteo in Edit parameters to pull live archive weather.", C_GREEN),
+            ],
+        ),
+        # Bottom-Right: Clip 4 — Monthly Archive, Publish & Pin to Teams
+        make_gif_clip_button(
+            "p8_clip_publish",
+            (644, 388, 624, 222, 260),
+            "demo_publish_teams.gif",
+            "p4_fy_trends",
+            "Ctrl+Click to open Page 4: FY Rotation Trends",
+            border_color=C_BORDER,
+        ),
+        make_howto_caption(
+            "p8_txt_publish",
+            (644, 616, 624, 94, 270),
+            "4. MONTHLY ARCHIVE, PUBLISH & TEAMS TAB (ONE MASTER FILE)",
+            [
+                ("Freeze Old Rots: ", "In Transform data, uncheck 'Include in report refresh' on completed rotations so closed Teams never break refresh.", C_BLUE),
+                ("Publish Once: ", "Publish to OPS GRP Workspace (overwrite UAS_FY_Master) -> set OAuth2 credentials + Scheduled Refresh.", C_BLUE),
+                ("Pin & Transfer: ", "Add a Power BI tab in each new Teams channel; use File -> Save As -> .pbix for DoD SAFE handoff.", C_GREEN),
+            ],
+        ),
+    ]
+    write_page("p8_instructions", "8. Instructions & How-To", p8_visuals)
+
 
 def main():
     clean_old_build()
     build_shell_files()
     build_semantic_model()
     build_report()
-    print(f"Successfully rebuilt Tactical Dark Ops Power BI Project (7 pages, 4 real FY26 rotations, Fort Polk weather impact) at: {ROOT}")
+    print(f"Successfully rebuilt Tactical Dark Ops Power BI Project (8 pages, 4 real FY26 rotations, Fort Polk weather + animated Tab 8 guides) at: {ROOT}")
 
 
 if __name__ == "__main__":
