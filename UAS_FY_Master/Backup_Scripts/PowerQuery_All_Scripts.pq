@@ -6,8 +6,7 @@
 
 // --- SHARED FUNCTIONS & SOURCE TEMPLATES (expressions.tmdl) ---
 /// Set to Yes after filling in the new rotation URL/List Name below to connect and append the new rotation automatically.
-expression p_Enable_New_Rotation =
-		"No" meta [IsParameterQuery=true, List={"No", "Yes"}, DefaultValue="No", Type="Text", IsParameterQueryRequired=false]
+expression p_Enable_New_Rotation = "No" meta [IsParameterQuery=true, List={"No", "Yes"}, DefaultValue="No", Type="Text", IsParameterQueryRequired=false]
 	lineageTag: a6c051c8-c67f-5af2-9768-fc0f6316db37
 
 	annotation PBI_NavigationStepName = Navigation
@@ -15,8 +14,7 @@ expression p_Enable_New_Rotation =
 	annotation PBI_ResultType = Text
 
 /// Choose SharePoint (live Teams List URL) or CSV (local file path) for the new rotation.
-expression p_New_Source_Type =
-		"SharePoint" meta [IsParameterQuery=true, List={"SharePoint", "CSV"}, DefaultValue="SharePoint", Type="Text", IsParameterQueryRequired=false]
+expression p_New_Source_Type = "SharePoint" meta [IsParameterQuery=true, List={"SharePoint", "CSV"}, DefaultValue="SharePoint", Type="Text", IsParameterQueryRequired=false]
 	lineageTag: 90edbd78-3dd2-57a5-843a-18baff45d539
 
 	annotation PBI_NavigationStepName = Navigation
@@ -24,8 +22,7 @@ expression p_New_Source_Type =
 	annotation PBI_ResultType = Text
 
 /// New rotation code (e.g. 26-11, 27-01).
-expression p_New_Rotation_Code =
-		"26-11" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+expression p_New_Rotation_Code = "26-11" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
 	lineageTag: ecfcd172-efb5-517b-a7df-44ef4ce50ebd
 
 	annotation PBI_NavigationStepName = Navigation
@@ -33,8 +30,7 @@ expression p_New_Rotation_Code =
 	annotation PBI_ResultType = Text
 
 /// Rotational Training Unit / MBCT label shown in slicers and charts (e.g. 1-101 ABN).
-expression p_New_MBCT_Unit =
-		"1-101 ABN" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+expression p_New_MBCT_Unit = "1-101 ABN" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
 	lineageTag: fe3ed3c0-13bc-542e-951f-e0447ea420fb
 
 	annotation PBI_NavigationStepName = Navigation
@@ -42,8 +38,7 @@ expression p_New_MBCT_Unit =
 	annotation PBI_ResultType = Text
 
 /// Calendar date of T-1 (YYYY-MM-DD). Auto-calculates R-1..R-10, T-1..T-15, and RD-1..RD-8.
-expression p_New_T1_Start_Date =
-		"2026-09-20" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+expression p_New_T1_Start_Date = "2026-09-20" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
 	lineageTag: 7c05082c-d827-5003-95d1-c26ea14ffa11
 
 	annotation PBI_NavigationStepName = Navigation
@@ -51,8 +46,7 @@ expression p_New_T1_Start_Date =
 	annotation PBI_ResultType = Text
 
 /// Number of RSOI days before T-1 (default 10 -> R-1..R-10).
-expression p_New_RSOI_Days =
-		"10" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+expression p_New_RSOI_Days = "10" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
 	lineageTag: f9c39878-e68a-581e-86a9-e8f9d86de314
 
 	annotation PBI_NavigationStepName = Navigation
@@ -60,8 +54,7 @@ expression p_New_RSOI_Days =
 	annotation PBI_ResultType = Text
 
 /// Number of Force on Force box days (13, 14, or 15 -> T-1..T-15).
-expression p_New_FOF_Days =
-		"14" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+expression p_New_FOF_Days = "14" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
 	lineageTag: 3dc2f91c-ac34-5cde-b099-bda1130250ad
 
 	annotation PBI_NavigationStepName = Navigation
@@ -69,8 +62,7 @@ expression p_New_FOF_Days =
 	annotation PBI_ResultType = Text
 
 /// Paste the new Teams SharePoint Site URL (https://.../sites/Rotation26-11) OR local CSV path when Source Type = CSV.
-expression p_New_SharePoint_Site_URL =
-		"" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+expression p_New_SharePoint_Site_URL = "" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
 	lineageTag: 506ca129-bd95-5829-a0f9-6d32b2279bf3
 
 	annotation PBI_NavigationStepName = Navigation
@@ -78,8 +70,7 @@ expression p_New_SharePoint_Site_URL =
 	annotation PBI_ResultType = Text
 
 /// Exact SharePoint List title in the new Teams channel (ignored when Source Type = CSV).
-expression p_New_SharePoint_List_Name =
-		"Keypad Tracker 26-11" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+expression p_New_SharePoint_List_Name = "Keypad Tracker 26-11" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
 	lineageTag: d6f9c05e-69cd-50c3-b408-5adbb8c07adc
 
 	annotation PBI_NavigationStepName = Navigation
@@ -87,8 +78,7 @@ expression p_New_SharePoint_List_Name =
 	annotation PBI_ResultType = Text
 
 /// Fort Polk (31.045N, -93.192W) daily weather mode: Offline_Embedded (instant zero-credential FY26 Mar-Sep baseline) or Live_OpenMeteo (pulls live archive through today for 26-11+).
-expression p_Weather_Source_Mode =
-		"Offline_Embedded" meta [IsParameterQuery=true, List={"Offline_Embedded", "Live_OpenMeteo"}, DefaultValue="Offline_Embedded", Type="Text", IsParameterQueryRequired=false]
+expression p_Weather_Source_Mode = "Offline_Embedded" meta [IsParameterQuery=true, List={"Offline_Embedded", "Live_OpenMeteo"}, DefaultValue="Offline_Embedded", Type="Text", IsParameterQueryRequired=false]
 	lineageTag: a2b0a776-a36a-5d59-8ba9-65ed7e4eb9a4
 
 	annotation PBI_NavigationStepName = Navigation

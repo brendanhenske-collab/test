@@ -95,6 +95,7 @@ def build_shell_files():
     write_json(
         os.path.join(ROOT, "UAS_FY_Master.pbip"),
         {
+            "$schema": "https://developer.microsoft.com/json-schemas/fabric/pbip/pbipProperties/1.0.0/schema.json",
             "version": "1.0",
             "artifacts": [{"report": {"path": "UAS_FY_Master.Report"}}],
             "settings": {"enableAutoRecovery": True},
@@ -784,7 +785,13 @@ in
             quoted_vals = ", ".join(f'"{v}"' for v in allowed_list)
             list_meta = f'List={{{quoted_vals}}}, DefaultValue="{default_val}", '
         m_expr = f'"{default_val}" meta [IsParameterQuery=true, {list_meta}Type="Text", IsParameterQueryRequired=false]'
-        return expr_block(name, m_expr, "Text", desc)
+        return (
+            f"/// {desc}\n"
+            f"expression {tmdl_quote(name)} = {m_expr}\n"
+            f"\tlineageTag: {stable_guid('expr.' + name)}\n\n"
+            f"\tannotation PBI_NavigationStepName = Navigation\n\n"
+            f"\tannotation PBI_ResultType = Text\n"
+        )
 
     expr_text = "\n".join([
         param_block("p_Enable_New_Rotation", "No", "Set to Yes after filling in the new rotation URL/List Name below to connect and append the new rotation automatically.", ["No", "Yes"]),
