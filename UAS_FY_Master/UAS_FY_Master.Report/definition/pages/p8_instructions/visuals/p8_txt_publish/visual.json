@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "4. MONTHLY ARCHIVE, PUBLISH & TEAMS TAB (ONE MASTER FILE)",
+                    "value": "4. END-OF-ROTATION DROP-IN ARCHIVE & CLOUD REFRESH",
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontSize": "9.5pt",
@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Freeze Old Rots: ",
+                    "value": "Export CSV: ",
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontSize": "8.5pt",
@@ -39,7 +39,7 @@
                     }
                   },
                   {
-                    "value": "In Transform data, uncheck 'Include in report refresh' on completed rotations so closed Teams never break refresh.",
+                    "value": "In the finished Teams List, click Export -> Export to CSV (name with rotation code, e.g. 27-03_1-10_MTN.csv).",
                     "textStyle": {
                       "fontSize": "8.5pt",
                       "color": "#E8E5DC"
@@ -50,15 +50,15 @@
               {
                 "textRuns": [
                   {
-                    "value": "Publish Once: ",
+                    "value": "Drop in Folder: ",
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontSize": "8.5pt",
-                      "color": "#5B8DB8"
+                      "color": "#D9A440"
                     }
                   },
                   {
-                    "value": "Publish to OPS GRP Workspace (overwrite UAS_FY_Master) -> set OAuth2 credentials + Scheduled Refresh.",
+                    "value": "Drag into PlansEMC -> Files -> AVIATION -> Archive -> Achive Keypad Trackers (permanent location).",
                     "textStyle": {
                       "fontSize": "8.5pt",
                       "color": "#E8E5DC"
@@ -69,7 +69,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Pin & Transfer: ",
+                    "value": "Just Refresh: ",
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontSize": "8.5pt",
@@ -77,7 +77,7 @@
                     }
                   },
                   {
-                    "value": "Add a Power BI tab in each new Teams channel; use File -> Save As -> .pbix for DoD SAFE handoff.",
+                    "value": "Hit Refresh (or Scheduled Refresh) -> auto-detected & deduplicated with zero Desktop rebuilds!",
                     "textStyle": {
                       "fontSize": "8.5pt",
                       "color": "#E8E5DC"

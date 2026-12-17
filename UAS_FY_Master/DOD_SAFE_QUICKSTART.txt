@@ -1,57 +1,86 @@
 ================================================================================
-  UAS FY MASTER POWER BI DASHBOARD — DoD SAFE QUICKSTART (FY26)
+  UAS FY MASTER POWER BI DASHBOARD — DoD SAFE QUICKSTART (ARMY EITaaS / CUI)
 ================================================================================
 
 WHAT IS IN THIS PACKAGE:
-  1. UAS_FY_Master.pbip            -> Open directly in Power BI Desktop!
-  2. UAS_FY_Master.SemanticModel/  -> Plain-text TMDL data model, M queries & DAX
+  1. UAS_FY_Master.pbip            -> Open directly in Gov Power BI Desktop (2.158+)
+  2. UAS_FY_Master.SemanticModel/  -> 100% cloud-native TMDL model (ZERO local File.Contents paths!)
   3. UAS_FY_Master.Report/         -> 8-page PBIR Tactical Dark Ops interactive report
-  4. HistoricalData/               -> Scrubbed FY26 historical CSVs (26-05, 26-06, 26-07, 26-10) + Fort Polk weather baseline
-  5. Docs/MONTHLY_ROLLOVER_SOP.md  -> Step-by-step monthly rotation setup SOP
-  6. Docs/ARCHITECTURE_AND_IMPROVEMENTS.md -> Gov M365 refresh fix & MSS/Teams analysis
+  4. HistoricalData/               -> FY26 embedded baseline CSVs (26-05, 26-06, 26-07, 26-10) + Fort Polk weather
+  5. Docs/MONTHLY_ROLLOVER_SOP.md  -> Step-by-step live slot & PlansEMC drop-in archive SOP
+  6. Docs/ARCHITECTURE_AND_IMPROVEMENTS.md -> Gov M365 refresh architecture & Teams analysis
   7. Backup_Scripts/               -> Standalone Power Query M, DAX, and SharePoint List schema
 
-SECURITY NOTE:
+SECURITY & CLOUD-REFRESH NOTE:
   - 100% plain-text JSON, TMDL, CSV, Markdown + offline dark Fort Polk JPG basemap & looping how-to GIFs.
-  - Contains ZERO personal names, phone numbers, or battle rosters.
+  - ZERO personal names, phone numbers, or battle rosters.
+  - ZERO local disk File.Contents() calls -> 100% Gov Power BI Service Cloud Scheduled Refresh ready!
   - Built with 100% native Power BI visuals (no third-party custom visuals to approve).
 
 --------------------------------------------------------------------------------
-  OPEN & VERIFY IN 60 SECONDS ON YOUR GOV / CUI MACHINE (WORKS 100% OFFLINE!)
+  ONE-TIME SETUP ON GOV / CUI MACHINE
 --------------------------------------------------------------------------------
-  1. Unzip or clone this package to a SHORT local path on Windows (avoid OneDrive
-     sync folders to stay well under Windows' 260-char path limit):
+  1. Unzip this package to a SHORT local path on Windows (avoid OneDrive folders):
        Example:  C:\UAS_BI\UAS_FY_Master\
 
   2. Double-click:
        C:\UAS_BI\UAS_FY_Master\UAS_FY_Master.pbip
-     (If Windows asks what app to use, select Microsoft Power BI Desktop.)
 
   3. Click "Refresh" on the Home ribbon.
-     -> All 4 FY26 historical rotations (26-05, 26-06, 26-07, 26-10; 1,105 missions /
-        2,884 flights / 1,606.6 hrs) + Fort Polk weather load immediately!
+     -> Sign in with Organizational Account (CAC) when prompted for PlansEMC SharePoint
+        (set Privacy Level = Organizational).
+     -> All 4 FY26 baseline rotations (1,105 missions / 2,884 flights) + any CSV/Excel
+        trackers already dropped into PlansEMC -> AVIATION -> Archive -> Achive Keypad Trackers
+        load automatically!
+     *(Testing offline without Army EITaaS access? Set p_Enable_Archive_Folder = "No" in Edit parameters.)*
 
-  4. Click through all 8 pages:
-       Page 1: UAS Flight Operations (BLUEFOR vs OPFOR 1-509th, R/T/RD tempo, + ADD ROTATION)
-       Page 2: Keypad Saturation Map (Offline 38-block / 312-cell Fort Polk satellite map)
-       Page 3: System Range & Altitude (Ranging vs Footprint + Altitude Bands)
-       Page 4: FY Rotation Trends (Multi-rotation FY comparisons & tempo overlay)
-       Page 5: Mission Log (CUI / restricted personnel view separated from Page 1)
-       Page 6: + Add Rotation (Zero-code Edit Parameters onboarding + Loaded Registry)
-       Page 7: Weather & UAS Impact (Fort Polk offline FY26 baseline + optional live Open-Meteo; precip & wind gusts vs. sorties)
-       Page 8: Instructions & How-To (4 offline looping animated walkthrough clips + step-by-step operator guides)
-
-  5. Save a standard .pbix copy anytime via:
-       File -> Save As -> Power BI file (*.pbix)
+  4. Publish ONCE to your permanent OPS GRP Power BI Workspace:
+       Home -> Publish -> Select OPS GRP Workspace -> UAS_FY_Master
+     Then in Power BI Service (Web):
+       Workspace -> UAS_FY_Master (Semantic Model) -> Settings -> Data source credentials
+       -> Set OAuth2 / Organizational -> Enable Scheduled Refresh (e.g. every 2 hrs during FOF).
 
 --------------------------------------------------------------------------------
-  CONNECT A NEW LIVE TEAMS / SHAREPOINT LIST (ZERO CODE — SEE PAGE 6)
+  CONNECTING LIVE TEAMS LISTS (UP TO 3 SIMULTANEOUS — NO DESKTOP NEEDED!)
 --------------------------------------------------------------------------------
-  Click "+ ADD ROTATION" at the top-right of Page 1 (Ctrl+Click in Desktop) or:
-    1. Click Home -> Transform data (drop-down arrow) -> Edit parameters.
-    2. Set p_Enable_New_Rotation = "Yes", choose "SharePoint" (or "CSV"), and enter
-       Rotation Code, MBCT Unit, T-1 Start Date, SharePoint Site URL, and List Name.
-    3. Click OK -> Apply changes -> sign in with your Organizational Account (CAC/M365).
-    4. The new rotation appears immediately across all pages and Page 6's Registry.
+  Edit directly in Power BI Service (Workspace -> Semantic Model -> Settings -> Parameters)
+  OR in Desktop (Home -> Transform data -> Edit parameters):
+
+    CRITICAL URL RULE — STOP AT THE TEAM NAME!
+      YES: https://armyeitaas.sharepoint-mil.us/teams/JRTCRTN27-03110MBCT
+      NO:  https://armyeitaas.sharepoint-mil.us/teams/JRTCRTN27-03110MBCT/Lists/...
+
+    Pick any open live slot (p_Live1_*, p_Live2_*, or p_Live3_*):
+      - p_Live1_Enable    = Yes
+      - p_Live1_Rotation  = 27-03
+      - p_Live1_MBCT      = 1-10 MTN
+      - p_Live1_T1_Date   = 2026-11-15  (YYYY-MM-DD -> auto-aligns R/T/RD days)
+      - p_Live1_Site_URL  = https://armyeitaas.sharepoint-mil.us/teams/JRTCRTN27-03110MBCT
+      - p_Live1_List_Name = Keypad Tracker  (exact List display name)
+    Click Apply -> confirm OAuth2 credentials -> Refresh now!
+
+--------------------------------------------------------------------------------
+  END-OF-ROTATION ARCHIVING (DROP CSV IN PLANSEMC & REFRESH — ZERO DESKTOP!)
+--------------------------------------------------------------------------------
+  1. Open the finished rotation's Teams List -> click Export -> Export to CSV (saves to Downloads).
+  2. Name the file with the rotation code (and optional MBCT), e.g.:
+       27-03_1-10_MTN.csv
+  3. Drag & drop it into the permanent Teams Archive folder (location never changes):
+       Teams -> PlansEMC -> Files -> AVIATION -> Archive -> Achive Keypad Trackers
+  4. Hit Refresh (or wait for Scheduled Refresh):
+     -> Power BI auto-discovers the dropped CSV, deduplicates against live slots, and
+        keeps it permanently in the FY archive!
+  5. Point that Live Slot (p_Live1_*) to the next rotation's Team URL.
+
+--------------------------------------------------------------------------------
+  ALL 8 REPORT PAGES
+--------------------------------------------------------------------------------
+  Page 1: UAS Flight Operations (BLUEFOR vs OPFOR 1-509th, R/T/RD tempo, + ADD ROTATION)
+  Page 2: Keypad Saturation Map (Offline 38-block / 312-cell Fort Polk satellite map)
+  Page 3: System Range & Altitude (Ranging vs Footprint + Altitude Bands)
+  Page 4: FY Rotation Trends (Multi-rotation FY comparisons & tempo overlay)
+  Page 5: Mission Log (CUI / restricted personnel view separated from Page 1)
+  Page 6: + Add Rotation (3 Live Slots + PlansEMC Archive SOP + Loaded Registry)
+  Page 7: Weather & UAS Impact (Fort Polk offline FY26 baseline + optional live Open-Meteo)
+  Page 8: Instructions & How-To (4 offline looping animated walkthrough clips + step guides)
 ================================================================================
-

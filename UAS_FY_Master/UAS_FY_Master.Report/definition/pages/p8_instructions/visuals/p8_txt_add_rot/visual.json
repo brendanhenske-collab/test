@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "1. ADD A NEW ROTATION (ZERO CODE — JUMP TO TAB 6)",
+                    "value": "1. CONNECT LIVE TEAMS LISTS (UP TO 3 SLOTS — TAB 6)",
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontSize": "9.5pt",
@@ -31,15 +31,15 @@
               {
                 "textRuns": [
                   {
-                    "value": "Open Form: ",
+                    "value": "URL Rule: ",
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontSize": "8.5pt",
-                      "color": "#5B8DB8"
+                      "color": "#B5564A"
                     }
                   },
                   {
-                    "value": "Home -> Transform data (drop-down arrow) -> Edit parameters.",
+                    "value": "STOP at the Team name (e.g. .../teams/JRTCRTN27-03110MBCT) — do NOT include /Lists/...!",
                     "textStyle": {
                       "fontSize": "8.5pt",
                       "color": "#E8E5DC"
@@ -50,7 +50,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Fill Fields: ",
+                    "value": "3 Live Slots: ",
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontSize": "8.5pt",
@@ -58,7 +58,7 @@
                     }
                   },
                   {
-                    "value": "Set p_Enable_New_Rotation = Yes, T-1 Start Date (auto-aligns R/T/RD), SharePoint URL & List Name.",
+                    "value": "Edit p_Live1_*, p_Live2_*, or p_Live3_* in Power BI Service Settings -> Parameters (or Desktop Edit parameters).",
                     "textStyle": {
                       "fontSize": "8.5pt",
                       "color": "#E8E5DC"
@@ -77,7 +77,7 @@
                     }
                   },
                   {
-                    "value": "Click OK -> Apply changes -> sign in with CAC/Org Account; verify new row in Tab 6 Registry.",
+                    "value": "Set Enable = Yes, T-1 Date & List Name -> confirm OAuth2 (Org Account) -> Refresh now (no Desktop needed!).",
                     "textStyle": {
                       "fontSize": "8.5pt",
                       "color": "#E8E5DC"

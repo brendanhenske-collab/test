@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "ADD NEW ROTATION DATA SOURCE — PARAMETER CONTROL PANEL",
+                    "value": "LIVE ROTATION SLOTS & PLANSEMC ARCHIVE CONTROL PANEL",
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontSize": "14pt",
@@ -27,7 +27,7 @@
                     }
                   },
                   {
-                    "value": "   ·   Zero-code SharePoint / CSV onboarding  |  Preserves Gov Power BI Service Scheduled Refresh  |  Auto-aligns R / T / RD battle days",
+                    "value": "   ·   Up to 3 Simultaneous Live Teams Lists  |  Drop CSVs into PlansEMC -> Achive Keypad Trackers  |  100% Cloud Refreshable",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#8D98A3"

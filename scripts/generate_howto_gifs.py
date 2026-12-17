@@ -113,18 +113,17 @@ def lerp(a, b, t):
 
 
 # =============================================================================
-# CLIP 1: ADD A NEW MONTHLY ROTATION (EDIT PARAMETERS)
+# CLIP 1: CONNECT LIVE TEAMS LISTS (UP TO 3 SLOTS + STOP AT TEAM NAME RULE)
 # =============================================================================
 def build_clip_add_rotation():
     frames = []
     durs = []
 
     def draw_ribbon_scene(cx, cy, click_td=False, show_dd=False, hl_ep=False, click_ep=False, prog=0.1):
-        img, d = draw_chrome(1, "ADD NEW ROTATION (ZERO CODE)", 1, 3, prog)
+        img, d = draw_chrome(1, "CONNECT LIVE TEAMS LISTS (3 SLOTS)", 1, 3, prog)
         # Simulated Power BI Ribbon
         rrect(d, (14, 38, W - 14, 86), rad=4, fill=PANEL, outline=BORDER)
-        d.text((24, 43), "File    Home    Insert    Modeling    View", font=F_SMALL_B, fill=TEXT_DIM)
-        d.line((55, 56, 86, 56), fill=AMBER, width=2)
+        d.text((24, 43), "Power BI Service (Settings -> Parameters)  OR  Desktop Home", font=F_SMALL_B, fill=TEXT_DIM)
         # Buttons on ribbon
         rrect(d, (24, 60, 108, 80), rad=3, fill=PANEL2, outline=BORDER)
         d.text((34, 64), "Get data", font=F_SMALL, fill=TEXT_DIM)
@@ -134,12 +133,14 @@ def build_clip_add_rotation():
         d.text((126, 64), "Transform data  v", font=F_SMALL_B, fill=td_fg)
         rrect(d, (254, 60, 326, 80), rad=3, fill=PANEL2, outline=BORDER)
         d.text((270, 64), "Refresh", font=F_SMALL, fill=TEXT_DIM)
-        # Hint callout right side
-        rrect(d, (350, 96, W - 14, 198), rad=5, fill=PANEL, outline=BORDER)
-        d.text((364, 108), "WHY EDIT PARAMETERS?", font=F_HEAD, fill=AMBER)
-        d.text((364, 128), "• No Power Query M editing", font=F_BODY, fill=TEXT)
-        d.text((364, 146), "• Auto-aligns R-1..R-10 & T-1..T-15", font=F_BODY, fill=TEXT)
-        d.text((364, 164), "• Preserves Gov Service Refresh", font=F_BODY, fill=GREEN)
+        # Right URL rule callout
+        rrect(d, (280, 94, W - 14, 204), rad=5, fill=PANEL, outline=AMBER)
+        d.text((292, 102), "CRITICAL URL RULE — STOP AT TEAM NAME!", font=F_HEAD, fill=AMBER)
+        d.text((292, 122), "YES: .../teams/JRTCRTN27-03110MBCT", font=F_MONO, fill=GREEN)
+        d.text((292, 140), "NO:  .../teams/JRTCRTN27-03110MBCT/Lists/...", font=F_MONO, fill=RED)
+        d.line((320, 146, W - 26, 146), fill=RED, width=1)
+        d.text((292, 162), "• Up to 3 live rotations at once (p_Live1..3)", font=F_SMALL, fill=TEXT)
+        d.text((292, 178), "• Edit in Power BI Service Web — zero Desktop!", font=F_SMALL, fill=BLUE)
         # Dropdown under Transform data
         if show_dd:
             rrect(d, (118, 82, 268, 152), rad=4, fill=TOPBAR, outline=AMBER, width=1)
@@ -165,56 +166,57 @@ def build_clip_add_rotation():
     frames.append(draw_ribbon_scene(185, 136, show_dd=True, hl_ep=True, click_ep=True, prog=0.32))
     durs.append(650)
 
-    # Phase 2: Edit Parameters Modal filling in fields
+    # Phase 2: Edit Parameters Modal filling in Slot 1 fields (STOP AT TEAM NAME)
     fields = [
-        ("p_Enable_New_Rotation", "Yes"),
-        ("p_New_Rotation_Code", "26-11   |   MBCT: 1-101 ABN"),
-        ("p_New_T1_Start_Date", "2026-09-20   (Auto R/T/RD)"),
-        ("p_New_SharePoint_Site_URL", "https://.../sites/Rotation26-11"),
-        ("p_New_SharePoint_List_Name", "Keypad Tracker 26-11"),
+        ("p_Live1_Enable", "Yes   (Slots 1, 2 & 3 available)"),
+        ("p_Live1_Rotation / MBCT", "27-03   |   1-10 MTN"),
+        ("p_Live1_T1_Date", "2026-11-15   (Auto R/T/RD)"),
+        ("p_Live1_Site_URL", "...mil.us/teams/JRTCRTN27-03110MBCT"),
+        ("p_Live1_List_Name", "Keypad Tracker"),
     ]
     for step in range(len(fields) + 2):
-        img, d = draw_chrome(1, "ADD NEW ROTATION (ZERO CODE)", 2, 3, 0.35 + 0.07 * step)
-        rrect(d, (24, 36, W - 24, 206), rad=6, fill=PANEL, outline=AMBER, width=1)
-        d.rectangle((25, 37, W - 25, 58), fill=TOPBAR)
-        d.text((36, 42), "Edit Parameters — New Rotation Data Source", font=F_HEAD, fill=AMBER)
+        img, d = draw_chrome(1, "CONNECT LIVE TEAMS LISTS (3 SLOTS)", 2, 3, 0.35 + 0.07 * step)
+        rrect(d, (20, 36, W - 20, 206), rad=6, fill=PANEL, outline=AMBER, width=1)
+        d.rectangle((21, 37, W - 21, 58), fill=TOPBAR)
+        d.text((32, 42), "Parameters — STOP URL at Team Name (No /Lists/...)", font=F_HEAD, fill=AMBER)
         for idx, (fname, fval) in enumerate(fields):
             y = 64 + idx * 24
             active = idx == step
             filled = idx < step
-            d.text((36, y + 3), fname, font=F_SMALL_B, fill=BLUE if (active or filled) else TEXT_DIM)
-            rrect(d, (240, y, W - 38, y + 19), rad=3, fill=BG, outline=AMBER if active else (GREEN if filled else BORDER))
+            d.text((32, y + 3), fname, font=F_SMALL_B, fill=AMBER if idx == 3 else (BLUE if (active or filled) else TEXT_DIM))
+            rrect(d, (218, y, W - 32, y + 19), rad=3, fill=BG, outline=AMBER if active else (GREEN if filled else BORDER))
             val_txt = fval if (filled or active) else ("No" if idx == 0 else "")
-            d.text((248, y + 3), val_txt, font=F_MONO, fill=GREEN if filled else (AMBER if active else TEXT_DIM))
+            d.text((226, y + 3), val_txt, font=F_MONO, fill=GREEN if filled else (AMBER if active else TEXT_DIM))
         ok_click = step == len(fields) + 1
-        rrect(d, (W - 118, 184, W - 38, 202), rad=3, fill=GREEN if ok_click else AMBER)
-        d.text((W - 92, 188), "OK", font=F_SMALL_B, fill=BG)
+        d.text((32, 188), "No CSV option here -> Drop finished CSVs in PlansEMC!", font=F_SMALL, fill=TEXT_DIM)
+        rrect(d, (W - 118, 184, W - 32, 202), rad=3, fill=GREEN if ok_click else AMBER)
+        d.text((W - 92, 188), "APPLY", font=F_SMALL_B, fill=BG)
         if step < len(fields):
             draw_cursor(d, 310, 74 + step * 24, clicking=True)
         else:
-            draw_cursor(d, W - 78, 193, clicking=ok_click)
+            draw_cursor(d, W - 75, 193, clicking=ok_click)
         frames.append(img)
         durs.append(550 if step < len(fields) else 650)
 
-    # Phase 3: Success — Page 6 Registry updated
+    # Phase 3: Success — Page 6 Registry shows Multiple Live Slots + PlansEMC Archive
     for k in range(3):
-        img, d = draw_chrome(1, "ADD NEW ROTATION (ZERO CODE)", 3, 3, 0.85 + 0.07 * k)
+        img, d = draw_chrome(1, "CONNECT LIVE TEAMS LISTS (3 SLOTS)", 3, 3, 0.85 + 0.07 * k)
         rrect(d, (16, 40, W - 16, 76), rad=4, fill=(32, 48, 34), outline=GREEN, width=1)
-        d.text((28, 51), "APPLY CHANGES -> 26-11 LOADED & R-1..R-10 / T-1..T-14 ALIGNED!", font=F_HEAD, fill=GREEN)
+        d.text((28, 51), "REFRESH -> MULTIPLE LIVE LISTS + PLANSEMC ARCHIVES LOADED!", font=F_HEAD, fill=GREEN)
         # Mini Registry Table
         rrect(d, (16, 84, W - 16, 206), rad=4, fill=PANEL, outline=BORDER)
         d.rectangle((17, 85, W - 17, 105), fill=PANEL2)
         d.text((26, 90), "ROT      MBCT         T-1 DATE       SOURCE STATUS", font=F_SMALL_B, fill=AMBER)
         rows = [
             ("26-05", "3-82 ABN", "2026-03-11", "Historical (Embedded)", TEXT_DIM),
-            ("26-06", "3-101 ABN", "2026-04-08", "Historical (Embedded)", TEXT_DIM),
-            ("26-07", "3-10 MTN", "2026-05-09", "Historical (Embedded)", TEXT_DIM),
             ("26-10", "2-82 ABN", "2026-08-25", "Historical (Embedded)", TEXT_DIM),
-            ("26-11", "1-101 ABN", "2026-09-20", "Active (SharePoint LIVE)", GREEN if k % 2 == 0 else AMBER),
+            ("27-01", "2-508 PIR", "2026-10-04", "Archived (PlansEMC)", BLUE),
+            ("27-03", "1-10 MTN", "2026-11-15", "Live (Slot 1)", GREEN if k % 2 == 0 else AMBER),
+            ("27-04", "2-101 ABN", "2026-12-12", "Live (Slot 2)", GREEN if k % 2 == 1 else AMBER),
         ]
         for r_i, (rc, mb, t1, st, col) in enumerate(rows):
             ry = 110 + r_i * 18
-            if r_i == 4:
+            if r_i >= 3:
                 rrect(d, (20, ry - 2, W - 20, ry + 15), rad=2, fill=(32, 46, 36), outline=GREEN)
             d.text((26, ry), f"{rc:8s} {mb:12s} {t1:14s} {st}", font=F_MONO, fill=col)
         frames.append(img)
@@ -392,7 +394,7 @@ def build_clip_map_weather():
 
 
 # =============================================================================
-# CLIP 4: MONTHLY ARCHIVE, PUBLISH & PIN TO TEAMS
+# CLIP 4: END-OF-ROTATION DROP-IN ARCHIVE & CLOUD REFRESH (PLANSEMC)
 # =============================================================================
 def build_clip_publish_teams():
     frames = []
@@ -401,38 +403,38 @@ def build_clip_publish_teams():
     steps_data = [
         (
             1,
-            "STEP 1: FREEZE COMPLETED ROTATION",
+            "STEP 1: EXPORT FINISHED LIST AS EXCEL CSV",
             [
-                ("1. Export closed Teams List to CSV (or keep SRC query)", TEXT),
-                ("2. In Transform data, right-click old rotation query", TEXT),
-                ("3. UNCHECK 'Include in report refresh' to freeze data", AMBER),
-                ("-> Deleted Teams rooms will NEVER break your FY file!", GREEN),
+                ("1. Open finished rotation's Teams List in browser/Teams", TEXT),
+                ("2. Click Export -> Export to CSV (saves to Downloads)", AMBER),
+                ("3. Include rotation code in name: 27-03_1-10_MTN.csv", BLUE),
+                ("-> Never add local CSVs inside Power BI Desktop!", GREEN),
             ],
-            "ARCHIVE",
+            "EXPORT",
             (566, 83),
         ),
         (
             2,
-            "STEP 2: PUBLISH ONCE TO OPS GRP WORKSPACE",
+            "STEP 2: DROP CSV INTO PERMANENT PLANSEMC FOLDER",
             [
-                ("1. Click Home -> Publish -> Select OPS GRP Workspace", TEXT),
-                ("2. Overwrite 'UAS_FY_Master' (never make monthly copies)", AMBER),
-                ("3. In Power BI Service -> Settings -> OAuth2 Credentials", TEXT),
-                ("-> Enable Scheduled Refresh (every 2 hrs during FOF)", GREEN),
+                ("1. Open Teams -> PlansEMC -> Files -> AVIATION", TEXT),
+                ("2. Open Archive -> Achive Keypad Trackers", AMBER),
+                ("3. Drag & drop 27-03_1-10_MTN.csv into this folder", TEXT),
+                ("-> Permanent folder (never moves — zero Desktop!)", GREEN),
             ],
-            "PUBLISH",
+            "DROP CSV",
             (566, 127),
         ),
         (
             3,
-            "STEP 3: PIN LIVE TAB IN NEW ROTATION TEAMS CHANNEL",
+            "STEP 3: HIT REFRESH & SWAP LIVE SLOT TO NEXT ROT",
             [
-                ("1. Open new rotation channel (e.g., Zulu Air Management)", TEXT),
-                ("2. Click '+' (Add a tab) -> Power BI -> UAS_FY_Master", AMBER),
-                ("3. For DoD SAFE transfer: File -> Save As -> .pbix", BLUE),
-                ("-> Entire unit sees live airspace + full FY archive!", GREEN),
+                ("1. Hit Refresh (or let Service Scheduled Refresh run)", AMBER),
+                ("2. Power BI auto-discovers 27-03 & deduplicates rows", TEXT),
+                ("3. Edit p_Live1_* in Service Settings to next Team URL", BLUE),
+                ("-> 100% Cloud Refreshable — zero Desktop republish!", GREEN),
             ],
-            "TEAMS +",
+            "REFRESH",
             (566, 171),
         ),
     ]
@@ -440,7 +442,7 @@ def build_clip_publish_teams():
     for s_idx, heading, bullets, badge, (cx, cy) in steps_data:
         for sub in range(2):
             prog = ((s_idx - 1) * 2 + sub + 1) / 6.0
-            img, d = draw_chrome(4, "ARCHIVE, PUBLISH & PIN TO TEAMS", s_idx, 3, prog)
+            img, d = draw_chrome(4, "END-OF-ROTATION DROP-IN ARCHIVE", s_idx, 3, prog)
             # Left checklist card
             rrect(d, (14, 38, 412, 206), rad=4, fill=PANEL, outline=BORDER)
             d.text((26, 48), heading, font=F_HEAD, fill=AMBER)
@@ -448,15 +450,15 @@ def build_clip_publish_teams():
                 d.text((26, 74 + bi * 28), bt, font=F_BODY, fill=bc)
             # Right flow diagram
             rrect(d, (422, 38, W - 14, 206), rad=4, fill=PANEL, outline=AMBER if sub == 1 else BORDER)
-            d.text((434, 46), "MONTHLY PIPELINE", font=F_SMALL_B, fill=TEXT_DIM)
-            boxes = [("1. ARCHIVE", 68), ("2. PUBLISH", 112), ("3. TEAMS +", 156)]
+            d.text((434, 46), "ARCHIVE PIPELINE", font=F_SMALL_B, fill=TEXT_DIM)
+            boxes = [("1. EXPORT", 68), ("2. DROP CSV", 112), ("3. REFRESH", 156)]
             for b_i, (bl, by) in enumerate(boxes):
                 active = (b_i + 1 == s_idx)
                 done = (b_i + 1 < s_idx)
                 col = GREEN if done else (AMBER if active else PANEL2)
                 fg = BG if (done or active) else TEXT_DIM
                 rrect(d, (440, by, W - 32, by + 30), rad=4, fill=col, outline=AMBER if active else BORDER)
-                d.text((472, by + 9), bl, font=F_HEAD, fill=fg)
+                d.text((466, by + 9), bl, font=F_HEAD, fill=fg)
                 if b_i < 2:
                     d.line((516, by + 30, 516, by + 44), fill=AMBER if done else BORDER, width=2)
             draw_cursor(d, cx, cy, clicking=(sub == 1))

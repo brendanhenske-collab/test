@@ -159,6 +159,8 @@ def validate_pbip(tables, expressions):
                         s = line.lstrip()
                         if s.startswith("//") and not s.startswith("///"):
                             errors.append(f"Forbidden // comment in TMDL {rel}:{ln}")
+                        if "File.Contents(" in line:
+                            errors.append(f"Local File.Contents() blocks Cloud Refresh in {rel}:{ln}")
 
     # 2. Mandatory .platform files
     for p in [os.path.join(SM_DIR, ".platform"), os.path.join(RPT_DIR, ".platform")]:

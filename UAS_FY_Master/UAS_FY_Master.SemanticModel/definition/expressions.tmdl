@@ -1,82 +1,263 @@
-/// Set to Yes after filling in the new rotation URL/List Name below to connect and append the new rotation automatically.
-expression p_Enable_New_Rotation = "No" meta [IsParameterQuery=true, List={"No", "Yes"}, DefaultValue="No", Type="Text", IsParameterQueryRequired=false]
-	lineageTag: a6c051c8-c67f-5af2-9768-fc0f6316db37
+/// Auto-load every CSV/Excel tracker dropped into PlansEMC -> AVIATION/Archive/Achive Keypad Trackers. Set to No only when testing offline without Army EITaaS access.
+expression p_Enable_Archive_Folder = "Yes" meta [IsParameterQuery=true, List={"Yes", "No"}, DefaultValue="Yes", Type="Text", IsParameterQueryRequired=false]
+	lineageTag: 9e895b27-c7ae-52db-8cc0-0d2363704b8b
 
 	annotation PBI_NavigationStepName = Navigation
 
 	annotation PBI_ResultType = Text
 
-/// Choose SharePoint (live Teams List URL) or CSV (local file path) for the new rotation.
-expression p_New_Source_Type = "SharePoint" meta [IsParameterQuery=true, List={"SharePoint", "CSV"}, DefaultValue="SharePoint", Type="Text", IsParameterQueryRequired=false]
-	lineageTag: 90edbd78-3dd2-57a5-843a-18baff45d539
+/// Permanent PlansEMC SharePoint Site URL (STOP at /teams/PlansEMC). Do not change unless the Archive folder moves.
+expression p_Archive_Hub_Site_URL = "https://armyeitaas.sharepoint-mil.us/teams/PlansEMC" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: fbee93dd-91fc-5279-900b-2c3e95009dfe
 
 	annotation PBI_NavigationStepName = Navigation
 
 	annotation PBI_ResultType = Text
 
-/// New rotation code (e.g. 26-11, 27-01).
-expression p_New_Rotation_Code = "26-11" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
-	lineageTag: ecfcd172-efb5-517b-a7df-44ef4ce50ebd
+/// Live Slot 1 (Primary Active Rotation): Set to Yes after filling in p_Live1_* fields below.
+expression p_Live1_Enable = "No" meta [IsParameterQuery=true, List={"No", "Yes"}, DefaultValue="No", Type="Text", IsParameterQueryRequired=false]
+	lineageTag: 20f69a52-0225-599f-83f2-dde4967c1a51
 
 	annotation PBI_NavigationStepName = Navigation
 
 	annotation PBI_ResultType = Text
 
-/// Rotational Training Unit / MBCT label shown in slicers and charts (e.g. 1-101 ABN).
-expression p_New_MBCT_Unit = "1-101 ABN" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
-	lineageTag: fe3ed3c0-13bc-542e-951f-e0447ea420fb
+/// Live Slot 1 rotation code (e.g. 27-03).
+expression p_Live1_Rotation = "27-03" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: 3b9b52e6-70de-5a15-ac19-c170cdb71ed8
 
 	annotation PBI_NavigationStepName = Navigation
 
 	annotation PBI_ResultType = Text
 
-/// Calendar date of T-1 (YYYY-MM-DD). Auto-calculates R-1..R-10, T-1..T-15, and RD-1..RD-8.
-expression p_New_T1_Start_Date = "2026-09-20" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
-	lineageTag: 7c05082c-d827-5003-95d1-c26ea14ffa11
+/// Live Slot 1 unit / MBCT label shown in slicers and charts (e.g. 1-10 MTN).
+expression p_Live1_MBCT = "1-10 MTN" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: b73562b0-bd59-52c2-ac34-d152a334a43d
 
 	annotation PBI_NavigationStepName = Navigation
 
 	annotation PBI_ResultType = Text
 
-/// Number of RSOI days before T-1 (default 10 -> R-1..R-10).
-expression p_New_RSOI_Days = "10" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
-	lineageTag: f9c39878-e68a-581e-86a9-e8f9d86de314
+/// Live Slot 1 T-1 calendar date (YYYY-MM-DD). Auto-aligns R-1..R-10, T-1..T-14, and RD-1..RD-8.
+expression p_Live1_T1_Date = "2026-11-15" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: eb8d5fd5-c348-54b7-89d0-ceba19b1f94f
 
 	annotation PBI_NavigationStepName = Navigation
 
 	annotation PBI_ResultType = Text
 
-/// Number of Force on Force box days (13, 14, or 15 -> T-1..T-15).
-expression p_New_FOF_Days = "14" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
-	lineageTag: 3dc2f91c-ac34-5cde-b099-bda1130250ad
+/// Live Slot 1 Teams SharePoint Site URL — STOP at the Team name (e.g. https://armyeitaas.sharepoint-mil.us/teams/JRTCRTN27-03110MBCT). Do NOT include /Lists/...
+expression p_Live1_Site_URL = "" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: 93e2c44b-0698-5a93-9a29-3fcb0087aac3
 
 	annotation PBI_NavigationStepName = Navigation
 
 	annotation PBI_ResultType = Text
 
-/// Paste the new Teams SharePoint Site URL (https://.../sites/Rotation26-11) OR local CSV path when Source Type = CSV.
-expression p_New_SharePoint_Site_URL = "" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
-	lineageTag: 506ca129-bd95-5829-a0f9-6d32b2279bf3
+/// Live Slot 1 exact SharePoint List display name inside that Teams channel.
+expression p_Live1_List_Name = "Keypad Tracker" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: cb76341f-3ffd-5cd2-b5da-51e0bda70504
 
 	annotation PBI_NavigationStepName = Navigation
 
 	annotation PBI_ResultType = Text
 
-/// Exact SharePoint List title in the new Teams channel (ignored when Source Type = CSV).
-expression p_New_SharePoint_List_Name = "Keypad Tracker 26-11" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
-	lineageTag: d6f9c05e-69cd-50c3-b408-5adbb8c07adc
+/// Live Slot 2 (Second Simultaneous Rotation / Overlap): Set to Yes to connect a second live Teams List at the same time.
+expression p_Live2_Enable = "No" meta [IsParameterQuery=true, List={"No", "Yes"}, DefaultValue="No", Type="Text", IsParameterQueryRequired=false]
+	lineageTag: aa842c4e-4180-58e7-a9fc-403c1b4d3e84
 
 	annotation PBI_NavigationStepName = Navigation
 
 	annotation PBI_ResultType = Text
 
-/// Fort Polk (31.045N, -93.192W) daily weather mode: Offline_Embedded (instant zero-credential FY26 Mar-Sep baseline) or Live_OpenMeteo (pulls live archive through today for 26-11+).
+/// Live Slot 2 rotation code (e.g. 27-04).
+expression p_Live2_Rotation = "27-04" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: 8d267b65-ce85-5dc9-93dc-4a41f3c20cc4
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+/// Live Slot 2 unit / MBCT label.
+expression p_Live2_MBCT = "2-101 ABN" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: 40f1115b-f751-5506-8a2c-50650ac3f2cc
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+/// Live Slot 2 T-1 calendar date (YYYY-MM-DD).
+expression p_Live2_T1_Date = "2026-12-12" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: 3c6e8350-3174-5071-9e39-5c43294536a8
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+/// Live Slot 2 Teams SharePoint Site URL — STOP at the Team name (do NOT include /Lists/...).
+expression p_Live2_Site_URL = "" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: 30b4eb2b-ff34-59f7-b8ff-ed92964fa7e6
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+/// Live Slot 2 exact SharePoint List display name.
+expression p_Live2_List_Name = "Keypad Tracker" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: 25c9efac-8f4f-5974-a3db-8a08369cfaa8
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+/// Live Slot 3 (Third Simultaneous Rotation / Overlap): Set to Yes to connect a third live Teams List at the same time.
+expression p_Live3_Enable = "No" meta [IsParameterQuery=true, List={"No", "Yes"}, DefaultValue="No", Type="Text", IsParameterQueryRequired=false]
+	lineageTag: 40e40fa9-1f2b-50f3-8a52-a9680840057b
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+/// Live Slot 3 rotation code (e.g. 27-05).
+expression p_Live3_Rotation = "27-05" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: fbf7f15d-a5bd-5ae8-9966-54cbbcd96a4c
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+/// Live Slot 3 unit / MBCT label.
+expression p_Live3_MBCT = "3-82 ABN" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: 0f817ae1-259b-5f22-a507-dbc7274b6a92
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+/// Live Slot 3 T-1 calendar date (YYYY-MM-DD).
+expression p_Live3_T1_Date = "2027-01-15" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: 426f7657-8803-594e-b303-7075b3310e5d
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+/// Live Slot 3 Teams SharePoint Site URL — STOP at the Team name (do NOT include /Lists/...).
+expression p_Live3_Site_URL = "" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: 690f1e27-f412-592b-b679-d91d43567afc
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+/// Live Slot 3 exact SharePoint List display name.
+expression p_Live3_List_Name = "Keypad Tracker" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: 7041c3da-ca9e-5bdd-ad28-b532a2d655a4
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+/// Fort Polk (31.045N, -93.192W) daily weather mode: Offline_Embedded (instant zero-credential FY26 Mar-Sep baseline) or Live_OpenMeteo (pulls live archive through today for FY27+).
 expression p_Weather_Source_Mode = "Offline_Embedded" meta [IsParameterQuery=true, List={"Offline_Embedded", "Live_OpenMeteo"}, DefaultValue="Offline_Embedded", Type="Text", IsParameterQueryRequired=false]
 	lineageTag: a2b0a776-a36a-5d59-8ba9-65ed7e4eb9a4
 
 	annotation PBI_NavigationStepName = Navigation
 
 	annotation PBI_ResultType = Text
+
+/// Auto-trims /Lists/..., /SitePages/..., /_layouts/..., sharing prefixes, and query strings down to the clean SharePoint Team Site Root URL.
+expression fn_CleanSharePointUrl =
+		let
+		    fn = (rawUrl as nullable text) as text =>
+		        let
+		            u0 = Text.Trim(if rawUrl = null then "" else rawUrl),
+		            u1 = if Text.Contains(u0, "?") then Text.BeforeDelimiter(u0, "?") else u0,
+		            uNoShare =
+		                List.Accumulate(
+		                    {"/:f:/r/", "/:l:/r/", "/:x:/r/", "/:u:/r/", "/:w:/r/", "/:p:/r/", "/:b:/r/", "/:f:/s/", "/:l:/s/"},
+		                    u1,
+		                    (acc, tok) => Text.Replace(acc, tok, "/")
+		                ),
+		            uLower = Text.Lower(uNoShare),
+		            CutTokens = {"/lists/", "/sitepages/", "/_layouts/", "/shared documents/", "/shared%20documents/", "/forms/"},
+		            CutPositions = List.Select(
+		                List.Transform(CutTokens, each Text.PositionOf(uLower, _)),
+		                each _ >= 0
+		            ),
+		            uTrimMid =
+		                if List.Count(CutPositions) > 0 then Text.Range(uNoShare, 0, List.Min(CutPositions))
+		                else if Text.EndsWith(uLower, "/lists") then Text.Range(uNoShare, 0, Text.Length(uNoShare) - 6)
+		                else uNoShare,
+		            Clean = Text.TrimEnd(uTrimMid, "/")
+		        in
+		            Clean
+		in
+		    fn
+	lineageTag: 2e448223-eb03-536f-8c62-ae43ad427b9e
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Function
+
+/// Extracts rotation code (##-## like 27-03) automatically from any archived CSV/Excel filename.
+expression fn_ExtractRotationCode =
+		let
+		    fn = (fileName as nullable text) as text =>
+		        let
+		            raw = Text.Trim(if fileName = null then "" else fileName),
+		            stem = if Text.Contains(raw, ".") then Text.BeforeDelimiter(raw, ".", {0, RelativePosition.FromEnd}) else raw,
+		            n = Text.Length(stem),
+		            digits = {"0".."9"},
+		            Matches =
+		                if n < 5 then {}
+		                else List.Select(
+		                    List.Transform({0..(n - 5)}, each Text.Range(stem, _, 5)),
+		                    (w) =>
+		                        List.Contains(digits, Text.At(w, 0))
+		                        and List.Contains(digits, Text.At(w, 1))
+		                        and Text.At(w, 2) = "-"
+		                        and List.Contains(digits, Text.At(w, 3))
+		                        and List.Contains(digits, Text.At(w, 4))
+		                )
+		        in
+		            if List.Count(Matches) > 0 then Matches{0}
+		            else if stem <> "" then Text.Start(stem, 20)
+		            else "UNLABELED"
+		in
+		    fn
+	lineageTag: 454625a1-a4cf-54b3-8ac2-bf1c676bfcb4
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Function
+
+/// Extracts optional MBCT unit label from archived CSV/Excel filename (e.g., 27-03_1-10_MTN.csv -> 1-10 MTN).
+expression fn_ExtractMbctFromFilename =
+		let
+		    fn = (fileName as nullable text, rotCode as text) as text =>
+		        let
+		            raw = Text.Trim(if fileName = null then "" else fileName),
+		            stem = if Text.Contains(raw, ".") then Text.BeforeDelimiter(raw, ".", {0, RelativePosition.FromEnd}) else raw,
+		            afterRot = if Text.Contains(stem, rotCode) then Text.AfterDelimiter(stem, rotCode) else "",
+		            cleaned = Text.Trim(Text.Replace(afterRot, "_", " "), " -"),
+		            words = List.Select(
+		                Text.Split(cleaned, " "),
+		                each _ <> "" and not List.Contains(
+		                    {"KEYPAD", "TRACKER", "TRACKERS", "UAS", "SUAS", "REDACTED", "ARCHIVE", "ACHIVE", "FINAL", "EXPORT", "LIST", "CSV", "XLSX", "MISSIONS", "DATA", "ROTATION", "RTN", "JRTC"},
+		                    Text.Upper(_)
+		                )
+		            ),
+		            joined = Text.Combine(words, " ")
+		        in
+		            if joined <> "" then Text.Start(joined, 24) else "Archived RTU"
+		in
+		    fn
+	lineageTag: 270b8aa4-5d12-5c3b-ba14-d4f76355fecb
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Function
 
 /// Expands JSON MultiChoice arrays, single/range/slash/space/concatenated/whole-block keypads, 0->O typos, and Fighter Quads.
 expression fn_ExpandKeypads =
@@ -454,7 +635,7 @@ expression fn_NormalizeRotationList =
 
 	annotation PBI_ResultType = Function
 
-/// Archived PII-scrubbed historical missions for Rotation 26-05 (3-82 ABN, 238 closed missions).
+/// Embedded FY26 historical baseline for Rotation 26-05 (3-82 ABN, 238 closed missions).
 expression SRC_Hist_26_05 =
 		let
 		    RawCsv = Csv.Document(
@@ -471,7 +652,7 @@ expression SRC_Hist_26_05 =
 
 	annotation PBI_ResultType = Table
 
-/// Archived PII-scrubbed historical missions for Rotation 26-06 (3-101 ABN, 286 closed missions).
+/// Embedded FY26 historical baseline for Rotation 26-06 (3-101 ABN, 286 closed missions).
 expression SRC_Hist_26_06 =
 		let
 		    RawCsv = Csv.Document(
@@ -488,7 +669,7 @@ expression SRC_Hist_26_06 =
 
 	annotation PBI_ResultType = Table
 
-/// Archived PII-scrubbed historical missions for Rotation 26-07 (3-10 MTN, 280 closed missions).
+/// Embedded FY26 historical baseline for Rotation 26-07 (3-10 MTN, 280 closed missions).
 expression SRC_Hist_26_07 =
 		let
 		    RawCsv = Csv.Document(
@@ -505,7 +686,7 @@ expression SRC_Hist_26_07 =
 
 	annotation PBI_ResultType = Table
 
-/// Archived PII-scrubbed historical missions for Rotation 26-10 (2-82 ABN, 301 closed missions).
+/// Embedded FY26 historical baseline for Rotation 26-10 (2-82 ABN, 301 closed missions).
 expression SRC_Hist_26_10 =
 		let
 		    RawCsv = Csv.Document(
@@ -517,6 +698,264 @@ expression SRC_Hist_26_10 =
 		in
 		    Normalized
 	lineageTag: b728451c-7a2e-5986-8fa2-f05e4dc94a67
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+/// Cloud-native SharePoint.Files connector to PlansEMC -> AVIATION/Archive/Achive Keypad Trackers (zero local paths, 100% Service refreshable).
+expression SRC_Archive_Folder_Raw =
+		let
+		    IsEnabled = Text.Upper(Text.Trim(if p_Enable_Archive_Folder = null then "YES" else p_Enable_Archive_Folder)) = "YES",
+		    HubUrl = fn_CleanSharePointUrl(p_Archive_Hub_Site_URL),
+		    EmptyFiles = #table({"Content", "Name", "Extension", "Folder Path"}, {}),
+		    Files =
+		        if (not IsEnabled) or HubUrl = "" then EmptyFiles
+		        else
+		            let
+		                AllSiteFiles = SharePoint.Files(HubUrl, [ApiVersion = 15]),
+		                InArchiveFolder = Table.SelectRows(
+		                    AllSiteFiles,
+		                    each
+		                        let
+		                            fp = Text.Lower(if [Folder Path] = null then "" else [Folder Path]),
+		                            nm = if [Name] = null then "" else [Name],
+		                            ext = Text.Lower(if [Extension] = null then "" else [Extension])
+		                        in
+		                            (
+		                                Text.Contains(fp, "achive keypad trackers")
+		                                or Text.Contains(fp, "achive%20keypad%20trackers")
+		                                or Text.Contains(fp, "archive keypad trackers")
+		                                or Text.Contains(fp, "archive%20keypad%20trackers")
+		                            )
+		                            and (not Text.StartsWith(nm, "~$"))
+		                            and List.Contains({".csv", ".xlsx", ".xls"}, ext)
+		                )
+		            in
+		                Table.SelectColumns(InArchiveFolder, {"Content", "Name", "Extension", "Folder Path"})
+		in
+		    Files
+	lineageTag: a216bae2-55b0-5ed1-b65d-bf33c207a2ad
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+/// Optional Rotation_Calendar.csv / .xlsx reader inside Achive Keypad Trackers to pin exact T-1 dates for archived rotations.
+expression SRC_Archive_Calendar =
+		let
+		    EmptyCal = #table(
+		        type table [Rotation = text, MBCT_Unit = text, T1_Start_Date = date, RSOI_Days = Int64.Type, FOF_Days = Int64.Type],
+		        {}
+		    ),
+		    CalFiles = Table.SelectRows(SRC_Archive_Folder_Raw, each Text.Contains(Text.Lower([Name]), "rotation_calendar")),
+		    Result =
+		        if Table.RowCount(CalFiles) = 0 then EmptyCal
+		        else
+		            let
+		                Row0 = CalFiles{0},
+		                Ext = Text.Lower(Row0[Extension]),
+		                RawTbl =
+		                    try (
+		                        if Ext = ".csv" then
+		                            Table.PromoteHeaders(
+		                                Csv.Document(Row0[Content], [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+		                                [PromoteAllScalars=true]
+		                            )
+		                        else
+		                            let
+		                                Wb = Excel.Workbook(Row0[Content], true),
+		                                Sheets = Table.SelectRows(Wb, each [Kind] = "Sheet" or [Kind] = "Table")
+		                            in
+		                                if Table.RowCount(Sheets) > 0 then Sheets{0}[Data] else EmptyCal
+		                    ) otherwise EmptyCal,
+		                Normalized = Table.TransformRows(
+		                    RawTbl,
+		                    (r) =>
+		                        let
+		                            rot = Text.Trim(try Text.From(Record.FieldOrDefault(r, "Rotation", "")) otherwise ""),
+		                            mbct = Text.Trim(try Text.From(Record.FieldOrDefault(r, "MBCT_Unit", "Archived RTU")) otherwise "Archived RTU"),
+		                            t1Raw = Record.FieldOrDefault(r, "T1_Start_Date", null),
+		                            t1 = try Date.From(t1Raw) otherwise try Date.FromText(Text.Trim(Text.From(t1Raw))) otherwise null,
+		                            rsoi = try Int64.From(Record.FieldOrDefault(r, "RSOI_Days", 10)) otherwise 10,
+		                            fof = try Int64.From(Record.FieldOrDefault(r, "FOF_Days", 14)) otherwise 14
+		                        in
+		                            {rot, if mbct = "" then "Archived RTU" else mbct, t1, rsoi, fof}
+		                ),
+		                ValidRows = List.Select(Normalized, each _{0} <> ""),
+		                Out = #table(
+		                    type table [Rotation = text, MBCT_Unit = text, T1_Start_Date = date, RSOI_Days = Int64.Type, FOF_Days = Int64.Type],
+		                    ValidRows
+		                )
+		            in
+		                Out
+		in
+		    Result
+	lineageTag: 27ac0766-a6f3-52e5-b7cb-c7b0e65b06ec
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+/// Automatically ingests and normalizes every CSV/Excel rotation tracker dropped into PlansEMC -> AVIATION/Archive/Achive Keypad Trackers.
+expression SRC_Archive_Missions =
+		let
+		    EmptySchema = #table(
+		        {
+		            "Mission_Key", "Rotation", "MSN_Status", "Flight_Status", "Report_Time", "Report_Date",
+		            "Mission_Closed", "EST_MSN_Duration", "OC_T_Callsign", "Unit_Raw", "Unit_Clean",
+		            "Force", "Aircraft_Raw", "Aircraft_Clean", "Launch_Keypad", "MSN_Keypad_Raw",
+		            "MSN_Altitude_Raw", "Alt_Min", "Alt_Max", "Altitude_Band", "In_Admin_Buffer",
+		            "Total_Flights", "Total_Flight_Minutes", "Minutes_Outlier_Flag", "Flight_Hours", "Monitoring_Net",
+		            "UAS_Tracker_Num", "SM_Rank_Name", "SM_Battle_Roster", "Emergency_Contact", "Notes", "Lost_Crashed",
+		            "_Archive_FileName"
+		        },
+		        {}
+		    ),
+		    DataFiles = Table.SelectRows(SRC_Archive_Folder_Raw, each not Text.Contains(Text.Lower([Name]), "rotation_calendar")),
+		    ParsedList =
+		        if Table.RowCount(DataFiles) = 0 then {}
+		        else List.Transform(
+		            Table.ToRecords(DataFiles),
+		            (f) =>
+		                let
+		                    ext = Text.Lower(f[Extension]),
+		                    rotCode = fn_ExtractRotationCode(f[Name]),
+		                    rawTbl =
+		                        try (
+		                            if ext = ".csv" then
+		                                Table.PromoteHeaders(
+		                                    Csv.Document(f[Content], [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+		                                    [PromoteAllScalars=true]
+		                                )
+		                            else
+		                                let
+		                                    wb = Excel.Workbook(f[Content], true),
+		                                    sheets = Table.SelectRows(wb, each [Kind] = "Sheet" or [Kind] = "Table")
+		                                in
+		                                    if Table.RowCount(sheets) > 0 then sheets{0}[Data] else #table({}, {})
+		                        ) otherwise #table({}, {}),
+		                    norm =
+		                        if Table.RowCount(rawTbl) = 0 then EmptySchema
+		                        else Table.AddColumn(fn_NormalizeRotationList(rawTbl, rotCode), "_Archive_FileName", each f[Name], type text)
+		                in
+		                    norm
+		        ),
+		    Combined = if List.Count(ParsedList) = 0 then EmptySchema else Table.Combine(ParsedList)
+		in
+		    Combined
+	lineageTag: 00f5e3b1-cc8e-53b9-a946-6121203547ec
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+/// Live SharePoint List Slot 1 (configure via Edit Parameters in Power BI Service or Desktop — STOP URL at Team name).
+expression SRC_Live_Slot_1 =
+		let
+		    EmptySchema = #table(
+		        {
+		            "Mission_Key", "Rotation", "MSN_Status", "Flight_Status", "Report_Time", "Report_Date",
+		            "Mission_Closed", "EST_MSN_Duration", "OC_T_Callsign", "Unit_Raw", "Unit_Clean",
+		            "Force", "Aircraft_Raw", "Aircraft_Clean", "Launch_Keypad", "MSN_Keypad_Raw",
+		            "MSN_Altitude_Raw", "Alt_Min", "Alt_Max", "Altitude_Band", "In_Admin_Buffer",
+		            "Total_Flights", "Total_Flight_Minutes", "Minutes_Outlier_Flag", "Flight_Hours", "Monitoring_Net",
+		            "UAS_Tracker_Num", "SM_Rank_Name", "SM_Battle_Roster", "Emergency_Contact", "Notes", "Lost_Crashed"
+		        },
+		        {}
+		    ),
+		    IsEnabled = Text.Upper(Text.Trim(if p_Live1_Enable = null then "NO" else p_Live1_Enable)) = "YES",
+		    RotCode = Text.Trim(if p_Live1_Rotation = null then "27-03" else p_Live1_Rotation),
+		    CleanSiteUrl = fn_CleanSharePointUrl(p_Live1_Site_URL),
+		    ListTitle = Text.Trim(if p_Live1_List_Name = null then "" else p_Live1_List_Name),
+		    Result =
+		        if (not IsEnabled) or CleanSiteUrl = "" then EmptySchema
+		        else
+		            let
+		                SiteTables = SharePoint.Tables(CleanSiteUrl, [Implementation="2.0", ViewMode="All"]),
+		                Matched = Table.SelectRows(SiteTables, each Text.Upper(Text.Trim([Title])) = Text.Upper(ListTitle)),
+		                RawList =
+		                    if Table.RowCount(Matched) > 0 then Matched{0}[Items]
+		                    else error "Live Slot 1: SharePoint list '" & ListTitle & "' not found at " & CleanSiteUrl & ". Available lists: " & Text.Combine(List.FirstN(SiteTables[Title], 25), ", ")
+		            in
+		                fn_NormalizeRotationList(RawList, RotCode)
+		in
+		    Result
+	lineageTag: f2fc6af5-1357-5655-94d2-fd6f3fc41cae
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+/// Live SharePoint List Slot 2 for simultaneous overlapping rotations.
+expression SRC_Live_Slot_2 =
+		let
+		    EmptySchema = #table(
+		        {
+		            "Mission_Key", "Rotation", "MSN_Status", "Flight_Status", "Report_Time", "Report_Date",
+		            "Mission_Closed", "EST_MSN_Duration", "OC_T_Callsign", "Unit_Raw", "Unit_Clean",
+		            "Force", "Aircraft_Raw", "Aircraft_Clean", "Launch_Keypad", "MSN_Keypad_Raw",
+		            "MSN_Altitude_Raw", "Alt_Min", "Alt_Max", "Altitude_Band", "In_Admin_Buffer",
+		            "Total_Flights", "Total_Flight_Minutes", "Minutes_Outlier_Flag", "Flight_Hours", "Monitoring_Net",
+		            "UAS_Tracker_Num", "SM_Rank_Name", "SM_Battle_Roster", "Emergency_Contact", "Notes", "Lost_Crashed"
+		        },
+		        {}
+		    ),
+		    IsEnabled = Text.Upper(Text.Trim(if p_Live2_Enable = null then "NO" else p_Live2_Enable)) = "YES",
+		    RotCode = Text.Trim(if p_Live2_Rotation = null then "27-04" else p_Live2_Rotation),
+		    CleanSiteUrl = fn_CleanSharePointUrl(p_Live2_Site_URL),
+		    ListTitle = Text.Trim(if p_Live2_List_Name = null then "" else p_Live2_List_Name),
+		    Result =
+		        if (not IsEnabled) or CleanSiteUrl = "" then EmptySchema
+		        else
+		            let
+		                SiteTables = SharePoint.Tables(CleanSiteUrl, [Implementation="2.0", ViewMode="All"]),
+		                Matched = Table.SelectRows(SiteTables, each Text.Upper(Text.Trim([Title])) = Text.Upper(ListTitle)),
+		                RawList =
+		                    if Table.RowCount(Matched) > 0 then Matched{0}[Items]
+		                    else error "Live Slot 2: SharePoint list '" & ListTitle & "' not found at " & CleanSiteUrl & ". Available lists: " & Text.Combine(List.FirstN(SiteTables[Title], 25), ", ")
+		            in
+		                fn_NormalizeRotationList(RawList, RotCode)
+		in
+		    Result
+	lineageTag: 64c5d60d-2925-5da4-941a-87384de54a43
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+/// Live SharePoint List Slot 3 for simultaneous overlapping rotations.
+expression SRC_Live_Slot_3 =
+		let
+		    EmptySchema = #table(
+		        {
+		            "Mission_Key", "Rotation", "MSN_Status", "Flight_Status", "Report_Time", "Report_Date",
+		            "Mission_Closed", "EST_MSN_Duration", "OC_T_Callsign", "Unit_Raw", "Unit_Clean",
+		            "Force", "Aircraft_Raw", "Aircraft_Clean", "Launch_Keypad", "MSN_Keypad_Raw",
+		            "MSN_Altitude_Raw", "Alt_Min", "Alt_Max", "Altitude_Band", "In_Admin_Buffer",
+		            "Total_Flights", "Total_Flight_Minutes", "Minutes_Outlier_Flag", "Flight_Hours", "Monitoring_Net",
+		            "UAS_Tracker_Num", "SM_Rank_Name", "SM_Battle_Roster", "Emergency_Contact", "Notes", "Lost_Crashed"
+		        },
+		        {}
+		    ),
+		    IsEnabled = Text.Upper(Text.Trim(if p_Live3_Enable = null then "NO" else p_Live3_Enable)) = "YES",
+		    RotCode = Text.Trim(if p_Live3_Rotation = null then "27-05" else p_Live3_Rotation),
+		    CleanSiteUrl = fn_CleanSharePointUrl(p_Live3_Site_URL),
+		    ListTitle = Text.Trim(if p_Live3_List_Name = null then "" else p_Live3_List_Name),
+		    Result =
+		        if (not IsEnabled) or CleanSiteUrl = "" then EmptySchema
+		        else
+		            let
+		                SiteTables = SharePoint.Tables(CleanSiteUrl, [Implementation="2.0", ViewMode="All"]),
+		                Matched = Table.SelectRows(SiteTables, each Text.Upper(Text.Trim([Title])) = Text.Upper(ListTitle)),
+		                RawList =
+		                    if Table.RowCount(Matched) > 0 then Matched{0}[Items]
+		                    else error "Live Slot 3: SharePoint list '" & ListTitle & "' not found at " & CleanSiteUrl & ". Available lists: " & Text.Combine(List.FirstN(SiteTables[Title], 25), ", ")
+		            in
+		                fn_NormalizeRotationList(RawList, RotCode)
+		in
+		    Result
+	lineageTag: feae4b46-6842-5116-a83b-7b2b3dfe95bc
 
 	annotation PBI_NavigationStepName = Navigation
 
@@ -641,80 +1080,19 @@ expression SRC_Weather_Live_OpenMeteo =
 
 	annotation PBI_ResultType = Table
 
-/// Parameter-driven live loader for the active monthly rotation. Configure via Home -> Transform data -> Edit parameters.
-expression SRC_Active_Rotation =
-		let
-		    EmptySchema = #table(
-		        {
-		            "Mission_Key", "Rotation", "MSN_Status", "Flight_Status", "Report_Time", "Report_Date",
-		            "Mission_Closed", "EST_MSN_Duration", "OC_T_Callsign", "Unit_Raw", "Unit_Clean",
-		            "Force", "Aircraft_Raw", "Aircraft_Clean", "Launch_Keypad", "MSN_Keypad_Raw",
-		            "MSN_Altitude_Raw", "Alt_Min", "Alt_Max", "Altitude_Band", "In_Admin_Buffer",
-		            "Total_Flights", "Total_Flight_Minutes", "Minutes_Outlier_Flag", "Flight_Hours", "Monitoring_Net",
-		            "UAS_Tracker_Num", "SM_Rank_Name", "SM_Battle_Roster", "Emergency_Contact", "Notes", "Lost_Crashed"
-		        },
-		        {}
-		    ),
-		    IsEnabled = Text.Upper(Text.Trim(if p_Enable_New_Rotation = null then "NO" else p_Enable_New_Rotation)) = "YES",
-		    SrcType = Text.Upper(Text.Trim(if p_New_Source_Type = null then "SHAREPOINT" else p_New_Source_Type)),
-		    RotCode = Text.Trim(if p_New_Rotation_Code = null then "26-11" else p_New_Rotation_Code),
-		    UrlOrPath = Text.Trim(if p_New_SharePoint_Site_URL = null then "" else p_New_SharePoint_Site_URL),
-		    ListTitle = Text.Trim(if p_New_SharePoint_List_Name = null then "" else p_New_SharePoint_List_Name),
-		    Result =
-		        if (not IsEnabled) or UrlOrPath = "" then EmptySchema
-		        else if SrcType = "CSV" then
-		            let
-		                RawCsv = Csv.Document(File.Contents(UrlOrPath), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
-		                Promoted = Table.PromoteHeaders(RawCsv, [PromoteAllScalars=true])
-		            in
-		                fn_NormalizeRotationList(Promoted, RotCode)
-		        else
-		            let
-		                SiteTables = SharePoint.Tables(UrlOrPath, [Implementation="2.0", ViewMode="All"]),
-		                Matched = Table.SelectRows(SiteTables, each Text.Upper(Text.Trim([Title])) = Text.Upper(ListTitle)),
-		                RawList = Matched{0}[Items]
-		            in
-		                fn_NormalizeRotationList(RawList, RotCode)
-		in
-		    Result
-	lineageTag: 6a649d91-b445-51a4-b10b-3d35e12eb203
-
-	annotation PBI_NavigationStepName = Navigation
-
-	annotation PBI_ResultType = Table
-
-/// Optional archive template: duplicate to permanently add additional live SharePoint rotation lists into Fact_Missions.
+/// Reference template for native SharePoint.Tables connection on Army EITaaS.
 expression SRC_SharePoint_TEMPLATE =
 		let
-		    RotationCode = "26-11",
-		    SharePointSiteURL = "https://your-gov-tenant.sharepoint-mil.us/sites/Rotation26-11",
-		    ListName = "Keypad Tracker 26-11",
+		    RotationCode = "27-03",
+		    SharePointSiteURL = fn_CleanSharePointUrl("https://armyeitaas.sharepoint-mil.us/teams/JRTCRTN27-03110MBCT"),
+		    ListName = "Keypad Tracker",
 		    Source = SharePoint.Tables(SharePointSiteURL, [Implementation="2.0", ViewMode="All"]),
-		    ListRow = Table.SelectRows(Source, each [Title] = ListName),
+		    ListRow = Table.SelectRows(Source, each Text.Upper(Text.Trim([Title])) = Text.Upper(ListName)),
 		    RawList = ListRow{0}[Items],
 		    Normalized = fn_NormalizeRotationList(RawList, RotationCode)
 		in
 		    Normalized
 	lineageTag: ae7905cd-28e6-55d4-9737-c79d7b0aa489
-
-	annotation PBI_NavigationStepName = Navigation
-
-	annotation PBI_ResultType = Table
-
-/// Optional archive template: duplicate to load additional local rotation CSV exports into Fact_Missions.
-expression SRC_CSV_TEMPLATE =
-		let
-		    RotationCode = "26-11",
-		    CsvFilePath = "C:\UAS_BI\Keypad_Tracker_26-11.csv",
-		    RawCsv = Csv.Document(
-		        File.Contents(CsvFilePath),
-		        [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]
-		    ),
-		    Promoted = Table.PromoteHeaders(RawCsv, [PromoteAllScalars=true]),
-		    Normalized = fn_NormalizeRotationList(Promoted, RotationCode)
-		in
-		    Normalized
-	lineageTag: 3af20543-36a5-5f3b-9904-11d7565332fc
 
 	annotation PBI_NavigationStepName = Navigation
 

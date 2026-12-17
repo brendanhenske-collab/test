@@ -318,23 +318,42 @@ table Fact_Missions
 		mode: import
 		source =
 				let
-				    IsNewEnabled = Text.Upper(Text.Trim(if p_Enable_New_Rotation = null then "NO" else p_Enable_New_Rotation)) = "YES",
-				    Combined =
-				        if IsNewEnabled then
-				            Table.Combine({
-				                SRC_Hist_26_05,
-				                SRC_Hist_26_06,
-				                SRC_Hist_26_07,
-				                SRC_Hist_26_10,
-				                SRC_Active_Rotation
-				            })
+				    IsLive1 = Text.Upper(Text.Trim(if p_Live1_Enable = null then "NO" else p_Live1_Enable)) = "YES" and fn_CleanSharePointUrl(p_Live1_Site_URL) <> "",
+				    IsLive2 = Text.Upper(Text.Trim(if p_Live2_Enable = null then "NO" else p_Live2_Enable)) = "YES" and fn_CleanSharePointUrl(p_Live2_Site_URL) <> "",
+				    IsLive3 = Text.Upper(Text.Trim(if p_Live3_Enable = null then "NO" else p_Live3_Enable)) = "YES" and fn_CleanSharePointUrl(p_Live3_Site_URL) <> "",
+				    IsArchEnabled = Text.Upper(Text.Trim(if p_Enable_Archive_Folder = null then "YES" else p_Enable_Archive_Folder)) = "YES" and fn_CleanSharePointUrl(p_Archive_Hub_Site_URL) <> "",
+				    LiveTables = List.Combine({
+				        if IsLive1 then {SRC_Live_Slot_1} else {},
+				        if IsLive2 then {SRC_Live_Slot_2} else {},
+				        if IsLive3 then {SRC_Live_Slot_3} else {}
+				    }),
+				    LiveCombined = if List.Count(LiveTables) = 0 then null else Table.Combine(LiveTables),
+				    LiveRotCodes = if LiveCombined = null then {} else List.Distinct(LiveCombined[Rotation]),
+				    ArchRaw =
+				        if not IsArchEnabled then null
 				        else
-				            Table.Combine({
-				                SRC_Hist_26_05,
-				                SRC_Hist_26_06,
-				                SRC_Hist_26_07,
-				                SRC_Hist_26_10
-				            }),
+				            let
+				                NoMeta = Table.RemoveColumns(SRC_Archive_Missions, {"_Archive_FileName"}, MissingField.Ignore),
+				                Filtered = Table.SelectRows(NoMeta, each not List.Contains(LiveRotCodes, [Rotation]))
+				            in
+				                Filtered,
+				    ArchRotCodes = if ArchRaw = null then {} else List.Distinct(ArchRaw[Rotation]),
+				    CoveredRotCodes = List.Distinct(List.Combine({LiveRotCodes, ArchRotCodes})),
+				    BaseAll = Table.Combine({
+				        SRC_Hist_26_05,
+				        SRC_Hist_26_06,
+				        SRC_Hist_26_07,
+				        SRC_Hist_26_10
+				    }),
+				    BaseFiltered =
+				        if List.Count(CoveredRotCodes) = 0 then BaseAll
+				        else Table.SelectRows(BaseAll, each not List.Contains(CoveredRotCodes, [Rotation])),
+				    PartsToCombine = List.Combine({
+				        {BaseFiltered},
+				        if ArchRaw <> null then {ArchRaw} else {},
+				        if LiveCombined <> null then {LiveCombined} else {}
+				    }),
+				    Combined = Table.Combine(PartsToCombine),
 				    JoinedRot = Table.NestedJoin(Combined, {"Rotation"}, Dim_Rotations, {"Rotation"}, "_Rot", JoinKind.LeftOuter),
 				    ExpandedRot = Table.ExpandTableColumn(JoinedRot, "_Rot", {"FY", "T1_Start_Date", "RSOI_Days", "FOF_Days", "RD_Days"}),
 				    AddedOffset = Table.AddColumn(

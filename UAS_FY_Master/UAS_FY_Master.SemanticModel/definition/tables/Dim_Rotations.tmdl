@@ -1,4 +1,4 @@
-/// Master FY Rotation Registry (26-05, 26-06, 26-07, 26-10 + active parameter-driven rotation). Automatically aligns R-1..R-10, T-1..T-15, and RD-1..RD-8 from T1_Start_Date.
+/// Master FY Rotation Registry: combines up to 3 simultaneous Live SharePoint Slots + auto-discovered CSV/Excel archives from PlansEMC + FY26 embedded baseline.
 table Dim_Rotations
 	lineageTag: 53663600-5507-5b52-aace-d7dbb4a5212d
 
@@ -115,28 +115,91 @@ table Dim_Rotations
 		source =
 				let
 				    BaseRows = {
-				        {"26-05", "3-82 ABN", "26-05 · 3-82 ABN", "FY26", #date(2026, 3, 11), 10, 13, 8, "Historical (Embedded)", "Archived CSV", "Keypad SUAS Tracker 26-05", "FY26 JRTC Rotation 26-05 (238 closed missions)", 2605},
-				        {"26-06", "3-101 ABN", "26-06 · 3-101 ABN", "FY26", #date(2026, 4, 8), 7, 13, 8, "Historical (Embedded)", "Archived CSV", "Tracker 26-06", "FY26 JRTC Rotation 26-06 (286 closed missions)", 2606},
-				        {"26-07", "3-10 MTN", "26-07 · 3-10 MTN", "FY26", #date(2026, 5, 9), 8, 13, 8, "Historical (Embedded)", "Archived CSV", "UAS Tracker 26-07", "FY26 JRTC Rotation 26-07 (280 closed missions)", 2607},
-				        {"26-10", "2-82 ABN", "26-10 · 2-82 ABN", "FY26", #date(2026, 8, 25), 9, 15, 8, "Historical (Embedded)", "Archived CSV", "Keypad Tracker 26-10", "FY26 JRTC Rotation 26-10 (301 closed missions)", 2610}
+				        {"26-05", "3-82 ABN", "26-05 · 3-82 ABN", "FY26", #date(2026, 3, 11), 10, 13, 8, "Historical (Embedded)", "Embedded FY26 Baseline", "Keypad SUAS Tracker 26-05", "FY26 JRTC Rotation 26-05 (238 closed missions)", 2605},
+				        {"26-06", "3-101 ABN", "26-06 · 3-101 ABN", "FY26", #date(2026, 4, 8), 7, 13, 8, "Historical (Embedded)", "Embedded FY26 Baseline", "Tracker 26-06", "FY26 JRTC Rotation 26-06 (286 closed missions)", 2606},
+				        {"26-07", "3-10 MTN", "26-07 · 3-10 MTN", "FY26", #date(2026, 5, 9), 8, 13, 8, "Historical (Embedded)", "Embedded FY26 Baseline", "UAS Tracker 26-07", "FY26 JRTC Rotation 26-07 (280 closed missions)", 2607},
+				        {"26-10", "2-82 ABN", "26-10 · 2-82 ABN", "FY26", #date(2026, 8, 25), 9, 15, 8, "Historical (Embedded)", "Embedded FY26 Baseline", "Keypad Tracker 26-10", "FY26 JRTC Rotation 26-10 (301 closed missions)", 2610}
 				    },
-				    IsNewEnabled = Text.Upper(Text.Trim(if p_Enable_New_Rotation = null then "NO" else p_Enable_New_Rotation)) = "YES",
-				    NewCode = Text.Trim(if p_New_Rotation_Code = null then "26-11" else p_New_Rotation_Code),
-				    NewMbct = Text.Trim(if p_New_MBCT_Unit = null then "RTU" else p_New_MBCT_Unit),
-				    NewFY = "FY" & Text.Start(NewCode, 2),
-				    NewT1 = try Date.FromText(Text.Trim(p_New_T1_Start_Date)) otherwise #date(2026, 9, 20),
-				    NewRsoi = try Int64.From(Number.FromText(Text.Trim(p_New_RSOI_Days))) otherwise 10,
-				    NewFof = try Int64.From(Number.FromText(Text.Trim(p_New_FOF_Days))) otherwise 14,
-				    NewSort = try Int64.From(Number.FromText(Text.Select(NewCode, {"0".."9"}))) otherwise 9999,
-				    NewUrl = Text.Trim(if p_New_SharePoint_Site_URL = null then "" else p_New_SharePoint_Site_URL),
-				    NewList = Text.Trim(if p_New_SharePoint_List_Name = null then "" else p_New_SharePoint_List_Name),
-				    NewSrcType = Text.Trim(if p_New_Source_Type = null then "SharePoint" else p_New_Source_Type),
-				    NewRows =
-				        if IsNewEnabled and NewUrl <> "" then
-				            {{NewCode, NewMbct, NewCode & " · " & NewMbct, NewFY, NewT1, NewRsoi, NewFof, 8, "Active (" & NewSrcType & ")", NewUrl, NewList, "Added via Edit Parameters", NewSort}}
-				        else {},
-				    AllRows = List.Combine({BaseRows, NewRows}),
-				    Source = #table(
+				    BaseByRot = Record.FromList(BaseRows, List.Transform(BaseRows, each _{0})),
+				    MakeLiveRow = (slotLabel as text, en as nullable text, codeIn as nullable text, mbctIn as nullable text, t1In as nullable text, urlIn as nullable text, listIn as nullable text) as list =>
+				        let
+				            isOn = Text.Upper(Text.Trim(if en = null then "NO" else en)) = "YES",
+				            cleanUrl = fn_CleanSharePointUrl(urlIn),
+				            code = Text.Trim(if codeIn = null then "" else codeIn),
+				            mbct = Text.Trim(if mbctIn = null or Text.Trim(mbctIn) = "" then "RTU" else mbctIn),
+				            fy = if Text.Length(code) >= 2 then "FY" & Text.Start(code, 2) else "FY27",
+				            t1 = try Date.FromText(Text.Trim(if t1In = null then "" else t1In)) otherwise #date(2026, 11, 15),
+				            sortNum = try Int64.From(Number.FromText(Text.Select(code, {"0".."9"}))) otherwise 9999,
+				            lst = Text.Trim(if listIn = null then "" else listIn)
+				        in
+				            if isOn and cleanUrl <> "" and code <> "" then
+				                {{code, mbct, code & " · " & mbct, fy, t1, 10, 14, 8, "Live (" & slotLabel & ")", cleanUrl, lst, "Connected via " & slotLabel, sortNum}}
+				            else {},
+				    LiveRowsRaw = List.Combine({
+				        MakeLiveRow("Slot 1", p_Live1_Enable, p_Live1_Rotation, p_Live1_MBCT, p_Live1_T1_Date, p_Live1_Site_URL, p_Live1_List_Name),
+				        MakeLiveRow("Slot 2", p_Live2_Enable, p_Live2_Rotation, p_Live2_MBCT, p_Live2_T1_Date, p_Live2_Site_URL, p_Live2_List_Name),
+				        MakeLiveRow("Slot 3", p_Live3_Enable, p_Live3_Rotation, p_Live3_MBCT, p_Live3_T1_Date, p_Live3_Site_URL, p_Live3_List_Name)
+				    }),
+				    LiveCodes = List.Distinct(List.Transform(LiveRowsRaw, each _{0})),
+				    IsArchEnabled =
+				        Text.Upper(Text.Trim(if p_Enable_Archive_Folder = null then "YES" else p_Enable_Archive_Folder)) = "YES"
+				        and fn_CleanSharePointUrl(p_Archive_Hub_Site_URL) <> "",
+				    ArchiveRows =
+				        if not IsArchEnabled then {}
+				        else
+				            let
+				                ArchTbl = SRC_Archive_Missions,
+				                CalTbl = SRC_Archive_Calendar,
+				                CalRecs = Table.ToRecords(CalTbl),
+				                CalByRot =
+				                    if List.Count(CalRecs) = 0 then []
+				                    else Record.FromList(CalRecs, List.Transform(CalRecs, each [Rotation])),
+				                Grouped = Table.Group(
+				                    ArchTbl,
+				                    {"Rotation"},
+				                    {
+				                        {"MinDate", each List.Min(List.RemoveNulls([Report_Date])), type nullable date},
+				                        {"MaxDate", each List.Max(List.RemoveNulls([Report_Date])), type nullable date},
+				                        {"FileName", each List.First([_Archive_FileName]), type text}
+				                    }
+				                ),
+				                NotLive = Table.SelectRows(Grouped, each not List.Contains(LiveCodes, [Rotation])),
+				                Built = Table.TransformRows(
+				                    NotLive,
+				                    (r) =>
+				                        let
+				                            code = r[Rotation],
+				                            fname = if r[FileName] = null then code & ".csv" else r[FileName],
+				                            hasCal = Record.HasFields(CalByRot, code),
+				                            calRec = if hasCal then Record.Field(CalByRot, code) else null,
+				                            hasBase = Record.HasFields(BaseByRot, code),
+				                            baseRow = if hasBase then Record.Field(BaseByRot, code) else null,
+				                            mbct =
+				                                if hasCal and calRec[MBCT_Unit] <> null and Text.Trim(calRec[MBCT_Unit]) <> "" then calRec[MBCT_Unit]
+				                                else if hasBase then baseRow{1}
+				                                else fn_ExtractMbctFromFilename(fname, code),
+				                            fy = if Text.Length(code) >= 2 then "FY" & Text.Start(code, 2) else "FY27",
+				                            spanDays = if r[MinDate] <> null and r[MaxDate] <> null then Duration.Days(r[MaxDate] - r[MinDate]) else 0,
+				                            autoT1 =
+				                                if r[MinDate] = null then #date(2026, 10, 1)
+				                                else if spanDays >= 14 then Date.AddDays(r[MinDate], 10)
+				                                else r[MinDate],
+				                            t1 =
+				                                if hasCal and calRec[T1_Start_Date] <> null then calRec[T1_Start_Date]
+				                                else if hasBase then baseRow{4}
+				                                else autoT1,
+				                            rsoi = if hasCal and calRec[RSOI_Days] <> null then calRec[RSOI_Days] else if hasBase then baseRow{5} else 10,
+				                            fof = if hasCal and calRec[FOF_Days] <> null then calRec[FOF_Days] else if hasBase then baseRow{6} else 14,
+				                            sortNum = try Int64.From(Number.FromText(Text.Select(code, {"0".."9"}))) otherwise 9999
+				                        in
+				                            {code, mbct, code & " · " & mbct, fy, t1, rsoi, fof, 8, "Archived (PlansEMC)", "PlansEMC / Achive Keypad Trackers", fname, "Auto-loaded from PlansEMC Archive Folder", sortNum}
+				                )
+				            in
+				                Built,
+				    CoveredCodes = List.Distinct(List.Combine({LiveCodes, List.Transform(ArchiveRows, each _{0})})),
+				    RemainingBase = List.Select(BaseRows, each not List.Contains(CoveredCodes, _{0})),
+				    AllRows = List.Combine({RemainingBase, ArchiveRows, LiveRowsRaw}),
+				    RawTable = #table(
 				        type table [
 				            Rotation = text,
 				            MBCT_Unit = text,
@@ -153,7 +216,8 @@ table Dim_Rotations
 				            Rotation_Sort = Int64.Type
 				        ],
 				        AllRows
-				    )
+				    ),
+				    Source = Table.Distinct(RawTable, {"Rotation"})
 				in
 				    Source
 
